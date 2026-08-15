@@ -1,0 +1,128 @@
+import { useEffect, useMemo, useState, useCallback } from 'react';
+import { getMyHomestays, getOwnerCalendar, updateOwnerSlot } from '../../api/ownerApi';
+
+const toDateStr = (d) => d.toISOString().slice(0, 10);
+
+export default function useCalendarFlow() {
+  const [homestays, setHomestays] = useState([]);
+  const [homestayId, setHomestayId] = useState(null);
+  const [slotsByDate, setSlotsByDate] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [calendarLoading, setCalendarLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [savingKey, setSavingKey] = useState(null);
+  // rangeStart lets the owner page forward/backward through the calendar in
+  // 30-day windows instead of being locked to "today + 30 days".
+  const [rangeStart, setRangeStart] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+
+  const rangeDates = useMemo(() => {
+    const dates = [];
+    for (let i = 0; i < 30; i += 1) {
+      const d = new Date(rangeStart);
+      d.setDate(rangeStart.getDate() + i);
+      dates.push(toDateStr(d));
+    }
+    return dates;
+  }, [rangeStart]);
+
+  const loadCalendar = useCallback((id, dates) => {
+    if (!id) return;
+    setCalendarLoading(true);
+    getOwnerCalendar(id, dates[0], dates[dates.length - 1])
+      .then((res) => {
+        const map = {};
+        res.data.slots.forEach((s) => {
+          map[s.date] = s;
+        });
+        setSlotsByDate(map);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setCalendarLoading(false));
+  }, []);
+
+  // Load the owner's homestays once.
+  useEffect(() => {
+    getMyHomestays()
+      .then((res) => {
+        const list = res.data || [];
+        setHomestays(list);
+        if (list[0]) setHomestayId(list[0]._id);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Reload the calendar whenever the selected homestay or visible range changes.
+  useEffect(() => {
+    if (homestayId) loadCalendar(homestayId, rangeDates);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homestayId, rangeDates]);
+
+  const goToPrevRange = () => {
+    setRangeStart((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() - 30);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return d < today ? today : d;
+    });
+  };
+
+  const goToNextRange = () => {
+    setRangeStart((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + 30);
+      return d;
+    });
+  };
+
+  // Apply a status ('booked' | 'closed' | 'available') to one or more periods
+  // ('day', 'night') for a given date. Used by both "Book Dates" and "Block
+  // Dates" actions, and by "Make Available" to reopen a slot.
+  const applyStatus = async (date, periods, status) => {
+    setActionError('');
+    const key = `${date}`;
+    setSavingKey(key);
+    try {
+      for (const period of periods) {
+        // eslint-disable-next-line no-await-in-loop
+        await updateOwnerSlot(homestayId, { date, period, status });
+      }
+      setSlotsByDate((prev) => {
+        const next = { ...prev, [date]: { ...prev[date] } };
+        periods.forEach((period) => {
+          next[date][period] = { ...next[date]?.[period], status, manuallyBooked: status === 'booked' };
+        });
+        return next;
+      });
+      return true;
+    } catch (err) {
+      setActionError(err.message);
+      return false;
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  return {
+    homestays,
+    homestayId,
+    setHomestayId,
+    rangeDates,
+    slotsByDate,
+    loading,
+    calendarLoading,
+    error,
+    actionError,
+    savingKey,
+    goToPrevRange,
+    goToNextRange,
+    canGoPrev: toDateStr(rangeStart) > toDateStr(new Date()),
+    applyStatus,
+  };
+}

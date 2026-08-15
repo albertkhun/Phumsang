@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-sand-50 text-ink-900 antialiased;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  /* Primary: flat teal pill, per reference design (no gradient) */
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full bg-lake-800 px-6 py-3 text-sm font-semibold text-white shadow-soft transition hover:bg-lake-700 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  /* Secondary: ghost pill with teal border */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-lake-600/25 bg-white px-6 py-3 text-sm font-semibold text-lake-700 transition hover:bg-lake-50 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .card {
+    @apply rounded-xl2 border border-ink-500/10 bg-white shadow-soft;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-500/15 bg-white px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500/50 focus:border-lake-500 focus:outline-none focus:ring-2 focus:ring-lake-500/15;
+  }
+
+  /* Pill-shaped search/select container, per "Search Inputs" spec */
+  .pill-input {
+    @apply rounded-full border border-ink-500/10 bg-white px-5 py-3 text-sm text-ink-900 placeholder:text-ink-500/50 focus:border-lake-500 focus:outline-none focus:ring-2 focus:ring-lake-500/15;
+  }
+
+  /* Status chip: soft tonal background of the status color, per spec */
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+  .chip-available {
+    @apply bg-lake-50 text-lake-700;
+  }
+  .chip-booked {
+    @apply bg-red-50 text-red-600;
+  }
+  .chip-closed {
+    @apply bg-closed-50 text-closed-600;
+  }
+  .chip-neutral {
+    @apply bg-ink-500/10 text-ink-700;
+  }
+
+  /* Glassmorphism nav, per "Elevation & Depth" spec */
+  .glass-nav {
+    @apply border-b border-white/40 bg-white/70 backdrop-blur-md;
+  }
+
+  /* Sidebar active state: thick left teal bar + tint, per reference design */
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 transition hover:bg-sand-100;
+    border-left: 3px solid transparent;
+  }
+  .sidebar-link-active {
+    @apply bg-lake-50 text-lake-800;
+    border-left: 3px solid theme('colors.lake.800');
+  }
+}

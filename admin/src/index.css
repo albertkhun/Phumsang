@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-sand-50 text-ink-900 antialiased;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  /* Primary: teal gradient pill, per design system spec */
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white shadow-soft transition disabled:opacity-50 disabled:pointer-events-none;
+    background-image: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.04);
+  }
+
+  /* Secondary: ghost pill with teal border */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-full border border-lake-600/25 bg-white px-6 py-3 text-sm font-semibold text-lake-700 transition hover:bg-lake-50 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .card {
+    @apply rounded-xl2 bg-white shadow-soft;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-500/15 bg-white px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500/50 focus:border-lake-500 focus:outline-none focus:ring-2 focus:ring-lake-500/15;
+  }
+
+  /* Pill-shaped search/select container, per "Search Inputs" spec */
+  .pill-input {
+    @apply rounded-full border border-ink-500/10 bg-white px-5 py-3 text-sm text-ink-900 placeholder:text-ink-500/50 focus:border-lake-500 focus:outline-none focus:ring-2 focus:ring-lake-500/15;
+  }
+
+  /* Status chip: 15% opacity background of the status color, per spec */
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+  .chip-available {
+    @apply bg-lake-50 text-lake-700;
+  }
+  .chip-booked {
+    @apply bg-red-50 text-red-600;
+  }
+  .chip-closed {
+    background-color: rgba(139, 92, 246, 0.12);
+    color: #7c3aed;
+  }
+  .chip-neutral {
+    @apply bg-ink-500/10 text-ink-700;
+  }
+
+  /* Glassmorphism nav, per "Elevation & Depth" spec */
+  .glass-nav {
+    @apply border-b border-white/40 bg-white/70 backdrop-blur-md;
+  }
+
+  /* Sidebar active state: thick left teal bar + tint, per "Sidebar Navigation" spec */
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 transition hover:bg-lake-50;
+    border-left: 3px solid transparent;
+  }
+  .sidebar-link-active {
+    @apply bg-lake-50 text-lake-700;
+    border-left: 3px solid #0f766e;
+  }
+}
