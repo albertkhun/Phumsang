@@ -27,7 +27,7 @@ export default function BottomNav() {
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 py-2.5 font-label-sm text-[11px] transition-colors ${
+              `flex flex-col items-center justify-center gap-0.5 py-3.5 font-label-sm text-[11px] transition-colors ${
                 isActive ? 'text-primary' : 'text-on-surface-variant'
               }`
             }

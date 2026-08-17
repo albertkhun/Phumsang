@@ -38,30 +38,19 @@ export default function Dashboard() {
 
   return (
     <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">
-            Welcome back, {firstName}!
-          </h1>
-          <p className="mt-1 text-sm text-ink-500 md:text-base">
-            Here's what's happening across your homestays today.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Link to="/calendar" className="btn-secondary flex flex-1 items-center justify-center gap-2 md:flex-initial">
-            <CalendarIcon className="h-4 w-4" />
-            Manage Calendar
-          </Link>
-          <Link to="/bookings" className="btn-secondary flex flex-1 items-center justify-center gap-2 md:flex-initial">
-            <ListIcon className="h-4 w-4" />
-            View Bookings
-          </Link>
-        </div>
+      <div>
+        <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">
+          Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-ink-500 md:text-base">
+          Welcome back, {firstName}! Here's what's happening across your homestays today.
+        </p>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3 md:mt-8 md:gap-6">
-        {stats.map((s) => (
-          <div key={s.label} className="card p-5 md:p-6">
+      <h2 className="mt-6 font-display text-lg font-bold text-ink-900 md:mt-8">Overview</h2>
+      <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-6">
+        {stats.map((s, i) => (
+          <div key={s.label} className={`card p-5 md:p-6 ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}>
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-lake-50 text-lake-700">
               <s.icon className="h-5 w-5" />
             </div>
@@ -71,6 +60,20 @@ export default function Dashboard() {
             <p className="mt-1 font-display text-2xl font-bold text-ink-900 md:text-3xl">{s.value}</p>
           </div>
         ))}
+      </div>
+
+      <h2 className="mt-6 font-display text-lg font-bold text-ink-900 md:mt-8">Quick Actions</h2>
+      <div className="mt-3 flex gap-3">
+        <Link to="/calendar" className="btn-primary flex flex-1 items-center justify-center gap-2 md:flex-initial">
+          <CalendarIcon className="h-4 w-4" />
+          <span className="sm:hidden">Manage</span>
+          <span className="hidden sm:inline">Manage Calendar</span>
+        </Link>
+        <Link to="/bookings" className="btn-primary flex flex-1 items-center justify-center gap-2 md:flex-initial">
+          <ListIcon className="h-4 w-4" />
+          <span className="sm:hidden">View</span>
+          <span className="hidden sm:inline">View Bookings</span>
+        </Link>
       </div>
 
       {inactiveHomestays.length > 0 && (

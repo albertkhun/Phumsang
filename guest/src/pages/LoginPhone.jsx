@@ -75,7 +75,7 @@ export default function LoginPhone() {
                 inputMode="numeric"
                 value={phone}
                 onChange={(e) => setPhone(sanitizeLocalPhone(e.target.value))}
-                placeholder="Enter your 10-digit mobile number"
+                placeholder="Phone number"
                 className="flex-1 bg-surface-container-low rounded-md px-4 py-3.5 font-body-md text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>

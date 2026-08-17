@@ -56,7 +56,7 @@ export default function History() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search guest or booking ID"
-            className="w-full rounded-full border border-ink-500/15 bg-white py-2.5 pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:border-lake-400 focus:outline-none"
+            className="w-full rounded-xl border-none bg-sand-100 py-3 pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-lake-400/40"
           />
         </div>
       </div>
