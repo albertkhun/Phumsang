@@ -47,18 +47,27 @@ const bookingSchema = new mongoose.Schema(
       required: true,
     },
     payment: {
+      // PayU fields (new integration)
+      payuTxnId: { type: String },        // Our unique txnid sent TO PayU
+      payuMihpayid: { type: String },     // PayU's own transaction reference (mihpayid)
+      payuMode: { type: String },         // Payment mode (CC, NB, UPI, etc.)
+
+      // Legacy Razorpay fields — preserved for historical records only.
+      // Do NOT use for new payments.
       razorpayOrderId: { type: String },
       razorpayPaymentId: { type: String },
       razorpaySignature: { type: String },
+
+      // Unified status across both gateways
       status: {
         type: String,
-        enum: ['pending', 'paid', 'failed', 'refunded'],
+        enum: ['pending', 'paid', 'failed', 'refunded', 'cancelled'],
         default: 'pending',
       },
     },
     // 'confirmed' immediately on successful payment (no owner approval step).
-    // 'completed' once the last booked date/period has passed (moves it to
-    // history). 'cancelled' if the guest or admin cancels it.
+    // 'completed' once the last booked date/period has passed (moves it to history).
+    // 'cancelled' if the guest or admin cancels it.
     status: {
       type: String,
       enum: ['pending_payment', 'confirmed', 'completed', 'cancelled'],

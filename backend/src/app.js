@@ -9,6 +9,7 @@ const authRoutes = require('./routes/authRoutes');
 const homestayRoutes = require('./routes/homestayRoutes');
 const ownerRoutes = require('./routes/ownerRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 const partnerApplicationRoutes = require('./routes/partnerApplicationRoutes');
 const favoriteRoutes = require('./routes/favoriteRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -24,6 +25,9 @@ app.use(
     credentials: true,
   })
 );
+
+// Must parse both JSON and URL-encoded bodies.
+// PayU POSTs callbacks as application/x-www-form-urlencoded.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -31,23 +35,27 @@ if (env.nodeEnv !== 'test') {
   app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 }
 
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'stayloktak-backend' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', service: 'phumdhix-backend' }));
 
-// Public
+// ── Public routes ────────────────────────────────────────────────────────────
 app.use('/api/config', configRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/homestays', homestayRoutes);
 
-// Guest (authenticated)
+// ── PayU payment callbacks (public — PayU POSTs to these) ───────────────────
+// Must be registered BEFORE any body parsing or auth middleware runs on /api/payment
+app.use('/api/payment', paymentRoutes);
+
+// ── Guest (authenticated) routes ─────────────────────────────────────────────
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/partner-applications', partnerApplicationRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.get('/api/auth-check', protect, (req, res) => res.json({ ok: true }));
 
-// Owner (authenticated + approved owner, enforced inside ownerRoutes)
+// ── Owner routes ─────────────────────────────────────────────────────────────
 app.use('/api/owner', ownerRoutes);
 
-// Admin (authenticated + admin role, enforced inside adminRoutes)
+// ── Admin routes ─────────────────────────────────────────────────────────────
 app.use('/api/admin', adminRoutes);
 
 app.use(notFound);

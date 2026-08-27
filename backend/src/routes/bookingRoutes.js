@@ -4,7 +4,7 @@ const validate = require('../middleware/validateRequest');
 const { protect } = require('../middleware/authMiddleware');
 const {
   initiateBooking,
-  verifyPayment,
+  getBookingById,
   getMyUpcomingBookings,
   getMyBookingHistory,
   cancelBooking,
@@ -12,8 +12,10 @@ const {
 
 const router = express.Router();
 
+// All booking routes require authentication.
 router.use(protect);
 
+// Initiate a new booking and receive PayU form params.
 router.post(
   '/initiate',
   [
@@ -26,20 +28,15 @@ router.post(
   initiateBooking
 );
 
-router.post(
-  '/verify-payment',
-  [
-    body('bookingId').notEmpty(),
-    body('razorpay_order_id').notEmpty(),
-    body('razorpay_payment_id').notEmpty(),
-    body('razorpay_signature').notEmpty(),
-  ],
-  validate,
-  verifyPayment
-);
-
+// My bookings (must come before /:bookingId to avoid route collision).
 router.get('/my/upcoming', getMyUpcomingBookings);
 router.get('/my/history', getMyBookingHistory);
+
+// GET a single booking by bookingId — used by the BookingSuccess and BookingDetails pages.
+// THIS IS THE ROUTE THAT WAS MISSING — causing the "Route not found" 404 error.
+router.get('/:bookingId', getBookingById);
+
+// Cancel a booking.
 router.patch('/:bookingId/cancel', cancelBooking);
 
 module.exports = router;

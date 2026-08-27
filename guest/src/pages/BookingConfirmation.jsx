@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import { getHomestayById } from '../api/homestayApi';
-import { initiateBooking, verifyPayment } from '../api/bookingApi';
-import { getPublicConfig } from '../api/configApi';
-import { loadRazorpayScript } from '../utils/loadRazorpay';
+import { initiateBooking } from '../api/bookingApi';
 import { useAuth } from '../context/AuthContext';
 
 function formatDate(dateStr) {
@@ -33,6 +31,10 @@ export default function BookingConfirmation() {
   const [guestCount, setGuestCount] = useState(1);
   const [contactPhone, setContactPhone] = useState('');
 
+  // Hidden form ref — we submit it programmatically to redirect to PayU.
+  const payuFormRef = useRef(null);
+  const [payuData, setPayuData] = useState(null);
+
   useEffect(() => {
     if (!homestayId) {
       setError('Missing homestay selection.');
@@ -41,27 +43,26 @@ export default function BookingConfirmation() {
     }
     let cancelled = false;
     getHomestayById(homestayId)
-      .then((res) => {
-        if (!cancelled) setHomestay(res.data);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((res) => { if (!cancelled) setHomestay(res.data); })
+      .catch((err) => { if (!cancelled) setError(err.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [homestayId]);
 
   useEffect(() => {
     if (user?.phone) setContactPhone(user.phone);
   }, [user]);
 
+  // Once payuData is set, auto-submit the hidden form to redirect the browser to PayU.
+  useEffect(() => {
+    if (payuData && payuFormRef.current) {
+      payuFormRef.current.submit();
+    }
+  }, [payuData]);
+
   const perPersonPrice = homestay ? (type === 'night' ? homestay.nightPrice : homestay.dayPrice) : 0;
   const totalStayAmount = perPersonPrice * guestCount;
-  const ADVANCE_PER_SLOT = 500; // matches Booking.ADVANCE_PER_SLOT on the backend for a single slot
+  const ADVANCE_PER_SLOT = 500;
   const remainingAmount = totalStayAmount - ADVANCE_PER_SLOT;
 
   const handlePay = async () => {
@@ -73,9 +74,8 @@ export default function BookingConfirmation() {
     setSubmitError(null);
 
     try {
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) throw new Error('Unable to load payment gateway. Please try again.');
-
+      // Server creates the booking record and returns PayU form parameters
+      // (including the hash computed server-side from the salt — never in the browser).
       const initRes = await initiateBooking({
         homestayId,
         slots: [{ date, period: type }],
@@ -83,42 +83,10 @@ export default function BookingConfirmation() {
         contactPhone,
       });
 
-      const { booking, razorpayOrder, razorpayKeyId } = initRes.data;
-      let keyId = razorpayKeyId;
-      if (!keyId) {
-        const configRes = await getPublicConfig();
-        keyId = configRes.data.razorpayKeyId;
-      }
+      const { payuParams, payuEndpoint } = initRes.data;
 
-      const rzp = new window.Razorpay({
-        key: keyId,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
-        name: 'PhumdhiX',
-        description: homestay?.title,
-        order_id: razorpayOrder.id,
-        prefill: { contact: contactPhone },
-        theme: { color: '#00342b' },
-        handler: async (response) => {
-          try {
-            await verifyPayment({
-              bookingId: booking.bookingId,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            navigate(`/booking/success/${booking.bookingId}`);
-          } catch (err) {
-            setSubmitError(err.message || 'Payment verification failed.');
-            setSubmitting(false);
-          }
-        },
-        modal: {
-          ondismiss: () => setSubmitting(false),
-        },
-      });
-
-      rzp.open();
+      // Store params + endpoint, then the useEffect will submit the form.
+      setPayuData({ params: payuParams, endpoint: payuEndpoint });
     } catch (err) {
       setSubmitError(err.message || 'Something went wrong. Please try again.');
       setSubmitting(false);
@@ -133,8 +101,8 @@ export default function BookingConfirmation() {
           <p className="font-body-md text-body-md text-on-surface-variant">Loading…</p>
         </main>
         <Footer />
-      <div className="h-16 md:hidden" />
-      <BottomNav />
+        <div className="h-16 md:hidden" />
+        <BottomNav />
       </div>
     );
   }
@@ -147,8 +115,8 @@ export default function BookingConfirmation() {
           <p className="font-body-md text-body-md text-error">{error || 'Homestay not found.'}</p>
         </main>
         <Footer />
-      <div className="h-16 md:hidden" />
-      <BottomNav />
+        <div className="h-16 md:hidden" />
+        <BottomNav />
       </div>
     );
   }
@@ -156,6 +124,26 @@ export default function BookingConfirmation() {
   return (
     <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
       <Header />
+
+      {/*
+        Hidden PayU form — auto-submitted after server returns payuParams.
+        This redirects the browser to PayU's hosted checkout page.
+        The hash is generated server-side; the SALT never reaches the browser.
+      */}
+      {payuData && (
+        <form
+          ref={payuFormRef}
+          method="POST"
+          action={payuData.endpoint}
+          style={{ display: 'none' }}
+          aria-hidden="true"
+        >
+          {Object.entries(payuData.params).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value ?? ''} />
+          ))}
+        </form>
+      )}
+
       <main className="flex-grow pt-[88px] pb-24 md:pb-0">
         <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-8 pb-section-padding">
           <h1 className="font-display-lg-mobile text-display-lg-mobile md:text-headline-md md:font-headline-md text-primary mb-8">
@@ -342,11 +330,11 @@ export default function BookingConfirmation() {
                 disabled={submitting}
                 className="w-full bg-primary text-on-primary rounded-full px-8 py-4 font-body-md text-body-md font-semibold flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                {submitting ? 'Processing…' : `Pay ₹${ADVANCE_PER_SLOT} Advance`}
+                {submitting ? 'Redirecting to payment…' : `Pay ₹${ADVANCE_PER_SLOT} Advance`}
                 {!submitting && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
               </button>
               <p className="text-center font-label-sm text-label-sm text-on-surface-variant mt-3">
-                Secure payment via Razorpay. ₹{ADVANCE_PER_SLOT} advance is required to confirm your booking.
+                Secure payment via PayU. ₹{ADVANCE_PER_SLOT} advance is required to confirm your booking.
               </p>
             </aside>
           </div>

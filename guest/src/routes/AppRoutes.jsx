@@ -9,6 +9,7 @@ import HomestayDetail from '../pages/HomestayDetail';
 import BookingDetails from '../pages/BookingDetails';
 import BookingConfirmation from '../pages/BookingConfirmation';
 import BookingSuccess from '../pages/BookingSuccess';
+import BookingFailure from '../pages/BookingFailure';
 import Favorites from '../pages/Favorites';
 import MyBookings from '../pages/MyBookings';
 import Profile from '../pages/Profile';
@@ -49,6 +50,13 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/*
+        /booking/success/:bookingId — renders the Phumdhix success UI.
+        The browser is redirected here by the backend after PayU callback verification.
+        This is a FRONTEND route only; it fetches booking data from GET /api/bookings/:bookingId.
+        It must NEVER be confused with /api/bookings/:bookingId (the API endpoint).
+      */}
       <Route
         path="/booking/success/:bookingId"
         element={
@@ -57,6 +65,14 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/*
+        /booking/failure/:bookingId — rendered when PayU reports a failed/cancelled payment.
+        Also accessible without a bookingId: /booking/failure
+      */}
+      <Route path="/booking/failure/:bookingId" element={<BookingFailure />} />
+      <Route path="/booking/failure" element={<BookingFailure />} />
+
       <Route
         path="/favorites"
         element={

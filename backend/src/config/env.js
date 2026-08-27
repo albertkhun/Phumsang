@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const env = {
-  port: process.env.PORT || 5000,
+  port: process.env.PORT || 5001,
   nodeEnv: process.env.NODE_ENV || 'development',
 
   mongoUri: process.env.MONGODB_URI,
@@ -18,10 +18,22 @@ const env = {
     verifyServiceSid: process.env.TWILIO_VERIFY_SERVICE_SID,
   },
 
-  razorpay: {
-    keyId: process.env.RAZORPAY_KEY_ID,
-    keySecret: process.env.RAZORPAY_KEY_SECRET,
+  // PayU payment gateway (replaces Razorpay)
+  payu: {
+    key: process.env.PAYU_KEY,
+    salt: process.env.PAYU_SALT,
+    // 'test' → https://test.payu.in/_payment
+    // 'production' → https://secure.payu.in/_payment
+    env: process.env.PAYU_ENV || 'test',
   },
+
+  // Public backend base URL used to build PayU surl/furl callback URLs.
+  // e.g. https://your-backend.vercel.app  (no trailing slash)
+  backendUrl: process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5001}`,
+
+  // Public frontend base URL used to redirect the browser after payment.
+  // e.g. https://your-frontend.vercel.app  (no trailing slash)
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 
   googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
 
@@ -37,8 +49,7 @@ const env = {
     .filter(Boolean),
 };
 
-// Fail fast on the truly critical vars only. Third-party keys are allowed to
-// be empty in DEV_MODE so the project can run before all integrations are wired up.
+// Fail fast on the truly critical vars only.
 const required = ['mongoUri', 'jwtSecret'];
 required.forEach((key) => {
   if (!env[key]) {

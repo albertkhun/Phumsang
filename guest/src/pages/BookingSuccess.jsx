@@ -117,7 +117,7 @@ export default function BookingSuccess() {
               <div className="flex justify-between items-center bg-primary-container/5 p-2 rounded-md">
                 <span className="text-primary font-semibold flex items-center gap-2">
                   <span className="material-symbols-outlined text-[18px]">verified</span>
-                  Advance Paid (Razorpay)
+                  Advance Paid (PayU)
                 </span>
                 <span className="font-semibold text-primary">₹{booking.advanceAmount}</span>
               </div>
