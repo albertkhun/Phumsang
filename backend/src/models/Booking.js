@@ -1,14 +1,25 @@
+
 const mongoose = require('mongoose');
 
-const ADVANCE_PER_SLOT = 500;
+const ADVANCE_PER_SLOT = Number(process.env.ADVANCE_PER_SLOT);
 
-// Each entry is one (date, period) unit. A guest booking "Both Day and Night"
-// for a date simply produces two entries for that date - this keeps pricing
-// (₹500/slot) and slot-locking logic uniform instead of a special case.
+if (!Number.isFinite(ADVANCE_PER_SLOT) || ADVANCE_PER_SLOT <= 0) {
+  throw new Error(
+    'ADVANCE_PER_SLOT must be defined in .env and must be a positive number.'
+  );
+}
+
 const bookedSlotSchema = new mongoose.Schema(
   {
-    date: { type: String, required: true }, // 'YYYY-MM-DD'
-    period: { type: String, enum: ['day', 'night'], required: true },
+    date: {
+      type: String,
+      required: true,
+    },
+    period: {
+      type: String,
+      enum: ['day', 'night'],
+      required: true,
+    },
   },
   { _id: false }
 );
@@ -35,7 +46,10 @@ const bookingSchema = new mongoose.Schema(
     slots: {
       type: [bookedSlotSchema],
       required: true,
-      validate: (v) => Array.isArray(v) && v.length > 0,
+      validate: {
+        validator: (v) => Array.isArray(v) && v.length > 0,
+        message: 'At least one booking slot is required.',
+      },
     },
     guestCount: {
       type: Number,
@@ -45,35 +59,53 @@ const bookingSchema = new mongoose.Schema(
     advanceAmount: {
       type: Number,
       required: true,
+      min: 0,
     },
     payment: {
-      // PayU fields (new integration)
-      payuTxnId: { type: String },        // Our unique txnid sent TO PayU
-      payuMihpayid: { type: String },     // PayU's own transaction reference (mihpayid)
-      payuMode: { type: String },         // Payment mode (CC, NB, UPI, etc.)
-
-      // Legacy Razorpay fields — preserved for historical records only.
-      // Do NOT use for new payments.
-      razorpayOrderId: { type: String },
-      razorpayPaymentId: { type: String },
-      razorpaySignature: { type: String },
-
-      // Unified status across both gateways
+      payuTxnId: {
+        type: String,
+      },
+      payuMihpayid: {
+        type: String,
+      },
+      payuMode: {
+        type: String,
+      },
+      razorpayOrderId: {
+        type: String,
+      },
+      razorpayPaymentId: {
+        type: String,
+      },
+      razorpaySignature: {
+        type: String,
+      },
       status: {
         type: String,
-        enum: ['pending', 'paid', 'failed', 'refunded', 'cancelled'],
+        enum: [
+          'pending',
+          'paid',
+          'failed',
+          'refunded',
+          'cancelled',
+        ],
         default: 'pending',
       },
     },
-    // 'confirmed' immediately on successful payment (no owner approval step).
-    // 'completed' once the last booked date/period has passed (moves it to history).
-    // 'cancelled' if the guest or admin cancels it.
     status: {
       type: String,
-      enum: ['pending_payment', 'confirmed', 'completed', 'cancelled'],
+      enum: [
+        'pending_payment',
+        'confirmed',
+        'completed',
+        'cancelled',
+      ],
       default: 'pending_payment',
     },
-    contactPhone: { type: String, required: true },
+    contactPhone: {
+      type: String,
+      required: true,
+    },
   },
   { timestamps: true }
 );
@@ -81,3 +113,4 @@ const bookingSchema = new mongoose.Schema(
 bookingSchema.statics.ADVANCE_PER_SLOT = ADVANCE_PER_SLOT;
 
 module.exports = mongoose.model('Booking', bookingSchema);
+

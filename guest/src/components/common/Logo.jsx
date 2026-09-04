@@ -8,7 +8,7 @@ export default function Logo({ className = '' }) {
 
   if (imgFailed) {
     return (
-      <span className={`font-headline-md font-bold text-primary ${className}`}>PhumdhiX</span>
+      <span className={`text-2xl font-extrabold italic text-brand-700 tracking-tight shrink-0`}>PhumdhiX</span>
     );
   }
 

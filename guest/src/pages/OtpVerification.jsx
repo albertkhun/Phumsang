@@ -136,9 +136,6 @@ export default function OtpVerification() {
               ))}
             </div>
 
-            {devOtp && (
-              <p className="font-label-sm text-label-sm text-primary mb-2">Dev mode: use OTP {devOtp}</p>
-            )}
 
             <div className="flex items-center gap-1 mb-6 font-body-md text-body-md">
               <span className="text-on-surface-variant">Didn't receive the code?</span>

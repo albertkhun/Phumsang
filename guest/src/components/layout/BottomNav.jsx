@@ -32,7 +32,7 @@ export default function BottomNav() {
               }`
             }
           >
-            <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
+            <span className="material-symbols-outlined !text-[25px]">{item.icon}</span>
             {item.label}
           </NavLink>
         ))}
