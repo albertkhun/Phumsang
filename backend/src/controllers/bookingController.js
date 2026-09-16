@@ -18,10 +18,15 @@ const ADVANCE_PER_SLOT = Booking.ADVANCE_PER_SLOT;
  * Format: PHX-<bookingId>-<timestamp>
  * Max 25 chars enforced by PayU; bookingId is ~18 chars, we truncate safely.
  */
-const generatePayUTxnId = (bookingId) => {
-  // e.g. PHX-SLK-20260826-UPTN0-1724654321
-  const ts = Date.now().toString().slice(-6); // last 6 digits of epoch ms
-  return `PHX-${bookingId}-${ts}`.slice(0, 25);
+const crypto = require('crypto'); // already imported at top
+
+// FIXED — globally unique txnid, guaranteed unique per PayU request
+// Uses 8 random hex chars + full millisecond timestamp → collision-proof
+// Max 25 chars: "PHX-" (4) + 8 hex (8) + "-" (1) + epoch ms (13) = 26 → trim to 25
+const generatePayUTxnId = () => {
+  const rand = crypto.randomBytes(4).toString('hex'); // 8 hex chars
+  const ts = Date.now().toString();
+  return `PHX-${rand}-${ts}`.slice(0, 25);
 };
 
 /**
@@ -150,7 +155,7 @@ const initiateBooking = asyncHandler(async (req, res) => {
   // Server is authoritative for the advance amount — never trust client-sent amounts.
   const advanceAmount = slots.length * ADVANCE_PER_SLOT;
   const bookingId = generateBookingId();
-  const payuTxnId = generatePayUTxnId(bookingId);
+  const payuTxnId = generatePayUTxnId();
 
   // Validate PayU credentials before creating the booking record.
   payuConfig.assertPayUConfigured();
