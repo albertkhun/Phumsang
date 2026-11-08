@@ -356,8 +356,9 @@ const handlePayUSuccess = asyncHandler(async (req, res) => {
 
   // Notify admins in real time. Never blocks or fails the payment flow;
   // duplicates are prevented by the notification's unique dedupeKey.
-  notificationService
-    .notifyBookingConfirmed(booking)
+  // Promise.resolve().then(...) also catches synchronous errors (e.g. a missing export).
+  Promise.resolve()
+    .then(() => notificationService.notifyBookingConfirmed(booking))
     .catch((err) => console.error('[Notify] booking.confirmed failed:', err));
 
   // ── 9. Redirect browser to frontend success page ──────────────────────────
