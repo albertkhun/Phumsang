@@ -4,6 +4,7 @@ const Homestay = require('../models/Homestay');
 const Booking = require('../models/Booking');
 const User = require('../models/User');
 const PartnerApplication = require('../models/PartnerApplication');
+const { computeBookingAmounts } = require('../utils/bookingAmounts');
 
 // @route GET /api/admin/dashboard
 // @access Private (admin)
@@ -62,6 +63,24 @@ const listAllBookings = asyncHandler(async (req, res) => {
   return success(res, 200, 'Bookings fetched.', bookings);
 });
 
+// @route GET /api/admin/bookings/:bookingId   (bookingId = public id, e.g. the one in notifications)
+// @access Private (admin)
+const getBookingDetails = asyncHandler(async (req, res) => {
+  const booking = await Booking.findOne({ bookingId: req.params.bookingId })
+    .populate('guest', 'fullName phone')
+    .populate({
+      path: 'homestay',
+      select: 'title address dayPrice nightPrice owner',
+      populate: { path: 'owner', select: 'fullName phone' },
+    })
+    .lean();
+  if (!booking) return failure(res, 404, 'Booking not found.');
+  return success(res, 200, 'Booking fetched.', {
+    ...booking,
+    amounts: computeBookingAmounts(booking, booking.homestay),
+  });
+});
+
 // @route GET /api/admin/users
 // @access Private (admin)
 const listUsers = asyncHandler(async (req, res) => {
@@ -87,6 +106,7 @@ module.exports = {
   listAllHomestays,
   setHomestayStatus,
   listAllBookings,
+  getBookingDetails,
   listUsers,
   setUserStatus,
 };

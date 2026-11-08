@@ -1,0 +1,42 @@
+const { Server } = require('socket.io');
+const env = require('../config/env');
+const { verifyToken } = require('../utils/jwt');
+const User = require('../models/User');
+const { NOTIFICATION_ROLES } = require('../config/notifications');
+
+let io = null;
+
+const init = (httpServer) => {
+  io = new Server(httpServer, {
+    cors: { origin: env.corsOrigins.length > 0 ? env.corsOrigins : '*', credentials: true },
+  });
+
+  // Only authenticated, active users with an allowed role may connect.
+  io.use(async (socket, next) => {
+    try {
+      const token = socket.handshake.auth && socket.handshake.auth.token;
+      if (!token) throw new Error('no token');
+      const decoded = verifyToken(token);
+      const user = await User.findById(decoded.id).select('role isActive');
+      if (!user || !user.isActive || !NOTIFICATION_ROLES.includes(user.role)) {
+        throw new Error('forbidden');
+      }
+      socket.data.userId = String(user._id);
+      next();
+    } catch (err) {
+      next(new Error('unauthorized'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    socket.join(`user:${socket.data.userId}`); // private room per user
+  });
+
+  return io;
+};
+
+const emitToUser = (userId, event, payload) => {
+  if (io) io.to(`user:${String(userId)}`).emit(event, payload);
+};
+
+module.exports = { init, emitToUser };

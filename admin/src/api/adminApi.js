@@ -23,3 +23,6 @@ export const listUsers = (role) => apiClient.get('/admin/users', { params: role 
 
 export const setUserStatus = (id, isActive) =>
   apiClient.patch(`/admin/users/${id}/status`, { isActive });
+
+export const getBookingDetails = (bookingId) =>
+  apiClient.get(`/admin/bookings/${encodeURIComponent(bookingId)}`);

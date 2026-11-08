@@ -9,6 +9,8 @@ import Applications from '../pages/applications';
 import Homestays from '../pages/homestays';
 import Bookings from '../pages/bookings';
 import Users from '../pages/users';
+import Notifications from '../pages/notifications';
+import BookingDetails from '../pages/bookingDetails';
 
 export default function AppRoutes() {
   return (
@@ -28,6 +30,8 @@ export default function AppRoutes() {
         <Route path="/applications" element={<Applications />} />
         <Route path="/homestays" element={<Homestays />} />
         <Route path="/bookings" element={<Bookings />} />
+        <Route path="/bookings/:bookingId" element={<BookingDetails />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/users" element={<Users />} />
       </Route>
     </Routes>

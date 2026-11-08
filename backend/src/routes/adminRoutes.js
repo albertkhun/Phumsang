@@ -7,6 +7,7 @@ const {
   listAllHomestays,
   setHomestayStatus,
   listAllBookings,
+  getBookingDetails,
   listUsers,
   setUserStatus,
 } = require('../controllers/adminController');
@@ -46,6 +47,7 @@ router.patch(
 );
 
 router.get('/bookings', listAllBookings);
+router.get('/bookings/:bookingId', getBookingDetails);
 
 router.get('/users', listUsers);
 router.patch(

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import NotificationBell from '../notifications/NotificationBell';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -15,7 +16,10 @@ export default function DesktopSidebar({ children }) {
   return (
     <div className="flex min-h-screen">
       <aside className="flex w-64 shrink-0 flex-col border-r border-ink-500/10 bg-white px-5 py-6">
-        <p className="px-2 font-display text-xl font-semibold text-lake-800">StayLoktak</p>
+        <div className="flex items-center justify-between">
+          <p className="px-2 font-display text-xl font-semibold text-lake-800">StayLoktak</p>
+          <NotificationBell />
+        </div>
         <p className="px-2 text-xs font-medium uppercase tracking-wide text-ink-500">
           Admin Panel
         </p>

@@ -2,6 +2,7 @@ const app = require('./app');
 const env = require('./config/env');
 const connectDB = require('./config/db');
 const completeEndedBookings = require('./services/bookingLifecycleJob');
+const realtime = require('./services/realtime');
 
 const start = async () => {
   await connectDB();
@@ -14,6 +15,9 @@ const start = async () => {
       console.log(`[server] DEV_MODE is ON - OTP "${env.devOtp}" works for any phone number.`);
     }
   });
+
+  // Real-time channel (Socket.IO) for notifications.
+  realtime.init(server);
 
   // Sweep confirmed bookings into 'completed' once their dates have passed.
   // Runs once on boot, then every hour.

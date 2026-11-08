@@ -14,6 +14,7 @@ const partnerApplicationRoutes = require('./routes/partnerApplicationRoutes');
 const favoriteRoutes = require('./routes/favoriteRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const configRoutes = require('./routes/configRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const { protect } = require('./middleware/authMiddleware');
 
 const app = express();
@@ -54,6 +55,9 @@ app.get('/api/auth-check', protect, (req, res) => res.json({ ok: true }));
 
 // ── Owner routes ─────────────────────────────────────────────────────────────
 app.use('/api/owner', ownerRoutes);
+
+// ── Notifications (role-based; currently admin only) ─────────────────────────
+app.use('/api/notifications', notificationRoutes);
 
 // ── Admin routes ─────────────────────────────────────────────────────────────
 app.use('/api/admin', adminRoutes);

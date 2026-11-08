@@ -8,6 +8,7 @@ const payuConfig = require('../config/payu');
 const env = require('../config/env');
 const generateBookingId = require('../utils/generateBookingId');
 const slotService = require('../services/slotService');
+const notificationService = require('../services/notificationService');
 
 const ADVANCE_PER_SLOT = Booking.ADVANCE_PER_SLOT;
 
@@ -352,6 +353,12 @@ const handlePayUSuccess = asyncHandler(async (req, res) => {
   await booking.save();
 
   console.log('[PayU] Booking confirmed successfully:', bookingId, 'mihpayid:', mihpayid);
+
+  // Notify admins in real time. Never blocks or fails the payment flow;
+  // duplicates are prevented by the notification's unique dedupeKey.
+  notificationService
+    .notifyBookingConfirmed(booking)
+    .catch((err) => console.error('[Notify] booking.confirmed failed:', err));
 
   // ── 9. Redirect browser to frontend success page ──────────────────────────
   return res.redirect(`${env.frontendUrl}/booking/success/${encodeURIComponent(bookingId)}`);
