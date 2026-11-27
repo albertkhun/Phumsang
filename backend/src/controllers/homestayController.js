@@ -1,52 +1,89 @@
 const asyncHandler = require('express-async-handler');
+const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const Homestay = require('../models/Homestay');
+const { Homestay, User } = require('../models');
 const { cloudinary } = require('../config/cloudinary');
 const { AMENITIES } = require('../constants/amenities');
+
+// Escapes LIKE wildcards so user input is matched literally.
+const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+const toNumberOrNull = (v) => {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 
 // @route GET /api/homestays
 // @access Public
 // Guest-facing browse/search. Only returns 'active' homestays.
+// `search` matches any word against the title or address.
 const listHomestays = asyncHandler(async (req, res) => {
-  const { search, minPrice, maxPrice, page = 1, limit = 12 } = req.query;
+  const { search, minPrice, maxPrice } = req.query;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
 
-  const filter = { status: 'active' };
+  const where = { status: 'active' };
 
-  if (search) {
-    filter.$text = { $search: search };
+  const terms = String(search || '').trim().split(/\s+/).filter(Boolean).slice(0, 10);
+  if (terms.length) {
+    where[Op.or] = terms.flatMap((t) => {
+      const like = { [Op.like]: `%${escapeLike(t)}%` };
+      return [{ title: like }, { address: like }];
+    });
   }
-  if (minPrice || maxPrice) {
-    filter.dayPrice = {};
-    if (minPrice) filter.dayPrice.$gte = Number(minPrice);
-    if (maxPrice) filter.dayPrice.$lte = Number(maxPrice);
+
+  const min = toNumberOrNull(minPrice);
+  const max = toNumberOrNull(maxPrice);
+  if (min !== null || max !== null) {
+    where.dayPrice = {};
+    if (min !== null) where.dayPrice[Op.gte] = min;
+    if (max !== null) where.dayPrice[Op.lte] = max;
   }
 
-  const skip = (Number(page) - 1) * Number(limit);
-
-  const [homestays, total] = await Promise.all([
-    Homestay.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
-    Homestay.countDocuments(filter),
-  ]);
+  const { rows: homestays, count: total } = await Homestay.findAndCountAll({
+    where,
+    order: [['createdAt', 'DESC']],
+    offset: (page - 1) * limit,
+    limit,
+  });
 
   return success(res, 200, 'Homestays fetched.', {
-    homestays,
-    pagination: { page: Number(page), limit: Number(limit), total },
+    homestays: homestays.map((h) => h.toPublicJSON()),
+    pagination: { page, limit, total },
   });
+});
+
+// @route GET /api/homestays/map
+// @access Public
+// Every active homestay with a map pin, for the guest Explore Map. Not
+// paginated (capped as a safety net) and trimmed to what the map card shows.
+const MAP_LIMIT = 500;
+const listMapHomestays = asyncHandler(async (req, res) => {
+  const homestays = await Homestay.findAll({
+    where: { status: 'active', lat: { [Op.ne]: null }, lng: { [Op.ne]: null } },
+    attributes: ['id', 'title', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'lat', 'lng'],
+    order: [['createdAt', 'DESC']],
+    limit: MAP_LIMIT,
+  });
+  return success(res, 200, 'Map homestays fetched.', { homestays: homestays.map((h) => h.toPublicJSON()) });
 });
 
 // @route GET /api/homestays/:id
 // @access Public
 const getHomestayById = asyncHandler(async (req, res) => {
-  const homestay = await Homestay.findById(req.params.id).populate('owner', 'fullName phone');
+  const homestay = await Homestay.findByPk(req.params.id, {
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone'] }],
+  });
   if (!homestay) return failure(res, 404, 'Homestay not found.');
-  return success(res, 200, 'Homestay fetched.', homestay);
+  return success(res, 200, 'Homestay fetched.', homestay.toPublicJSON());
 });
 
 // @route GET /api/owner/homestays
 // @access Private (owner)
 // Owner's own homestay(s) - MVP assumes one homestay per owner but supports many.
 const getMyHomestays = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find({ owner: req.user._id }).sort({ createdAt: -1 });
+  const homestays = await Homestay.findAll({ where: { ownerId: req.user.id }, order: [['createdAt', 'DESC']] });
   return success(res, 200, 'Your homestays fetched.', homestays);
 });
 
@@ -74,45 +111,91 @@ const createHomestay = asyncHandler(async (req, res) => {
   const galleryFiles = req.files?.galleryImages || [];
 
   if (!coverFile) {
+    await discardUploads(req.files);
     return failure(res, 422, 'Cover photo is required.');
   }
   if (galleryFiles.length < 5 || galleryFiles.length > 20) {
+    await discardUploads(req.files);
     return failure(res, 422, 'Gallery must contain between 5 and 20 photos.');
   }
 
-  const parsedAmenities = parseAmenities(amenities);
+  let numbers;
+  try {
+    numbers = {
+      rooms: parseCount(rooms, 'Number of rooms'),
+      maxGuests: parseCount(maxGuests, 'Maximum guests'),
+      dayPrice: parsePrice(dayPrice, 'Day stay price'),
+      nightPrice: parsePrice(nightPrice, 'Night stay price'),
+      kitchenCharge: parseCharge(kitchenCharge, 'Kitchen charge'),
+      boatPickupCharge: parseCharge(boatPickupCharge, 'Boat pickup charge'),
+    };
+  } catch (err) {
+    await discardUploads(req.files);
+    return failure(res, err.statusCode || 400, err.message);
+  }
 
   const homestay = await Homestay.create({
-    owner: req.user._id,
-    title,
+    ownerId: req.user.id,
+    title: String(title).trim(),
     description,
     address,
-    location: { lat: Number(lat), lng: Number(lng) },
-    rooms: Number(rooms),
-    maxGuests: Number(maxGuests),
-    dayPrice: Number(dayPrice),
-    nightPrice: Number(nightPrice),
-    amenities: parsedAmenities,
-    kitchenCharge: kitchenCharge ? Number(kitchenCharge) : 0,
-    boatPickupCharge: boatPickupCharge ? Number(boatPickupCharge) : 0,
+    lat: toNumberOrNull(lat),
+    lng: toNumberOrNull(lng),
+    ...numbers,
+    amenities: parseAmenities(amenities),
     coverImage: { url: coverFile.path, publicId: coverFile.filename },
     images: galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
-    contactName,
-    contactPhone,
+    contactName: String(contactName).trim(),
+    contactPhone: String(contactPhone).trim(),
   });
 
   return success(res, 201, 'Homestay created.', homestay);
 });
 
-// @route PUT /api/owner/homestays/:id
-// @access Private (owner - must own the homestay)
-const updateHomestay = asyncHandler(async (req, res) => {
-  const homestay = await Homestay.findById(req.params.id);
-  if (!homestay) return failure(res, 404, 'Homestay not found.');
-  if (String(homestay.owner) !== String(req.user._id)) {
-    return failure(res, 403, 'You do not own this homestay.');
-  }
+const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
+// Validated numbers for prices and capacity. Throws a 400 with a readable
+// message, so nothing is saved (and no photo is touched) on bad input.
+const parseCount = (value, label) => {
+  const n = Number(String(value).trim());
+  if (String(value).trim() === '' || !Number.isInteger(n) || n < 1) {
+    throw httpError(400, `${label} must be a whole number of at least 1.`);
+  }
+  return n;
+};
+const parsePrice = (value, label) => {
+  const n = Number(String(value).trim());
+  if (String(value).trim() === '' || !Number.isFinite(n) || n <= 0) {
+    throw httpError(400, `${label} must be more than ₹0.`);
+  }
+  return n;
+};
+// Optional extra charges: blank means none (₹0).
+const parseCharge = (value, label) => {
+  if (value === null || String(value).trim() === '') return 0;
+  const n = Number(String(value).trim());
+  if (!Number.isFinite(n) || n < 0) throw httpError(400, `${label} must be ₹0 or more.`);
+  return n;
+};
+
+// Photos multer already uploaded to Cloudinary for a request that was then
+// rejected — remove them so they don't pile up unreferenced.
+const discardUploads = async (files) => {
+  const uploaded = [...(files?.coverImage || []), ...(files?.galleryImages || [])];
+  await Promise.all(
+    uploaded.map((f) =>
+      cloudinary.uploader.destroy(f.filename).catch((err) => console.warn('[cloudinary] cleanup failed:', f.filename, err.message))
+    )
+  );
+};
+
+// Applies an edit (JSON fields and optional new photos) to a homestay.
+// Shared by the owner portal and admin Homestay Management. Everything is
+// validated before anything changes; the replaced cover photo is deleted
+// from Cloudinary only after the new one is saved.
+// allowStatus: only admins may show/hide a listing (owners must not be able
+// to undo an admin's Deactivate).
+const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false } = {}) => {
   const {
     title,
     description,
@@ -129,43 +212,87 @@ const updateHomestay = asyncHandler(async (req, res) => {
     contactName,
     contactPhone,
     status,
-  } = req.body;
+  } = body;
 
-  if (title !== undefined) homestay.title = title;
-  if (description !== undefined) homestay.description = description;
-  if (address !== undefined) homestay.address = address;
-  if (lat !== undefined && lng !== undefined) homestay.location = { lat: Number(lat), lng: Number(lng) };
-  if (rooms !== undefined) homestay.rooms = Number(rooms);
-  if (maxGuests !== undefined) homestay.maxGuests = Number(maxGuests);
-  if (dayPrice !== undefined) homestay.dayPrice = Number(dayPrice);
-  if (nightPrice !== undefined) homestay.nightPrice = Number(nightPrice);
-  if (amenities !== undefined) homestay.amenities = parseAmenities(amenities);
-  if (kitchenCharge !== undefined) homestay.kitchenCharge = Number(kitchenCharge) || 0;
-  if (boatPickupCharge !== undefined) homestay.boatPickupCharge = Number(boatPickupCharge) || 0;
-  if (contactName !== undefined) homestay.contactName = contactName;
-  if (contactPhone !== undefined) homestay.contactPhone = contactPhone;
-  if (status !== undefined) homestay.status = status;
-
-  const coverFile = req.files?.coverImage?.[0];
-  const galleryFiles = req.files?.galleryImages || [];
-
-  if (coverFile) {
-    if (homestay.coverImage?.publicId) {
-      await cloudinary.uploader.destroy(homestay.coverImage.publicId);
+  try {
+    const changes = {};
+    if (title !== undefined) {
+      changes.title = String(title).trim();
+      if (!changes.title) throw httpError(400, 'Homestay name is required.');
     }
-    homestay.coverImage = { url: coverFile.path, publicId: coverFile.filename };
-  }
+    if (description !== undefined) changes.description = description;
+    if (address !== undefined) changes.address = address;
+    if (lat !== undefined && lng !== undefined) {
+      changes.lat = toNumberOrNull(lat);
+      changes.lng = toNumberOrNull(lng);
+    }
+    if (rooms !== undefined) changes.rooms = parseCount(rooms, 'Number of rooms');
+    if (maxGuests !== undefined) changes.maxGuests = parseCount(maxGuests, 'Maximum guests');
+    if (dayPrice !== undefined) changes.dayPrice = parsePrice(dayPrice, 'Day stay price');
+    if (nightPrice !== undefined) changes.nightPrice = parsePrice(nightPrice, 'Night stay price');
+    if (amenities !== undefined) changes.amenities = parseAmenities(amenities);
+    if (kitchenCharge !== undefined) changes.kitchenCharge = parseCharge(kitchenCharge, 'Kitchen charge');
+    if (boatPickupCharge !== undefined) changes.boatPickupCharge = parseCharge(boatPickupCharge, 'Boat pickup charge');
+    if (contactName !== undefined) changes.contactName = String(contactName).trim();
+    if (contactPhone !== undefined) changes.contactPhone = String(contactPhone).trim();
+    if (allowStatus && status !== undefined) {
+      if (!['active', 'inactive'].includes(status)) throw httpError(400, 'status must be active or inactive.');
+      changes.status = status;
+    }
 
-  if (galleryFiles.length > 0) {
-    const newImages = galleryFiles.map((f) => ({ url: f.path, publicId: f.filename }));
-    homestay.images.push(...newImages);
-  }
+    const coverFile = files?.coverImage?.[0];
+    const galleryFiles = files?.galleryImages || [];
 
-  if (homestay.images.length < 5 || homestay.images.length > 20) {
-    return failure(res, 422, 'Gallery must contain between 5 and 20 photos.');
-  }
+    // JSON columns: always assign a new array so the change is detected.
+    const images = [
+      ...(homestay.images || []),
+      ...galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
+    ];
+    if (images.length < 5 || images.length > 20) {
+      throw httpError(422, 'Gallery must contain between 5 and 20 photos.');
+    }
+    changes.images = images;
 
-  await homestay.save();
+    const oldCoverPublicId = coverFile ? homestay.coverImage?.publicId : null;
+    if (coverFile) changes.coverImage = { url: coverFile.path, publicId: coverFile.filename };
+
+    homestay.set(changes);
+    await homestay.save();
+
+    // Only now is the old cover unreferenced.
+    if (oldCoverPublicId && oldCoverPublicId !== changes.coverImage.publicId) {
+      await cloudinary.uploader
+        .destroy(oldCoverPublicId)
+        .catch((err) => console.warn('[cloudinary] old cover delete failed:', oldCoverPublicId, err.message));
+    }
+    return homestay;
+  } catch (err) {
+    await discardUploads(files);
+    throw err;
+  }
+};
+
+// @route PUT /api/owner/homestays/:id
+// @access Private (owner - must own the homestay)
+const updateHomestay = asyncHandler(async (req, res) => {
+  const homestay = await Homestay.findByPk(req.params.id);
+  if (!homestay || homestay.ownerId !== req.user.id) {
+    await discardUploads(req.files);
+    return homestay ? failure(res, 403, 'You do not own this homestay.') : failure(res, 404, 'Homestay not found.');
+  }
+  await applyHomestayUpdate(homestay, req.body, req.files, { allowStatus: false });
+  return success(res, 200, 'Homestay updated.', homestay);
+});
+
+// @route PUT /api/admin/homestays/:id
+// @access Private (admin) — edit any listing if necessary
+const adminUpdateHomestay = asyncHandler(async (req, res) => {
+  const homestay = await Homestay.findByPk(req.params.id);
+  if (!homestay) {
+    await discardUploads(req.files);
+    return failure(res, 404, 'Homestay not found.');
+  }
+  await applyHomestayUpdate(homestay, req.body, req.files, { allowStatus: true });
   return success(res, 200, 'Homestay updated.', homestay);
 });
 
@@ -174,21 +301,28 @@ const updateHomestay = asyncHandler(async (req, res) => {
 // Removes a gallery photo only. The cover photo is replaced via updateHomestay.
 const deleteHomestayImage = asyncHandler(async (req, res) => {
   const { id, publicId } = req.params;
-  const homestay = await Homestay.findById(id);
+  const homestay = await Homestay.findByPk(id);
   if (!homestay) return failure(res, 404, 'Homestay not found.');
-  if (String(homestay.owner) !== String(req.user._id)) {
+  if (homestay.ownerId !== req.user.id) {
     return failure(res, 403, 'You do not own this homestay.');
   }
 
   const decodedPublicId = decodeURIComponent(publicId);
 
+  // Only photos of THIS homestay's gallery may be deleted — public IDs are
+  // visible in every image URL, so never pass an arbitrary one to Cloudinary.
+  if (!(homestay.images || []).some((img) => img.publicId === decodedPublicId)) {
+    return failure(res, 404, 'Photo not found in this homestay\'s gallery.');
+  }
   if (homestay.images.length <= 5) {
     return failure(res, 422, 'Gallery must contain at least 5 photos.');
   }
 
-  await cloudinary.uploader.destroy(decodedPublicId);
   homestay.images = homestay.images.filter((img) => img.publicId !== decodedPublicId);
   await homestay.save();
+  await cloudinary.uploader
+    .destroy(decodedPublicId)
+    .catch((err) => console.warn('[cloudinary] gallery photo delete failed:', decodedPublicId, err.message));
 
   return success(res, 200, 'Image removed.', homestay);
 });
@@ -210,9 +344,11 @@ function parseAmenities(value) {
 
 module.exports = {
   listHomestays,
+  listMapHomestays,
   getHomestayById,
   getMyHomestays,
   createHomestay,
   updateHomestay,
+  adminUpdateHomestay,
   deleteHomestayImage,
 };

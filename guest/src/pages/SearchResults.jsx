@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
+import HomestayCard from '../components/common/HomestayCard';
+import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import { listHomestays } from '../api/homestayApi';
 import { listFavoriteIds, addFavorite, removeFavorite } from '../api/favoriteApi';
 import { useAuth } from '../context/AuthContext';
@@ -81,124 +83,68 @@ export default function SearchResults() {
   };
 
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-12">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile md:font-headline-md md:text-headline-md text-on-surface mb-6">
-            Search Results
-          </h1>
-
-          {(dateLabel || typeLabel) && (
-            <div className="bg-surface rounded-lg shadow-card px-6 py-4 mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4 font-body-md text-body-md text-on-surface">
-                {dateLabel && (
-                  <span className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-outline">calendar_today</span>
-                    {dateLabel}
-                  </span>
-                )}
-                {dateLabel && typeLabel && <span className="text-on-surface-variant">•</span>}
-                {typeLabel && (
-                  <span className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-outline">bed</span>
-                    {typeLabel}
-                  </span>
-                )}
-              </div>
-              <Link
-                to="/search"
-                className="inline-flex items-center gap-2 bg-primary text-on-primary rounded-full px-5 py-2.5 font-body-md text-body-md font-semibold hover:bg-primary/90 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]">edit</span>
-                Modify Search
-              </Link>
-            </div>
-          )}
-        </section>
-
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pb-section-padding">
-          {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="rounded-lg overflow-hidden border border-outline-variant/10 animate-pulse">
-                  <div className="aspect-[4/3] bg-surface-container" />
-                  <div className="p-6 space-y-4">
-                    <div className="h-5 bg-surface-container rounded w-3/4" />
-                    <div className="h-4 bg-surface-container rounded w-1/2" />
-                  </div>
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+          <PageHeader
+            eyebrow="Search"
+            title={<>Stays <em>available</em></>}
+            text={!loading && !error ? `${homestays.length} ${homestays.length === 1 ? 'homestay matches' : 'homestays match'} your search.` : undefined}
+            action={
+              (dateLabel || typeLabel) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {dateLabel && (
+                    <span className="chip">
+                      <span className="material-symbols-outlined text-[16px] text-tertiary">calendar_today</span>
+                      {dateLabel}
+                    </span>
+                  )}
+                  {typeLabel && (
+                    <span className="chip">
+                      <span className="material-symbols-outlined text-[16px] text-tertiary">bed</span>
+                      {typeLabel}
+                    </span>
+                  )}
+                  <Link to="/search" className="btn-primary px-4 py-2 text-[13px]">
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    Modify
+                  </Link>
                 </div>
+              )
+            }
+          />
+
+          {loading && (
+            <div className={CARD_GRID}>
+              {[0, 1, 2].map((i) => (
+                <CardSkeleton key={i} />
               ))}
             </div>
           )}
 
-          {!loading && error && (
-            <p className="font-body-md text-body-md text-error text-center py-12">{error}</p>
-          )}
+          {!loading && error && <EmptyState tone="error" icon="cloud_off" title="Search failed" text={error} />}
 
           {!loading && !error && homestays.length === 0 && (
-            <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-              No homestays match your search.
-            </p>
+            <EmptyState
+              icon="search_off"
+              title="No stays on those dates"
+              text="No homestays match your search. Try another date or stay type."
+              actionLabel="Modify search"
+              actionTo="/search"
+            />
           )}
 
           {!loading && !error && homestays.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {homestays.map((homestay) => {
-                const isFavorite = favoriteIds.has(homestay._id);
-                return (
-                  <article
-                    key={homestay._id}
-                    className="relative bg-surface rounded-lg shadow-card overflow-hidden group hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
-                  >
-                    <Link to={`/homestays/${homestay._id}`} className="relative aspect-[4/3] w-full overflow-hidden block">
-                      <img
-                        alt={homestay.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        src={homestay.coverImage?.url}
-                      />
-                    </Link>
-                    <button
-                      aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                      onClick={() => handleToggleFavorite(homestay._id)}
-                      className={`absolute top-4 right-4 bg-surface/90 backdrop-blur-sm p-2 rounded-full shadow-sm transition-colors ${
-                        isFavorite ? 'text-error' : 'text-on-surface-variant hover:text-error'
-                      }`}
-                    >
-                      <span className={`material-symbols-outlined ${isFavorite ? 'filled' : ''}`}>favorite</span>
-                    </button>
-                    <div className="p-6">
-                      <h3 className="font-headline-md text-[20px] leading-tight text-on-surface mb-1">
-                        {homestay.title}
-                      </h3>
-                      {homestay.address && (
-                        <p className="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant mb-4">
-                          <span className="material-symbols-outlined text-[18px]">location_on</span>
-                          {homestay.address}
-                        </p>
-                      )}
-                      <div className="flex flex-col gap-2 pt-4 border-t border-outline-variant/20">
-                        <div className="flex justify-between items-center">
-                          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">
-                            Day Stay
-                          </span>
-                          <span className="font-body-md text-body-md text-on-surface font-semibold bg-secondary-container px-2 py-0.5 rounded">
-                            ₹{homestay.dayPrice}/person
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">
-                            Night Stay
-                          </span>
-                          <span className="font-body-md text-body-md text-on-surface font-semibold bg-secondary-container px-2 py-0.5 rounded">
-                            ₹{homestay.nightPrice}/person
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className={CARD_GRID}>
+              {homestays.map((homestay) => (
+                <HomestayCard
+                  key={homestay._id}
+                  homestay={homestay}
+                  isFavorite={favoriteIds.has(homestay._id)}
+                  onToggleFavorite={handleToggleFavorite}
+                />
+              ))}
             </div>
           )}
         </section>

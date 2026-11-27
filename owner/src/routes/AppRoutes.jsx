@@ -3,6 +3,7 @@ import AppLayout from '../components/layout/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
 
 import Login from '../pages/auth';
+import Handoff from '../pages/auth/Handoff';
 import NotApproved from '../pages/auth/NotApproved';
 import Dashboard from '../pages/dashboard/Dashboard';
 import HomestaysList from '../pages/homestays/HomestaysList';
@@ -15,12 +16,22 @@ import History from '../pages/history/History';
 import Customers from '../pages/customers/Customers';
 import Settings from '../pages/settings/Settings';
 import Support from '../pages/settings/Support';
+import AcceptInvite from '../pages/auth/AcceptInvite';
+import NewBooking from '../pages/bookings/NewBooking';
+import CustomerDetails from '../pages/customers/CustomerDetails';
+import Pricing from '../pages/pricing/Pricing';
+import Share from '../pages/share/Share';
+import Reports from '../pages/reports/Reports';
+import Notifications from '../pages/notifications/Notifications';
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/not-approved" element={<NotApproved />} />
+      <Route path="/auth/handoff" element={<Handoff />} />
+      {/* Owner account creation from the partner-approval email */}
+      <Route path="/accept-invite" element={<AcceptInvite />} />
 
       <Route
         element={
@@ -42,9 +53,15 @@ export default function AppRoutes() {
 
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/bookings" element={<Bookings />} />
+        <Route path="/bookings/new" element={<NewBooking />} />
         <Route path="/bookings/:id" element={<BookingDetailPage />} />
         <Route path="/history" element={<History />} />
         <Route path="/customers" element={<Customers />} />
+        <Route path="/customers/:key" element={<CustomerDetails />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/share" element={<Share />} />
+        <Route path="/reports" element={<Reports />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/support" element={<Support />} />
       </Route>

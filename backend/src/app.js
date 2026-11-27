@@ -15,9 +15,13 @@ const favoriteRoutes = require('./routes/favoriteRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const configRoutes = require('./routes/configRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const publicRoutes = require('./routes/publicRoutes');
 const { protect } = require('./middleware/authMiddleware');
 
 const app = express();
+
+// Behind a proxy, use the real client IP (rate limits, logs).
+if (env.trustProxy) app.set('trust proxy', env.trustProxy);
 
 app.use(helmet());
 app.use(
@@ -42,6 +46,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok', service: 'phumdhix-bac
 app.use('/api/config', configRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/homestays', homestayRoutes);
+app.use('/api', publicRoutes); // /api/banners, /api/coupons/validate
 
 // ── PayU payment callbacks (public — PayU POSTs to these) ───────────────────
 // Must be registered BEFORE any body parsing or auth middleware runs on /api/payment
@@ -56,7 +61,7 @@ app.get('/api/auth-check', protect, (req, res) => res.json({ ok: true }));
 // ── Owner routes ─────────────────────────────────────────────────────────────
 app.use('/api/owner', ownerRoutes);
 
-// ── Notifications (role-based; currently admin only) ─────────────────────────
+// ── Notifications (admins: platform events; owners: their homestays) ─────────
 app.use('/api/notifications', notificationRoutes);
 
 // ── Admin routes ─────────────────────────────────────────────────────────────

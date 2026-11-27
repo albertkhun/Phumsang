@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
+import { PageHeader, EmptyState, StatusChip } from '../components/common/PageBits';
 import { getMyUpcomingBookings, getMyBookingHistory } from '../api/bookingApi';
 
 const TABS = ['Upcoming', 'Completed', 'Cancelled'];
@@ -12,88 +13,77 @@ function formatDate(dateStr) {
   return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+const inr = (n) => (Number(n) || 0).toLocaleString('en-IN');
+
 function BookingCard({ booking }) {
   const period = booking.slots[0]?.period;
   const perPersonPrice = period === 'night' ? booking.homestay?.nightPrice : booking.homestay?.dayPrice;
-  const totalStayAmount = (perPersonPrice || 0) * booking.guestCount;
-  const remaining = totalStayAmount - booking.advanceAmount;
+  const totalStayAmount = booking.totalAmount ?? (perPersonPrice || 0) * booking.guestCount; // stored at booking time
+  const remaining = Math.max(totalStayAmount - (booking.discountAmount || 0) - booking.advanceAmount, 0);
   const hasOptionalCharges = booking.homestay?.kitchenCharge > 0 || booking.homestay?.boatPickupCharge > 0;
+  const d = booking.slots[0]?.date ? new Date(`${booking.slots[0].date}T00:00:00`) : null;
 
   return (
-    <div className="bg-surface rounded-lg shadow-card p-6 flex flex-col">
-      <div className="flex items-start justify-between gap-3 mb-4">
-        <h3 className="min-w-0 font-headline-md text-[20px] font-semibold text-on-surface leading-tight">
-          {booking.homestay?.title}
-        </h3>
-        <span className="flex-shrink-0 bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm px-3 py-1 rounded-full">
-          #{booking.bookingId}
-        </span>
-      </div>
-
-      <div className="flex gap-8 mb-4">
-        <div>
-          <p className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Date</p>
-          <p className="font-body-md text-body-md text-on-surface">{formatDate(booking.slots[0]?.date)}</p>
-        </div>
-        <div>
-          <p className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Stay Type</p>
-          <p className="font-body-md text-body-md text-on-surface">
-            {period === 'night' ? 'Night Stay' : 'Day Stay'}
-          </p>
-        </div>
-      </div>
-
-      <div className="mb-4">
-        <p className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Guests</p>
-        <p className="font-body-md text-body-md text-on-surface">{booking.guestCount} Guests</p>
-      </div>
-
-      <div className="bg-surface-container-low rounded-md p-4 mb-4">
-        <div className="flex justify-between items-center mb-1">
-          <span className="font-body-md text-body-md text-on-surface-variant">Total</span>
-          <span className="font-headline-md text-[18px] font-semibold text-on-surface">
-            ₹{totalStayAmount.toLocaleString('en-IN')}
+    <article className="card group flex flex-col overflow-hidden sm:flex-row">
+      {/* Image + date stamp */}
+      <Link to={`/bookings/${booking.bookingId}`} className="relative block aspect-[16/9] flex-shrink-0 overflow-hidden bg-surface-container sm:aspect-auto sm:w-[220px]">
+        {booking.homestay?.coverImage?.url && (
+          <img src={booking.homestay.coverImage.url} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+        )}
+        {d && (
+          <span className="absolute left-3 top-3 flex w-14 flex-col items-center rounded-md bg-surface-bright/95 py-1.5 text-on-surface shadow-sm backdrop-blur">
+            <span className="font-label-sm text-[9px] uppercase tracking-[0.14em] text-tertiary">{d.toLocaleDateString('en-US', { month: 'short' })}</span>
+            <span className="text-[22px] font-display font-bold leading-none">{d.getDate()}</span>
           </span>
-        </div>
-        <div className="flex justify-between items-center mb-1">
-          <span className="font-body-md text-body-md text-on-surface-variant">Advance Paid</span>
-          <span className="font-body-md text-body-md text-on-surface">₹{booking.advanceAmount}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="font-body-md text-body-md text-on-surface-variant">Remaining</span>
-          <span className="font-body-md text-body-md text-on-surface">
-            ₹{remaining.toLocaleString('en-IN')}
-          </span>
-        </div>
-      </div>
-
-      {hasOptionalCharges && (
-        <div className="mb-4">
-          <p className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">
-            Optional Additional Charges (Not included in total)
-          </p>
-          {booking.homestay.kitchenCharge > 0 && (
-            <div className="flex justify-between items-center">
-              <span className="font-body-md text-body-md text-on-surface">Kitchen Usage</span>
-              <span className="font-body-md text-body-md text-on-surface">₹{booking.homestay.kitchenCharge}</span>
-            </div>
-          )}
-          {booking.homestay.boatPickupCharge > 0 && (
-            <div className="flex justify-between items-center">
-              <span className="font-body-md text-body-md text-on-surface">Boat Pickup &amp; Drop</span>
-              <span className="font-body-md text-body-md text-on-surface">₹{booking.homestay.boatPickupCharge}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      <Link
-        to={`/bookings/${booking.bookingId}`}
-        className="mt-auto text-center bg-primary text-on-primary rounded-full px-6 py-4 font-body-md text-body-md font-semibold hover:bg-primary/90 transition-colors"
-      >
-        View Booking
+        )}
       </Link>
-    </div>
+
+      <div className="flex min-w-0 flex-1 flex-col p-5 md:p-6">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <StatusChip status={booking.status} />
+          <span className="font-mono text-[12px] text-on-surface-variant">#{booking.bookingId}</span>
+        </div>
+        <h3 className="truncate font-headline-md text-[22px] font-bold leading-tight text-on-surface">{booking.homestay?.title}</h3>
+        <p className="mt-1 font-body-md text-[14px] text-on-surface-variant">
+          {formatDate(booking.slots[0]?.date)} · {period === 'night' ? 'Night Stay' : 'Day Stay'} · {booking.guestCount} {booking.guestCount === 1 ? 'guest' : 'guests'}
+        </p>
+
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-outline-variant/70 pt-4 font-body-md">
+          <div>
+            <dt className="font-label-sm text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">Total</dt>
+            <dd className="mt-1 text-[18px] font-display font-bold text-on-surface">₹{inr(totalStayAmount)}</dd>
+          </div>
+          <div>
+            <dt className="font-label-sm text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">Advance paid</dt>
+            <dd className="mt-1 text-[15px] font-semibold text-on-surface">₹{inr(booking.advanceAmount)}</dd>
+          </div>
+          <div>
+            <dt className="font-label-sm text-[10px] uppercase tracking-[0.12em] text-on-surface-variant">Remaining</dt>
+            <dd className="mt-1 text-[15px] font-semibold text-tertiary">₹{inr(remaining)}</dd>
+          </div>
+        </dl>
+
+        {hasOptionalCharges && (
+          <p className="mt-3 font-body-md text-[12px] text-on-surface-variant">
+            Optional extras (not included):{' '}
+            {[
+              booking.homestay.kitchenCharge > 0 && `Kitchen ₹${inr(booking.homestay.kitchenCharge)}`,
+              booking.homestay.boatPickupCharge > 0 && `Boat pickup ₹${inr(booking.homestay.boatPickupCharge)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+
+        <Link
+          to={`/bookings/${booking.bookingId}`}
+          className="mt-5 inline-flex w-fit items-center gap-1.5 font-body-md text-[14px] font-semibold text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary"
+        >
+          View booking
+          <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5">arrow_forward</span>
+        </Link>
+      </div>
+    </article>
   );
 }
 
@@ -131,54 +121,67 @@ export default function MyBookings() {
         ? history.filter((b) => b.status === 'completed')
         : history.filter((b) => b.status === 'cancelled');
 
+  const counts = {
+    Upcoming: upcoming.length,
+    Completed: history.filter((b) => b.status === 'completed').length,
+    Cancelled: history.filter((b) => b.status === 'cancelled').length,
+  };
+
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-12">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile md:text-headline-md md:font-headline-md text-on-surface mb-2">
-            My Bookings
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant mb-8">
-            View and manage your homestay bookings.
-          </p>
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+          <PageHeader eyebrow="Trips" title={<>My <em>bookings</em></>} text="View and manage your homestay bookings." />
 
-          <div className="flex gap-6 md:gap-8 overflow-x-auto border-b border-outline-variant/30 mb-10 -mx-margin-mobile px-margin-mobile md:mx-0 md:px-0">
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`flex-shrink-0 pb-3 font-body-lg text-body-lg font-semibold transition-colors border-b-2 ${
-                  activeTab === tab
-                    ? 'text-primary border-primary'
-                    : 'text-on-surface-variant border-transparent hover:text-on-surface'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
+          <div role="tablist" aria-label="Booking status" className="mb-10 grid grid-cols-3 gap-2 md:flex">
+            {TABS.map((tab) => {
+              const active = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab)}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-2 py-2.5 font-body-md text-[13px] font-semibold transition-colors md:gap-2 md:px-5 md:text-[14px] ${
+                    active
+                      ? 'border-on-surface bg-on-surface text-background'
+                      : 'border-outline-variant bg-surface-bright text-on-surface-variant hover:border-on-surface/40 hover:text-on-surface'
+                  }`}
+                >
+                  {tab}
+                  {!loading && (
+                    <span className={`rounded-full px-1.5 text-[11px] ${active ? 'bg-background/20' : 'bg-surface-container'}`}>{counts[tab]}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        </section>
 
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pb-section-padding">
           {loading && (
-            <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-              Loading your bookings…
-            </p>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {[0, 1].map((i) => (
+                <div key={i} className="h-[220px] animate-pulse rounded-lg bg-surface-container" />
+              ))}
+              <span className="sr-only">Loading your bookings…</span>
+            </div>
           )}
 
-          {!loading && error && (
-            <p className="font-body-md text-body-md text-error text-center py-12">{error}</p>
-          )}
+          {!loading && error && <EmptyState tone="error" icon="cloud_off" title="Couldn't load bookings" text={error} />}
 
           {!loading && !error && bookingsForTab.length === 0 && (
-            <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-              No {activeTab.toLowerCase()} bookings.
-            </p>
+            <EmptyState
+              icon="luggage"
+              title={`No ${activeTab.toLowerCase()} bookings`}
+              text={activeTab === 'Upcoming' ? 'Your next stay on Loktak Lake will show up here.' : `No ${activeTab.toLowerCase()} bookings.`}
+              actionLabel={activeTab === 'Upcoming' ? 'Find a homestay' : undefined}
+              actionTo={activeTab === 'Upcoming' ? '/explore' : undefined}
+            />
           )}
 
           {!loading && !error && bookingsForTab.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {bookingsForTab.map((booking) => (
                 <BookingCard key={booking.bookingId} booking={booking} />
               ))}

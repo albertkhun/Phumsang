@@ -1,116 +1,206 @@
+const { DataTypes, Model } = require('sequelize');
+const { sequelize } = require('../config/db');
+const { compact, ref, plain } = require('./serialize');
 
-const mongoose = require('mongoose');
-
-const ADVANCE_PER_SLOT = Number(process.env.ADVANCE_PER_SLOT);
-
-if (!Number.isFinite(ADVANCE_PER_SLOT) || ADVANCE_PER_SLOT <= 0) {
-  throw new Error(
-    'ADVANCE_PER_SLOT must be defined in .env and must be a positive number.'
-  );
+class Booking extends Model {
+  // accessToken is deliberately never serialized.
+  toJSON() {
+    const v = this.get();
+    const isGuestBooking = v.guestId === null;
+    return compact({
+      _id: v.id,
+      id: v.id,
+      bookingId: v.bookingId,
+      // Bookings made without logging in have no user account, so expose the
+      // details typed at checkout in the same shape as a populated user.
+      guest: isGuestBooking
+        ? { _id: null, fullName: v.guestName, phone: v.contactPhone }
+        : ref(v.guest, v.guestId),
+      guestName: v.guestName,
+      isGuestBooking: v.guestId === undefined ? undefined : isGuestBooking,
+      homestay: ref(v.homestay, v.homestayId),
+      slots: v.slots ? v.slots.map(plain) : undefined,
+      guestCount: v.guestCount,
+      source: v.source,
+      channel: v.channel,
+      totalAmount: v.totalAmount,
+      advanceAmount: v.advanceAmount,
+      coupon: v.couponCode ? { code: v.couponCode, discountAmount: v.discountAmount, fundedBy: v.discountFundedBy } : undefined,
+      discountAmount: v.discountAmount,
+      platformFee: v.platformFee,
+      platformFeeGst: v.platformFeeGst,
+      payout:
+        v.payoutStatus === undefined
+          ? undefined
+          : {
+              amount: v.ownerPayoutAmount,
+              status: v.payoutStatus,
+              method: v.payoutMethod,
+              reference: v.payoutReference,
+              paidAt: v.payoutPaidAt,
+              note: v.payoutNote,
+            },
+      payment:
+        v.paymentStatus === undefined
+          ? undefined
+          : {
+              payuTxnId: v.payuTxnId,
+              payuMihpayid: v.payuMihpayid,
+              payuMode: v.payuMode,
+              status: v.paymentStatus,
+              refundReference: v.refundReference,
+              refundedAt: v.refundedAt,
+            },
+      status: v.status,
+      contactPhone: v.contactPhone,
+      confirmedAt: v.confirmedAt,
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    });
+  }
 }
 
-const bookedSlotSchema = new mongoose.Schema(
+Booking.init(
   {
-    date: {
-      type: String,
-      required: true,
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
     },
-    period: {
-      type: String,
-      enum: ['day', 'night'],
-      required: true,
-    },
-  },
-  { _id: false }
-);
-
-const bookingSchema = new mongoose.Schema(
-  {
+    // Public, human-readable booking reference.
     bookingId: {
-      type: String,
-      required: true,
+      type: DataTypes.STRING(40),
+      allowNull: false,
       unique: true,
     },
-    guest: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
+    // Null when the booking was made without logging in.
+    guestId: {
+      type: DataTypes.UUID,
+      allowNull: true,
     },
-    homestay: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Homestay',
-      required: true,
-      index: true,
-    },
-    slots: {
-      type: [bookedSlotSchema],
-      required: true,
-      validate: {
-        validator: (v) => Array.isArray(v) && v.length > 0,
-        message: 'At least one booking slot is required.',
-      },
-    },
-    guestCount: {
-      type: Number,
-      required: true,
-      min: 1,
-    },
-    advanceAmount: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    payment: {
-      payuTxnId: {
-        type: String,
-      },
-      payuMihpayid: {
-        type: String,
-      },
-      payuMode: {
-        type: String,
-      },
-      razorpayOrderId: {
-        type: String,
-      },
-      razorpayPaymentId: {
-        type: String,
-      },
-      razorpaySignature: {
-        type: String,
-      },
-      status: {
-        type: String,
-        enum: [
-          'pending',
-          'paid',
-          'failed',
-          'refunded',
-          'cancelled',
-        ],
-        default: 'pending',
-      },
-    },
-    status: {
-      type: String,
-      enum: [
-        'pending_payment',
-        'confirmed',
-        'completed',
-        'cancelled',
-      ],
-      default: 'pending_payment',
+    // Name and phone captured at booking time (from the profile when logged
+    // in, typed at checkout otherwise).
+    guestName: {
+      type: DataTypes.STRING(120),
+      allowNull: false,
+      defaultValue: '',
     },
     contactPhone: {
-      type: String,
-      required: true,
+      type: DataTypes.STRING(20),
+      allowNull: false,
+    },
+    homestayId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+    },
+    guestCount: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: { min: 1 },
+    },
+    // 'online'  = booked on the website and advance paid through PayU.
+    // 'offline' = entered by the owner (phone / WhatsApp / walk-in).
+    source: {
+      type: DataTypes.ENUM('online', 'offline'),
+      allowNull: false,
+      defaultValue: 'online',
+    },
+    // Full price of the stay (advance + remaining), fixed at booking time so
+    // later price edits don't change past bookings. Online: per-person price
+    // × guests for every slot. Offline: as entered by the owner.
+    totalAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      validate: { min: 0 },
+    },
+    // Online: paid through PayU. Offline: received by the owner.
+    advanceAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      validate: { min: 0 },
+    },
+
+    // Offline bookings: how the owner received it.
+    channel: {
+      type: DataTypes.ENUM('phone', 'whatsapp', 'walk_in', 'instagram', 'other'),
+      allowNull: true,
+    },
+
+    // Coupon. The discount reduces the balance paid at the homestay, never
+    // the advance. discountFundedBy is resolved at booking time.
+    couponId: { type: DataTypes.UUID, allowNull: true },
+    couponCode: { type: DataTypes.STRING(40), allowNull: true },
+    discountAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
+    discountFundedBy: { type: DataTypes.ENUM('platform', 'owner'), allowNull: true },
+
+    // PhumdhiX platform fee on the online advance (fee + GST on it).
+    platformFee: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
+    platformFeeGst: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
+
+    // What PhumdhiX owes the owner for an online booking, paid manually:
+    // advance − (fee + GST) + discount if PhumdhiX funded it.
+    ownerPayoutAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
+    payoutStatus: {
+      type: DataTypes.ENUM('pending', 'paid', 'not_applicable'),
+      allowNull: false,
+      defaultValue: 'not_applicable',
+    },
+    payoutMethod: { type: DataTypes.ENUM('upi', 'cash', 'bank_transfer', 'other'), allowNull: true },
+    payoutReference: { type: DataTypes.STRING(120), allowNull: true },
+    payoutPaidAt: { type: DataTypes.DATE, allowNull: true },
+    payoutNote: { type: DataTypes.STRING(255), allowNull: true },
+
+    // Payment (PayU). 'offline' = collected by the owner, no PayU involved.
+    // 'refund_due' = PayU took the money but the booking could not be
+    // confirmed (slot taken, amount mismatch, paid after expiry); an admin
+    // must refund it in PayU and then record it, which sets 'refunded'.
+    payuTxnId: { type: DataTypes.STRING(64), allowNull: true },
+    payuMihpayid: { type: DataTypes.STRING(64), allowNull: true },
+    payuMode: { type: DataTypes.STRING(32), allowNull: true },
+    paymentStatus: {
+      type: DataTypes.ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled', 'offline', 'refund_due'),
+      allowNull: false,
+      defaultValue: 'pending',
+    },
+    // Recorded by an admin after refunding in the PayU dashboard.
+    refundReference: { type: DataTypes.STRING(120), allowNull: true },
+    refundedAt: { type: DataTypes.DATE, allowNull: true },
+
+    status: {
+      // 'expired' = online checkout abandoned (never paid); set by the
+      // payment reconciliation job. Kept apart from 'cancelled' so it never
+      // shows up in guest/owner history or reports.
+      type: DataTypes.ENUM('pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'),
+      allowNull: false,
+      defaultValue: 'pending_payment',
+    },
+    // When payment was verified (online) or the owner entered it (offline).
+    confirmedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+
+    // Random secret that lets whoever made the booking view it without an
+    // account (it is added to the post-payment redirect URL).
+    accessToken: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
     },
   },
-  { timestamps: true }
+  {
+    sequelize,
+    modelName: 'Booking',
+    tableName: 'bookings',
+    indexes: [
+      { fields: ['guest_id'] },
+      { fields: ['homestay_id', 'status'] },
+      { fields: ['status'] },
+      { fields: ['payu_txn_id'] },
+      { fields: ['coupon_id'] },
+      { fields: ['payout_status'] },
+      { fields: ['source', 'status', 'created_at'] },
+    ],
+  }
 );
 
-bookingSchema.statics.ADVANCE_PER_SLOT = ADVANCE_PER_SLOT;
-
-module.exports = mongoose.model('Booking', bookingSchema);
-
+module.exports = Booking;

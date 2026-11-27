@@ -26,10 +26,9 @@ export default function useDashboardData() {
   // available actionable signal from the current API surface.
   const inactiveHomestays = homestays.filter((h) => h.status === 'inactive');
 
-  const todaysBookings = (data?.upcomingBookings || []).filter((b) => {
-    const today = new Date().toISOString().slice(0, 10);
-    return b.slots?.some((s) => s.date === today);
-  });
+  // Every stay with a slot today (India time), straight from the server —
+  // not filtered out of the short "upcoming" list, which can miss some.
+  const todaysBookings = data?.todaysBookings || [];
 
   return { data, homestays, inactiveHomestays, todaysBookings, loading, error, reload: load };
 }

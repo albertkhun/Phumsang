@@ -1,8 +1,10 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
+import { useAuth } from '../context/AuthContext';
 
 import Home from '../pages/Home';
 import Explore from '../pages/Explore';
+import ExploreMap from '../pages/ExploreMap';
 import SearchHomestays from '../pages/SearchHomestays';
 import SearchResults from '../pages/SearchResults';
 import HomestayDetail from '../pages/HomestayDetail';
@@ -16,111 +18,108 @@ import Profile from '../pages/Profile';
 import BecomePartnerForm from '../pages/BecomePartnerForm';
 import ApplicationSubmitted from '../pages/ApplicationSubmitted';
 import PartnerStatus from '../pages/PartnerStatus';
-import LoginPhone from '../pages/LoginPhone';
-import OtpVerification from '../pages/OtpVerification';
+import Login from '../pages/Login';
 import CreateAccount from '../pages/CreateAccount';
+import CompleteProfile from '../pages/CompleteProfile';
+import Terms from '../pages/Terms';
+import Privacy from '../pages/Privacy';
+
+// Every account needs a phone number. Google sign-ups that haven't added one
+// yet are sent to /complete-profile from any page.
+function ProfileGate({ children }) {
+  const { needsPhone, loading } = useAuth();
+  const location = useLocation();
+  if (!loading && needsPhone && location.pathname !== '/complete-profile') {
+    return <Navigate to="/complete-profile" state={{ from: location }} replace />;
+  }
+  return children;
+}
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      {/* Public */}
-      <Route path="/" element={<Home />} />
-      <Route path="/explore" element={<Explore />} />
-      <Route path="/search" element={<SearchHomestays />} />
-      <Route path="/search/results" element={<SearchResults />} />
-      <Route path="/homestays/:id" element={<HomestayDetail />} />
-      <Route path="/login" element={<LoginPhone />} />
-      <Route path="/verify-otp" element={<OtpVerification />} />
-      <Route path="/create-account" element={<CreateAccount />} />
+    <ProfileGate>
+      <Routes>
+        {/* Public */}
+        <Route path="/" element={<Home />} />
+        <Route path="/explore" element={<Explore />} />
+        <Route path="/map" element={<ExploreMap />} />
+        <Route path="/search" element={<SearchHomestays />} />
+        <Route path="/search/results" element={<SearchResults />} />
+        <Route path="/homestays/:id" element={<HomestayDetail />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/create-account" element={<CreateAccount />} />
+        <Route path="/signup" element={<Navigate to="/create-account" replace />} />
+        <Route path="/complete-profile" element={<CompleteProfile />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
 
-      {/* Guest (authenticated) */}
-      <Route
-        path="/booking/confirm"
-        element={
-          <ProtectedRoute>
-            <BookingConfirmation />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/bookings/:bookingId"
-        element={
-          <ProtectedRoute>
-            <BookingDetails />
-          </ProtectedRoute>
-        }
-      />
+        {/* Partner applications: open to everyone (no account needed). */}
 
-      {/*
-        /booking/success/:bookingId — renders the Phumdhix success UI.
-        The browser is redirected here by the backend after PayU callback verification.
-        This is a FRONTEND route only; it fetches booking data from GET /api/bookings/:bookingId.
-        It must NEVER be confused with /api/bookings/:bookingId (the API endpoint).
-      */}
-      <Route
-        path="/booking/success/:bookingId"
-        element={
-          <ProtectedRoute>
-            <BookingSuccess />
-          </ProtectedRoute>
-        }
-      />
+        {/* Booking checkout: open to everyone. Logged-in users book with their
+            profile details; everyone else enters name + phone. */}
+        <Route path="/booking/confirm" element={<BookingConfirmation />} />
 
-      {/*
-        /booking/failure/:bookingId — rendered when PayU reports a failed/cancelled payment.
-        Also accessible without a bookingId: /booking/failure
-      */}
-      <Route path="/booking/failure/:bookingId" element={<BookingFailure />} />
-      <Route path="/booking/failure" element={<BookingFailure />} />
+        {/* Guest (authenticated) */}
+        <Route
+          path="/bookings/:bookingId"
+          element={
+            <ProtectedRoute>
+              <BookingDetails />
+            </ProtectedRoute>
+          }
+        />
 
-      <Route
-        path="/favorites"
-        element={
-          <ProtectedRoute>
-            <Favorites />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/bookings"
-        element={
-          <ProtectedRoute>
-            <MyBookings />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/become-partner"
-        element={
-          <ProtectedRoute>
-            <BecomePartnerForm />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/become-partner/submitted"
-        element={
-          <ProtectedRoute>
-            <ApplicationSubmitted />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/become-partner/status"
-        element={
-          <ProtectedRoute>
-            <PartnerStatus />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+        {/*
+          /booking/success/:bookingId — renders the phumdix.in success UI.
+          The browser is redirected here by the backend after PayU callback verification.
+          This is a FRONTEND route only; it fetches booking data from GET /api/bookings/:bookingId.
+          Public: the ?access= token in the redirect URL lets guests who booked
+          without an account see their confirmation.
+        */}
+        <Route path="/booking/success/:bookingId" element={<BookingSuccess />} />
+
+        {/*
+          /booking/failure/:bookingId — rendered when PayU reports a failed/cancelled payment.
+          Also accessible without a bookingId: /booking/failure
+        */}
+        <Route path="/booking/failure/:bookingId" element={<BookingFailure />} />
+        <Route path="/booking/failure" element={<BookingFailure />} />
+
+        <Route
+          path="/favorites"
+          element={
+            <ProtectedRoute>
+              <Favorites />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute>
+              <MyBookings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/become-partner" element={<BecomePartnerForm />} />
+        <Route path="/become-partner/submitted" element={<ApplicationSubmitted />} />
+        <Route
+          path="/become-partner/status"
+          element={
+            <ProtectedRoute>
+              <PartnerStatus />
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </ProfileGate>
   );
 }

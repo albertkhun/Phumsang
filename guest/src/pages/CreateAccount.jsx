@@ -1,87 +1,153 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import Logo from '../components/common/Logo';
-import { updateProfile } from '../api/authApi';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import GoogleSignInButton from '../components/auth/GoogleSignInButton';
+import {
+  AuthLayout,
+  Field,
+  TextInput,
+  PhoneInput,
+  PasswordInput,
+  OrDivider,
+  SubmitButton,
+  isValidEmail,
+  useFinishSignIn,
+  destinationFrom,
+} from '../components/auth/AuthUI';
+import { register, googleLogin } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
+import { isValidLocalPhone, toApiPhone } from '../utils/phone';
 
 export default function CreateAccount() {
-  const navigate = useNavigate();
   const location = useLocation();
-  const { updateUser } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const finishSignIn = useFinishSignIn();
 
-  const [fullName, setFullName] = useState('');
+  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const fromPath = location.state?.from?.pathname;
+  if (isAuthenticated) return <Navigate to={destinationFrom(location)} replace />;
+
+  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+
+  const validate = () => {
+    if (!form.fullName.trim()) return 'Please enter your full name.';
+    if (!isValidEmail(form.email)) return 'Enter a valid email address.';
+    if (!isValidLocalPhone(form.phone)) return 'Enter a valid 10-digit mobile number.';
+    if (form.password.length < 8) return 'Password must be at least 8 characters.';
+    if (form.password !== form.confirmPassword) return 'Passwords do not match.';
+    return '';
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
+    const problem = validate();
+    setError(problem);
+    if (problem) return;
+
+    setLoading(true);
+    try {
+      const res = await register({
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        phone: toApiPhone(form.phone),
+        password: form.password,
+        confirmPassword: form.confirmPassword,
+      });
+      await finishSignIn(res.data);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
     }
+  };
+
+  // New Google accounts are sent to /complete-profile to add a phone number.
+  const handleGoogle = async (credential) => {
     setError('');
     setLoading(true);
     try {
-      const res = await updateProfile(fullName.trim());
-      updateUser(res.data);
-      navigate(fromPath || '/', { replace: true });
+      const res = await googleLogin(credential);
+      await finishSignIn(res.data);
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-margin-mobile">
-      <div className="w-full max-w-md text-center">
-        <div className="mb-8 flex justify-center">
-          <Logo />
-        </div>
+    <AuthLayout
+      headerLink={
+        <Link
+          to="/login"
+          state={location.state}
+          className="btn-ghost px-4 py-2 text-[14px]"
+        >
+          Log in
+        </Link>
+      }
+    >
+      <p className="eyebrow mb-4">Join phumdix.in</p>
+      <h1 className="mb-2 font-display-lg-mobile text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface md:text-[40px]">
+        Create your account
+      </h1>
+      <p className="mb-8 font-body-md text-[15px] text-on-surface-variant">
+        Save favourites and keep all your floating stays in one place.
+      </p>
 
-        <div className="bg-surface rounded-lg shadow-card p-8 md:p-10">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile text-on-surface mb-3">
-            Complete your profile
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant mb-8">
-            Just one more step to start booking your floating stay.
-          </p>
+      <GoogleSignInButton text="signup_with" onCredential={handleGoogle} disabled={loading} />
+      <p className="mt-2 text-center font-body-md text-[12px] text-on-surface-variant">
+        We&apos;ll ask for your phone number next.
+      </p>
 
-          <form onSubmit={handleSubmit} className="text-left">
-            <label className="block font-label-sm text-label-sm text-on-surface uppercase mb-2">
-              Full Name
-            </label>
-            <div className="flex items-center gap-2 bg-surface-container-low rounded-md px-4 py-3.5 mb-4">
-              <span className="material-symbols-outlined text-outline">person</span>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Jane Doe"
-                className="flex-1 bg-transparent outline-none font-body-md text-body-md text-on-surface"
-              />
-            </div>
+      <OrDivider label="or sign up with email" />
 
-            {error && <p className="font-body-md text-body-md text-error mb-4">{error}</p>}
+      <form onSubmit={handleSubmit} noValidate>
+        <Field label="Full name" icon="person">
+          <TextInput
+            type="text"
+            autoComplete="name"
+            value={form.fullName}
+            onChange={(e) => set('fullName')(e.target.value)}
+            placeholder="Your full name"
+          />
+        </Field>
+        <Field label="Email" icon="mail">
+          <TextInput
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={(e) => set('email')(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </Field>
+        <Field label="Phone number" icon="call" hint="Hosts use this to reach you about your bookings.">
+          <PhoneInput value={form.phone} onChange={set('phone')} />
+        </Field>
+        <Field label="Password" icon="lock" hint="At least 8 characters.">
+          <PasswordInput value={form.password} onChange={set('password')} autoComplete="new-password" />
+        </Field>
+        <Field label="Confirm password" icon="lock">
+          <PasswordInput value={form.confirmPassword} onChange={set('confirmPassword')} autoComplete="new-password" />
+        </Field>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary text-on-primary rounded-full px-8 py-4 font-body-md text-body-md font-semibold flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {loading ? 'Saving…' : 'Create Account'}
-              {!loading && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
-            </button>
-          </form>
-        </div>
+        {error && <p className="mb-3 rounded-md bg-error-container px-3 py-2 font-body-md text-[13px] text-on-error-container">{error}</p>}
 
-        <p className="flex items-center justify-center gap-1 font-label-sm text-label-sm text-on-surface-variant mt-6">
-          <span className="material-symbols-outlined text-[16px]">lock</span>
-          Your information is secure.
-        </p>
-      </div>
-    </div>
+        <SubmitButton loading={loading} loadingText="Creating account…">
+          Create account
+        </SubmitButton>
+      </form>
+
+      <p className="mt-6 text-center font-body-md text-[14px] text-on-surface-variant">
+        Already have an account?{' '}
+        <Link to="/login" state={location.state} className="font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
+          Log in
+        </Link>
+      </p>
+      <p className="mt-3 text-center font-body-md text-[12px] text-on-surface-variant">
+        By continuing, you agree to our{' '}
+        <Link to="/terms" className="underline hover:text-primary">Terms of Service</Link> and{' '}
+        <Link to="/privacy" className="underline hover:text-primary">Privacy Policy</Link>.
+      </p>
+    </AuthLayout>
   );
 }

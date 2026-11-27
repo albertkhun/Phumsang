@@ -1,0 +1,84 @@
+const { Setting } = require('../models');
+
+// Platform settings with defaults. Values saved by an admin (Platform
+// Settings) override these; everything else falls back to the defaults.
+const DEFAULTS = {
+  // Online advance per booked slot (₹). Seeded from ADVANCE_PER_SLOT.
+  advancePerSlot: Number(process.env.ADVANCE_PER_SLOT) > 0 ? Number(process.env.ADVANCE_PER_SLOT) : 500,
+  // Platform fee on the advance: fixed ₹ + % of advance, then GST on that.
+  platformFeeFixed: 50,
+  platformFeePercent: 2,
+  gstPercent: 18,
+  // How far ahead guests may book (days).
+  bookingWindowDays: 365,
+  // Shown on the websites and in message templates.
+  contactPhone: process.env.PLATFORM_CONTACT_PHONE || '',
+  contactEmail: process.env.PLATFORM_CONTACT_EMAIL || '',
+  contactWhatsapp: process.env.PLATFORM_CONTACT_WHATSAPP || '',
+};
+
+const NUMERIC = {
+  advancePerSlot: { min: 1, max: 100000 },
+  platformFeeFixed: { min: 0, max: 100000 },
+  platformFeePercent: { min: 0, max: 100 },
+  gstPercent: { min: 0, max: 100 },
+  bookingWindowDays: { min: 1, max: 1095, integer: true },
+};
+const TEXT = ['contactPhone', 'contactEmail', 'contactWhatsapp'];
+
+// Short cache: settings change rarely, but checkout reads them often.
+let cache = null;
+let cachedAt = 0;
+const TTL_MS = 30 * 1000;
+
+const getAll = async () => {
+  if (cache && Date.now() - cachedAt < TTL_MS) return cache;
+  const rows = await Setting.findAll();
+  const saved = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  cache = { ...DEFAULTS, ...saved };
+  cachedAt = Date.now();
+  return cache;
+};
+
+const get = async (key) => (await getAll())[key];
+
+// Validates and saves a partial update. Returns the full settings.
+const update = async (changes) => {
+  const errors = [];
+  const toSave = {};
+  Object.entries(changes || {}).forEach(([key, raw]) => {
+    if (NUMERIC[key]) {
+      const n = Number(raw);
+      const rule = NUMERIC[key];
+      if (!Number.isFinite(n) || n < rule.min || n > rule.max || (rule.integer && !Number.isInteger(n))) {
+        errors.push(`${key} must be ${rule.integer ? 'a whole number ' : ''}between ${rule.min} and ${rule.max}.`);
+      } else {
+        toSave[key] = n;
+      }
+    } else if (TEXT.includes(key)) {
+      toSave[key] = String(raw || '').trim().slice(0, 191);
+    }
+  });
+  if (errors.length) {
+    const err = new Error(errors.join(' '));
+    err.statusCode = 422;
+    throw err;
+  }
+  await Promise.all(Object.entries(toSave).map(([key, value]) => Setting.upsert({ key, value })));
+  cache = null;
+  return getAll();
+};
+
+// Public subset for the websites (/api/config).
+const publicSettings = async () => {
+  const s = await getAll();
+  return {
+    advancePerSlot: s.advancePerSlot,
+    bookingWindowDays: s.bookingWindowDays,
+    contactPhone: s.contactPhone,
+    contactEmail: s.contactEmail,
+    contactWhatsapp: s.contactWhatsapp,
+  };
+};
+
+module.exports = { DEFAULTS, getAll, get, update, publicSettings };

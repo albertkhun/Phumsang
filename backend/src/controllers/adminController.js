@@ -1,41 +1,122 @@
 const asyncHandler = require('express-async-handler');
+const { Op, literal } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const Homestay = require('../models/Homestay');
-const Booking = require('../models/Booking');
-const User = require('../models/User');
-const PartnerApplication = require('../models/PartnerApplication');
-const { computeBookingAmounts } = require('../utils/bookingAmounts');
+const { Homestay, Booking, User, PartnerApplication } = require('../models');
+const { include, idsWithSlotDate, idsWithSlotBetween } = require('../services/bookingService');
+const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
+const templates = require('../services/messageTemplates');
+
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const monthStartStr = () => `${todayStr().slice(0, 8)}01`;
+const monthEndStr = () => {
+  const d = new Date();
+  d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  return d.toISOString().slice(0, 10);
+};
+const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+const like = (q) => ({ [Op.like]: `%${escapeLike(q)}%` });
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+
+const bookingListIncludes = () => [
+  include.slots,
+  include.guest(['id', 'fullName', 'phone', 'email']),
+  include.homestay(['id', 'title', 'ownerId'], [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone'] }]),
+];
 
 // @route GET /api/admin/dashboard
 // @access Private (admin)
 const getAdminDashboard = asyncHandler(async (req, res) => {
-  const [totalHomestays, activeHomestays, totalBookings, confirmedBookings, totalUsers, totalOwners, pendingApplications] =
-    await Promise.all([
-      Homestay.countDocuments(),
-      Homestay.countDocuments({ status: 'active' }),
-      Booking.countDocuments(),
-      Booking.countDocuments({ status: 'confirmed' }),
-      User.countDocuments(),
-      User.countDocuments({ role: 'owner' }),
-      PartnerApplication.countDocuments({ status: 'pending' }),
-    ]);
+  const today = todayStr();
+  const live = ['confirmed', 'completed'];
+  const [
+    activeHomestays,
+    inactiveHomestays,
+    totalOwners,
+    totalCustomers,
+    totalBookings,
+    todaysBookings,
+    upcomingBookings,
+    monthlyBookings,
+    advanceCollected,
+    pendingApplications,
+    recentBookings,
+    recentApplications,
+  ] = await Promise.all([
+    Homestay.count({ where: { status: 'active' } }),
+    Homestay.count({ where: { status: 'inactive' } }),
+    User.count({ where: { role: 'owner' } }),
+    User.count({ where: { role: 'guest' } }),
+    Booking.count({ where: { status: live } }),
+    Booking.count({ where: { status: live, id: idsWithSlotDate('=', today) } }),
+    Booking.count({ where: { status: 'confirmed', id: idsWithSlotDate('>=', today) } }),
+    Booking.count({ where: { status: live, id: idsWithSlotBetween(monthStartStr(), monthEndStr()) } }),
+    Booking.sum('advanceAmount', { where: { source: 'online', paymentStatus: 'paid' } }),
+    PartnerApplication.count({ where: { status: 'pending' } }),
+    Booking.findAll({
+      where: { status: live },
+      include: bookingListIncludes(),
+      order: [['confirmedAt', 'DESC'], ['createdAt', 'DESC']],
+      limit: 6,
+    }),
+    PartnerApplication.findAll({ order: [['createdAt', 'DESC']], limit: 6 }),
+  ]);
 
   return success(res, 200, 'Admin dashboard fetched.', {
-    totalHomestays,
+    // Kept for older dashboard widgets
+    totalHomestays: activeHomestays + inactiveHomestays,
+    confirmedBookings: upcomingBookings,
+    totalUsers: totalOwners + totalCustomers,
+    // Launch dashboard
     activeHomestays,
-    totalBookings,
-    confirmedBookings,
-    totalUsers,
+    inactiveHomestays,
     totalOwners,
+    totalCustomers,
+    totalBookings,
+    todaysBookings,
+    upcomingBookings,
+    monthlyBookings,
+    advanceCollected: Number(advanceCollected) || 0,
     pendingApplications,
+    recentBookings,
+    recentApplications,
   });
 });
 
-// @route GET /api/admin/homestays
+// ── Homestay Management ────────────────────────────────────────────────────
+
+// @route GET /api/admin/homestays?q=&status=
 // @access Private (admin)
 const listAllHomestays = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find().populate('owner', 'fullName phone').sort({ createdAt: -1 });
+  const where = {};
+  const q = String(req.query.q || '').trim();
+  if (['active', 'inactive'].includes(req.query.status)) where.status = req.query.status;
+  if (q) where[Op.or] = [{ title: like(q) }, { address: like(q) }, { '$owner.full_name$': like(q) }];
+
+  const homestays = await Homestay.findAll({
+    where,
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email'] }],
+    order: [['createdAt', 'DESC']],
+  });
   return success(res, 200, 'Homestays fetched.', homestays);
+});
+
+// @route GET /api/admin/homestays/:id
+// @access Private (admin)
+const getHomestayDetails = asyncHandler(async (req, res) => {
+  const homestay = await Homestay.findByPk(req.params.id, {
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'isActive'] }],
+  });
+  if (!homestay) return failure(res, 404, 'Homestay not found.');
+
+  const [bookingCount, onlineCount, offlineCount] = await Promise.all([
+    Booking.count({ where: { homestayId: homestay.id, status: ['confirmed', 'completed'] } }),
+    Booking.count({ where: { homestayId: homestay.id, status: ['confirmed', 'completed'], source: 'online' } }),
+    Booking.count({ where: { homestayId: homestay.id, status: ['confirmed', 'completed'], source: 'offline' } }),
+  ]);
+  return success(res, 200, 'Homestay fetched.', {
+    ...homestay.toJSON(),
+    stats: { bookingCount, onlineCount, offlineCount },
+  });
 });
 
 // @route PATCH /api/admin/homestays/:id/status
@@ -46,67 +127,216 @@ const setHomestayStatus = asyncHandler(async (req, res) => {
   if (!['active', 'inactive'].includes(status)) {
     return failure(res, 400, 'status must be active or inactive.');
   }
-  const homestay = await Homestay.findByIdAndUpdate(req.params.id, { status }, { new: true });
+  const homestay = await Homestay.findByPk(req.params.id);
   if (!homestay) return failure(res, 404, 'Homestay not found.');
+  await homestay.update({ status });
   return success(res, 200, 'Homestay status updated.', homestay);
 });
 
-// @route GET /api/admin/bookings
+// ── Booking Management ─────────────────────────────────────────────────────
+
+// Shared filters for booking lists (bookings + payments).
+// q: booking ID, guest name, phone, homestay, owner. from/to: stay dates.
+const bookingFilters = (query) => {
+  const where = {};
+  const q = String(query.q || '').trim();
+  if (['pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'].includes(query.status)) where.status = query.status;
+  if (['online', 'offline'].includes(query.source)) where.source = query.source;
+  if (isDate(query.from) || isDate(query.to)) {
+    where.id = idsWithSlotBetween(isDate(query.from) ? query.from : null, isDate(query.to) ? query.to : null);
+  }
+  if (q) {
+    where[Op.or] = [
+      { bookingId: like(q) },
+      { guestName: like(q) },
+      { contactPhone: like(q.replace(/\s+/g, '')) },
+      { '$homestay.title$': like(q) },
+      { '$homestay.owner.full_name$': like(q) },
+    ];
+  }
+  return where;
+};
+
+// @route GET /api/admin/bookings?status=&source=&q=&from=&to=
 // @access Private (admin)
 const listAllBookings = asyncHandler(async (req, res) => {
-  const { status } = req.query;
-  const filter = status ? { status } : {};
-  const bookings = await Booking.find(filter)
-    .populate('guest', 'fullName phone')
-    .populate('homestay', 'title')
-    .sort({ createdAt: -1 });
+  const bookings = await Booking.findAll({
+    where: bookingFilters(req.query),
+    include: bookingListIncludes(),
+    order: [['createdAt', 'DESC']],
+    limit: 500,
+  });
   return success(res, 200, 'Bookings fetched.', bookings);
 });
+
+// Full booking JSON (+ amounts, stay summary, messages) for detail screens.
+const bookingDetailsJson = async (where) => {
+  const booking = await Booking.findOne({
+    where,
+    include: [
+      include.slots,
+      include.guest(['id', 'fullName', 'phone', 'email']),
+      include.homestay(
+        ['id', 'title', 'address', 'dayPrice', 'nightPrice', 'ownerId'],
+        [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan'] }]
+      ),
+    ],
+  });
+  if (!booking) return null;
+  const json = booking.toJSON();
+  return {
+    ...json,
+    ...summarizeStay(json.slots),
+    amounts: computeBookingAmounts(json, json.homestay),
+    messages: templates.messagesForBooking(json),
+  };
+};
 
 // @route GET /api/admin/bookings/:bookingId   (bookingId = public id, e.g. the one in notifications)
 // @access Private (admin)
 const getBookingDetails = asyncHandler(async (req, res) => {
-  const booking = await Booking.findOne({ bookingId: req.params.bookingId })
-    .populate('guest', 'fullName phone')
-    .populate({
-      path: 'homestay',
-      select: 'title address dayPrice nightPrice owner',
-      populate: { path: 'owner', select: 'fullName phone' },
-    })
-    .lean();
-  if (!booking) return failure(res, 404, 'Booking not found.');
-  return success(res, 200, 'Booking fetched.', {
-    ...booking,
-    amounts: computeBookingAmounts(booking, booking.homestay),
+  const details = await bookingDetailsJson({ bookingId: req.params.bookingId });
+  if (!details) return failure(res, 404, 'Booking not found.');
+  return success(res, 200, 'Booking fetched.', details);
+});
+
+// ── Customer & Owner Management ────────────────────────────────────────────
+
+const peopleWhere = (role, query) => {
+  const where = { role };
+  const q = String(query.q || '').trim();
+  if (q) where[Op.or] = [{ fullName: like(q) }, { email: like(q) }, { phone: like(q.replace(/\s+/g, '')) }];
+  if (query.status === 'active') where.isActive = true;
+  if (query.status === 'inactive') where.isActive = false;
+  return where;
+};
+
+// @route GET /api/admin/customers?q=&status=
+// @access Private (admin) — registered customers with their booking counts
+const listCustomers = asyncHandler(async (req, res) => {
+  const customers = await User.findAll({
+    where: peopleWhere('guest', req.query),
+    attributes: {
+      include: [
+        [
+          literal("(SELECT COUNT(*) FROM bookings b WHERE b.guest_id = `User`.`id` AND b.status IN ('confirmed','completed'))"),
+          'bookingCount',
+        ],
+      ],
+    },
+    order: [['createdAt', 'DESC']],
+  });
+  return success(
+    res,
+    200,
+    'Customers fetched.',
+    customers.map((c) => ({ ...c.toJSON(), bookingCount: Number(c.get('bookingCount')) || 0 }))
+  );
+});
+
+// @route GET /api/admin/customers/:id
+// @access Private (admin)
+const getCustomer = asyncHandler(async (req, res) => {
+  const customer = await User.findOne({ where: { id: req.params.id, role: 'guest' } });
+  if (!customer) return failure(res, 404, 'Customer not found.');
+  const bookings = await Booking.findAll({
+    where: { guestId: customer.id },
+    include: bookingListIncludes(),
+    order: [['createdAt', 'DESC']],
+  });
+  return success(res, 200, 'Customer fetched.', { ...customer.toJSON(), bookings });
+});
+
+// @route GET /api/admin/owners?q=&status=&plan=
+// @access Private (admin)
+const listOwners = asyncHandler(async (req, res) => {
+  const where = peopleWhere('owner', req.query);
+  if (['basic', 'pro'].includes(req.query.plan)) where.plan = req.query.plan;
+  const owners = await User.findAll({
+    where,
+    include: [{ model: Homestay, as: 'homestays', attributes: ['id', 'title', 'status'] }],
+    order: [['createdAt', 'DESC']],
+  });
+  return success(
+    res,
+    200,
+    'Owners fetched.',
+    owners.map((o) => ({ ...o.toJSON(), homestays: (o.homestays || []).map((h) => h.toJSON()) }))
+  );
+});
+
+// @route GET /api/admin/owners/:id
+// @access Private (admin) — profile, homestays, bookings (online + offline)
+const getOwner = asyncHandler(async (req, res) => {
+  const owner = await User.findOne({
+    where: { id: req.params.id, role: 'owner' },
+    include: [{ model: Homestay, as: 'homestays' }],
+  });
+  if (!owner) return failure(res, 404, 'Owner not found.');
+  const homestayIds = owner.homestays.map((h) => h.id);
+  const bookings = await Booking.findAll({
+    where: { homestayId: homestayIds },
+    include: bookingListIncludes(),
+    order: [['createdAt', 'DESC']],
+  });
+  const application = await PartnerApplication.findOne({ where: { ownerUserId: owner.id } });
+  return success(res, 200, 'Owner fetched.', {
+    ...owner.toJSON(),
+    homestays: owner.homestays.map((h) => h.toJSON()),
+    bookings,
+    application,
+    welcomeMessage: { phone: owner.phone, text: templates.ownerWelcome(owner) },
   });
 });
 
-// @route GET /api/admin/users
+// @route PATCH /api/admin/owners/:id/plan
+// body: { plan: 'basic' | 'pro' } — set manually after payment outside the app
+// @access Private (admin)
+const setOwnerPlan = asyncHandler(async (req, res) => {
+  const { plan } = req.body;
+  if (!['basic', 'pro'].includes(plan)) return failure(res, 400, 'plan must be basic or pro.');
+  const owner = await User.findOne({ where: { id: req.params.id, role: 'owner' } });
+  if (!owner) return failure(res, 404, 'Owner not found.');
+  await owner.update({ plan, planUpdatedAt: new Date() });
+  return success(res, 200, `Owner moved to ${plan === 'pro' ? 'Pro' : 'Basic'}.`, owner);
+});
+
+// @route GET /api/admin/users?role=
 // @access Private (admin)
 const listUsers = asyncHandler(async (req, res) => {
   const { role } = req.query;
-  const filter = role ? { role } : {};
-  const users = await User.find(filter).sort({ createdAt: -1 });
+  const users = await User.findAll({ where: role ? { role } : {}, order: [['createdAt', 'DESC']] });
   return success(res, 200, 'Users fetched.', users);
 });
 
 // @route PATCH /api/admin/users/:id/status
 // body: { isActive: boolean }
-// @access Private (admin)
+// @access Private (admin) — customers and owners; admins can't be deactivated here
 const setUserStatus = asyncHandler(async (req, res) => {
   const { isActive } = req.body;
   if (typeof isActive !== 'boolean') return failure(res, 400, 'isActive must be a boolean.');
-  const user = await User.findByIdAndUpdate(req.params.id, { isActive }, { new: true });
+  const user = await User.findByPk(req.params.id);
   if (!user) return failure(res, 404, 'User not found.');
+  if (user.role === 'admin') return failure(res, 403, 'Admin accounts cannot be deactivated here.');
+  await user.update({ isActive });
   return success(res, 200, 'User status updated.', user);
 });
 
 module.exports = {
   getAdminDashboard,
   listAllHomestays,
+  getHomestayDetails,
   setHomestayStatus,
   listAllBookings,
   getBookingDetails,
+  bookingDetailsJson,
+  bookingFilters,
+  bookingListIncludes,
+  listCustomers,
+  getCustomer,
+  listOwners,
+  getOwner,
+  setOwnerPlan,
   listUsers,
   setUserStatus,
 };

@@ -1,11 +1,22 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import useBookingsData from './useBookingsData';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
-import { formatDate, bookingStatusStyles, bookingStatusLabel, paymentStatusStyles } from './bookingDisplay';
-
-const todayStr = () => new Date().toISOString().slice(0, 10);
+import PageHeader from '../../components/common/PageHeader';
+import SearchField from '../../components/common/SearchField';
+import Status from '../../components/common/Status';
+import Icon from '../../components/common/Icon';
+import { BookingSlotDot } from '../../components/common/SlotDot';
+import {
+  inr,
+  slotRange,
+  slotSummary,
+  bookingStatusTone,
+  bookingStatusLabel,
+  paymentStatusTone,
+} from './bookingDisplay';
+import { todayLocal as todayStr } from '../../utils/format';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -13,9 +24,12 @@ const FILTERS = [
   { key: 'upcoming', label: 'Upcoming' },
 ];
 
+const advanceLabel = (status) => (status === 'paid' ? 'Paid' : status === 'offline' ? 'Offline' : 'Unpaid');
+
 export default function Bookings() {
   const { bookings, loading, error } = useBookingsData();
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
   const [filter, setFilter] = useState('all');
   const [homestayFilter, setHomestayFilter] = useState('all');
 
@@ -46,144 +60,116 @@ export default function Bookings() {
   });
 
   return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Bookings</h1>
-      <p className="mt-1 text-sm text-ink-500 md:text-base">View and manage your PhumdhiX reservations.</p>
+    <div className="page">
+      <PageHeader
+        title="Bookings"
+        description="Active bookings across your homestays. Completed and cancelled ones are in booking history."
+        actions={
+          <Link to="/bookings/new" className="btn-primary">
+            <Icon name="add" />
+            Add manual booking
+          </Link>
+        }
+      />
 
-      <div className="relative mt-5">
-        <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
-        <input
-          type="text"
+      <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+        <SearchField
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           placeholder="Search guest or booking ID"
-          className="w-full rounded-xl border-none bg-sand-100 py-3 pl-11 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-lake-400/40"
+          className="md:w-80"
         />
-      </div>
-
-      <div className="mt-3 flex items-center gap-3">
-        <div className="flex flex-1 gap-2 overflow-x-auto">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilter(f.key)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                filter === f.key
-                  ? 'bg-lake-800 text-white'
-                  : 'border border-ink-500/15 text-ink-900 hover:bg-sand-100'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {homestayOptions.length > 1 && (
-          <select
-            value={homestayFilter}
-            onChange={(e) => setHomestayFilter(e.target.value)}
-            className="shrink-0 rounded-full border border-ink-500/15 bg-white px-3 py-2 text-sm font-medium text-ink-900"
-          >
-            <option value="all">All Homestays</option>
-            {homestayOptions.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.title}
-              </option>
+        <div className="flex items-center gap-3 overflow-x-auto">
+          <div className="segmented" role="tablist" aria-label="Filter bookings">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                role="tab"
+                aria-selected={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={`segmented-item ${filter === f.key ? 'segmented-item-active' : ''}`}
+              >
+                {f.label}
+              </button>
             ))}
-          </select>
-        )}
+          </div>
+
+          {homestayOptions.length > 1 && (
+            <select
+              value={homestayFilter}
+              onChange={(e) => setHomestayFilter(e.target.value)}
+              aria-label="Homestay"
+              className="input w-auto shrink-0 pr-8"
+            >
+              <option value="all">All homestays</option>
+              {homestayOptions.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.title}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
-      {loading && (
-        <div className="mt-6">
-          <Loader label="Loading bookings..." />
-        </div>
-      )}
+      {loading && <Loader label="Loading bookings" />}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {!loading && !error && filtered.length === 0 && (
         <div className="mt-6">
           <EmptyState
             title={bookings.length === 0 ? 'No active bookings' : 'No bookings match your filters'}
-            subtitle={bookings.length === 0 ? 'Confirmed PhumdhiX bookings will appear here automatically.' : undefined}
+            subtitle={bookings.length === 0 ? 'Confirmed PhumdhiX bookings appear here as guests book' : undefined}
           />
         </div>
       )}
 
       {!loading && filtered.length > 0 && (
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((b) => {
-            const nights = b.slots.filter((s) => s.period === 'night').length;
-            const days = b.slots.filter((s) => s.period === 'day').length;
-            const dates = b.slots.map((s) => s.date).sort();
-
-            return (
-              <Link key={b._id} to={`/bookings/${b._id}`} className="card flex flex-col gap-3 p-4 transition hover:shadow-md">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold uppercase tracking-wide text-ink-500">#{b.bookingId}</span>
-                    <h3 className="mt-1 font-display text-lg font-bold text-ink-900">
-                      {b.guest?.fullName || b.guest?.phone}
-                    </h3>
-                    <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-700">
-                      <span className="material-symbols-outlined text-[16px]">group</span>
-                      {b.guestCount} Guests
-                    </span>
-                  </div>
-                  <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-bold ${bookingStatusStyles[b.status]}`}>
-                    {bookingStatusLabel[b.status]}
-                  </span>
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((b) => (
+            <Link
+              key={b._id}
+              to={`/bookings/${b._id}`}
+              className="card flex flex-col p-5 transition-colors hover:border-ink-300"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="meta">{b.bookingId}</p>
+                  <h3 className="mt-1 truncate text-base font-medium text-ink-900">{b.guest?.fullName || b.guest?.phone}</h3>
                 </div>
+                <Status tone={bookingStatusTone[b.status]}>{bookingStatusLabel[b.status]}</Status>
+              </div>
 
-                <div className="h-px w-full bg-ink-500/10" />
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold uppercase tracking-wide text-ink-500">Property</span>
-                    <span className="text-sm font-semibold text-ink-900">{b.homestay?.title || '—'}</span>
-                  </div>
-                  <div className="flex flex-col text-right">
-                    <span className="text-xs font-bold uppercase tracking-wide text-ink-500">Dates</span>
-                    <span className="text-sm font-semibold text-ink-900">
-                      {formatDate(dates[0])}
-                      {dates.length > 1 ? ` \u2013 ${formatDate(dates[dates.length - 1])}` : ''}
-                    </span>
-                  </div>
+              <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
+                <div className="min-w-0">
+                  <dt className="text-xs text-ink-500">Homestay</dt>
+                  <dd className="mt-1 truncate text-ink-900">{b.homestay?.title || '—'}</dd>
                 </div>
-
-                <div className="mt-1 flex items-end justify-between">
-                  <span className="text-sm text-ink-500">
-                    {nights > 0 ? `${nights} Night${nights > 1 ? 's' : ''}` : `${days} Day${days > 1 ? 's' : ''}`}
-                  </span>
-                  <div className="text-right">
-                    <span className="block text-xs font-semibold uppercase tracking-wide text-ink-500">
-                      Advance{' '}
-                      <span
-                        className={`ml-1 rounded px-1.5 py-0.5 text-[10px] font-bold capitalize ${
-                          paymentStatusStyles[b.payment?.status] || 'bg-sand-200 text-ink-700'
-                        }`}
-                      >
-                        {b.payment?.status === 'paid' ? 'Paid' : 'Unpaid'}
-                      </span>
-                    </span>
-                    <span className="font-display text-lg font-bold text-lake-800">₹{b.advanceAmount}</span>
-                  </div>
+                <div>
+                  <dt className="text-xs text-ink-500">Stay</dt>
+                  <dd className="mt-1 flex items-center gap-2 text-ink-900">
+                    <BookingSlotDot slots={b.slots} />
+                    {slotRange(b.slots)}
+                  </dd>
                 </div>
-              </Link>
-            );
-          })}
+              </dl>
+
+              <div className="mt-4 flex items-end justify-between gap-3">
+                <p className="text-xs text-ink-500">
+                  {slotSummary(b.slots)} · {b.guestCount} {b.guestCount === 1 ? 'guest' : 'guests'}
+                </p>
+                <div className="text-right">
+                  <Status tone={paymentStatusTone[b.payment?.status] || 'amber'}>
+                    Advance {advanceLabel(b.payment?.status).toLowerCase()}
+                  </Status>
+                  <p className="mt-1 text-base font-medium text-ink-900">{inr(b.advanceAmount)}</p>
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       )}
     </div>
-  );
-}
-
-function SearchIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" strokeLinecap="round" />
-    </svg>
   );
 }

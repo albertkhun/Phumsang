@@ -1,9 +1,18 @@
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import Logo from '../components/common/Logo';
 
 const REASON_MESSAGES = {
   hash_mismatch: 'Payment verification failed. Your payment could not be verified.',
-  amount_mismatch: 'Payment amount mismatch. Please contact support.',
-  slots_taken: 'The selected slot was booked by someone else while your payment was in progress.',
+  amount_mismatch:
+    'We received your payment but the amount did not match your booking, so it could not be confirmed. Your advance will be refunded to your original payment method.',
+  slots_taken:
+    'The selected slot was booked by someone else while your payment was in progress. Your advance will be refunded to your original payment method.',
+  paid_after_expiry:
+    'Your payment arrived after this booking had expired, so it could not be confirmed. Your advance will be refunded to your original payment method.',
+  refund_due:
+    'Your payment was received but this booking could not be confirmed. Your advance will be refunded to your original payment method.',
+  pending:
+    'Your bank is still processing the payment. If it goes through, your booking will be confirmed automatically — no need to pay again.',
   txnid_mismatch: 'Transaction reference mismatch. Please contact support.',
   booking_not_found: 'Booking not found.',
   missing_booking: 'Booking reference is missing.',
@@ -21,50 +30,66 @@ export default function BookingFailure() {
   const reason = searchParams.get('reason') || 'failed';
   const message = REASON_MESSAGES[reason] || REASON_MESSAGES.failed;
 
-  return (
-    <div className="bg-background text-on-surface font-body-md min-h-screen flex flex-col antialiased relative overflow-x-hidden">
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-30">
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-error-container rounded-full blur-[120px] opacity-20" />
-      </div>
+  const cancelled = reason === 'userCancelled';
+  // Money was taken (or may still be) — don't invite the guest to pay twice.
+  const moneyHeld = ['amount_mismatch', 'slots_taken', 'paid_after_expiry', 'refund_due', 'pending'].includes(reason);
 
-      <main className="flex-grow flex items-center justify-center p-margin-mobile md:p-gutter z-10 py-section-padding">
-        <div className="w-full max-w-[560px] bg-surface/80 backdrop-blur-md shadow-card rounded-lg p-6 md:p-10 border border-outline-variant/30">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-error-container/20 rounded-full mb-6">
-              <span className="material-symbols-outlined filled text-[48px] text-error">cancel</span>
-            </div>
-            <h1 className="font-display-lg-mobile text-display-lg-mobile md:font-headline-lg md:text-headline-lg text-error mb-2">
-              Payment {reason === 'userCancelled' ? 'Cancelled' : 'Failed'}
-            </h1>
-            <p className="font-body-lg text-body-lg text-on-surface-variant">{message}</p>
-          </div>
+  const tryAgain = () => {
+    let checkout = null;
+    try {
+      checkout = sessionStorage.getItem('phx:lastCheckout');
+    } catch {
+      /* storage unavailable */
+    }
+    navigate(checkout || '/');
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface antialiased">
+      <header className="flex justify-center py-6">
+        <Link to="/" aria-label="phumdix.in home" className="rounded-md">
+          <Logo />
+        </Link>
+      </header>
+      <main className="flex flex-grow items-center justify-center px-margin-mobile pb-section-padding pt-6">
+        <div className="w-full max-w-[540px] text-center">
+          <span
+            className={`mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full ${
+              cancelled ? 'bg-surface-container text-on-surface-variant' : 'bg-error-container text-error'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[32px]">{cancelled ? 'undo' : 'error'}</span>
+          </span>
+          <p className={`eyebrow mb-3 justify-center ${cancelled || moneyHeld ? '' : '!text-error'}`}>
+            {reason === 'pending' ? 'Payment processing' : moneyHeld ? 'Booking not confirmed' : `Payment ${cancelled ? 'cancelled' : 'unsuccessful'}`}
+          </p>
+          <h1 className="font-display-lg-mobile text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface md:text-[48px]">
+            {reason === 'pending' ? 'Payment Processing' : moneyHeld ? 'Booking Not Confirmed' : `Payment ${cancelled ? 'Cancelled' : 'Failed'}`}
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-[16px] text-on-surface-variant">{message}</p>
 
           {bookingId && (
-            <div className="bg-surface-container-low rounded p-4 mb-8 text-center">
-              <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
-                Booking Reference
-              </span>
-              <p className="font-headline-md text-headline-md text-on-surface mt-1">#{bookingId}</p>
-              <p className="text-sm text-on-surface-variant mt-1">
-                Your booking is saved. You can retry payment from your bookings page.
+            <div className="card mx-auto mt-8 max-w-sm px-6 py-5">
+              <p className="font-label-sm text-[10px] uppercase tracking-[0.16em] text-on-surface-variant">Booking reference</p>
+              <p className="mt-1 font-mono text-[20px] font-semibold tracking-wider text-on-surface">#{bookingId}</p>
+              <p className="mt-2 text-[13px] text-on-surface-variant">
+                {moneyHeld
+                  ? 'Keep this reference in case you need to contact us about your payment.'
+                  : 'This booking was not confirmed and no slot is held. You can start a new booking below.'}
               </p>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-4">
-            <button
-              onClick={() => navigate(-1)}
-              className="flex-1 bg-primary text-on-primary py-4 px-6 rounded-full font-label-sm text-label-sm uppercase tracking-wider hover:bg-primary/90 transition-all duration-300 flex items-center justify-center gap-2"
-            >
-              <span className="material-symbols-outlined text-[18px]">refresh</span>
-              Try Again
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="flex-1 border-2 border-outline text-on-surface py-4 px-6 rounded-full font-label-sm text-label-sm uppercase tracking-wider hover:bg-surface-container-low transition-all duration-300 flex items-center justify-center gap-2"
-            >
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {!moneyHeld && (
+              <button type="button" onClick={tryAgain} className="btn-accent flex-1 py-3.5">
+                <span className="material-symbols-outlined text-[18px]">refresh</span>
+                Try again
+              </button>
+            )}
+            <button type="button" onClick={() => navigate('/')} className="btn-ghost flex-1 py-3.5">
               <span className="material-symbols-outlined text-[18px]">home</span>
-              Back to Home
+              Back to home
             </button>
           </div>
         </div>

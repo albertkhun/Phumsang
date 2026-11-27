@@ -1,7 +1,7 @@
 const { Server } = require('socket.io');
 const env = require('../config/env');
 const { verifyToken } = require('../utils/jwt');
-const User = require('../models/User');
+const { User } = require('../models');
 const { NOTIFICATION_ROLES } = require('../config/notifications');
 
 let io = null;
@@ -17,11 +17,11 @@ const init = (httpServer) => {
       const token = socket.handshake.auth && socket.handshake.auth.token;
       if (!token) throw new Error('no token');
       const decoded = verifyToken(token);
-      const user = await User.findById(decoded.id).select('role isActive');
+      const user = await User.findByPk(decoded.id, { attributes: ['id', 'role', 'isActive'] });
       if (!user || !user.isActive || !NOTIFICATION_ROLES.includes(user.role)) {
         throw new Error('forbidden');
       }
-      socket.data.userId = String(user._id);
+      socket.data.userId = String(user.id);
       next();
     } catch (err) {
       next(new Error('unauthorized'));

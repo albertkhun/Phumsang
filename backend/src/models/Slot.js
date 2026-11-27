@@ -1,51 +1,57 @@
-const mongoose = require('mongoose');
+const { DataTypes, Model } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-// One document per (homestay, date). Day and night are independent slots.
-// status: 'available' (default, implicit), 'booked', 'closed'
-// We only persist a document once a slot's status changes away from the
-// implicit default, OR when a booking/manual-block needs to reference it —
-// this keeps the collection small since most future dates start "available".
-const slotSubSchema = new mongoose.Schema(
+// Availability of one (homestay, date, period) unit. Day and night are
+// independent. A row only exists once a unit has been booked, closed, or
+// otherwise touched — every other unit is implicitly 'available'.
+// slotService reshapes rows into the { date, day: {...}, night: {...} }
+// objects the calendars expect.
+class Slot extends Model {}
+
+Slot.init(
   {
-    status: {
-      type: String,
-      enum: ['available', 'booked', 'closed'],
-      default: 'available',
+    id: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    booking: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Booking',
-      default: null,
+    homestayId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+    },
+    // 'YYYY-MM-DD'
+    date: {
+      type: DataTypes.DATEONLY,
+      allowNull: false,
+    },
+    period: {
+      type: DataTypes.ENUM('day', 'night'),
+      allowNull: false,
+    },
+    status: {
+      type: DataTypes.ENUM('available', 'booked', 'closed'),
+      allowNull: false,
+      defaultValue: 'available',
+    },
+    // The in-platform booking holding this unit, if any.
+    bookingId: {
+      type: DataTypes.UUID,
+      allowNull: true,
     },
     // true when marked booked manually by the owner (phone/WhatsApp/walk-in)
     // rather than through an in-platform paid booking.
     manuallyBooked: {
-      type: Boolean,
-      default: false,
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
   },
-  { _id: false }
-);
-
-const slotSchema = new mongoose.Schema(
   {
-    homestay: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Homestay',
-      required: true,
-      index: true,
-    },
-    // Stored as 'YYYY-MM-DD' for simple, timezone-safe comparisons.
-    date: {
-      type: String,
-      required: true,
-    },
-    day: { type: slotSubSchema, default: () => ({}) },
-    night: { type: slotSubSchema, default: () => ({}) },
-  },
-  { timestamps: true }
+    sequelize,
+    modelName: 'Slot',
+    tableName: 'slots',
+    indexes: [{ unique: true, fields: ['homestay_id', 'date', 'period'] }],
+  }
 );
 
-slotSchema.index({ homestay: 1, date: 1 }, { unique: true });
-
-module.exports = mongoose.model('Slot', slotSchema);
+module.exports = Slot;

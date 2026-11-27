@@ -1,24 +1,37 @@
-const mongoose = require('mongoose');
+const { DataTypes, Model } = require('sequelize');
+const { sequelize } = require('../config/db');
+const { compact, ref } = require('./serialize');
 
-const favoriteSchema = new mongoose.Schema(
+class Favorite extends Model {
+  toJSON() {
+    const v = this.get();
+    return compact({
+      _id: v.id,
+      guest: v.guestId,
+      homestay: ref(v.homestay, v.homestayId),
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    });
+  }
+}
+
+Favorite.init(
   {
-    guest: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
     },
-    homestay: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Homestay',
-      required: true,
-      index: true,
-    },
+    guestId: { type: DataTypes.UUID, allowNull: false },
+    homestayId: { type: DataTypes.UUID, allowNull: false },
   },
-  { timestamps: true }
+  {
+    sequelize,
+    modelName: 'Favorite',
+    tableName: 'favorites',
+    // A guest can only favorite a given homestay once.
+    indexes: [{ unique: true, fields: ['guest_id', 'homestay_id'] }],
+  }
 );
 
-// A guest can only favorite a given homestay once.
-favoriteSchema.index({ guest: 1, homestay: 1 }, { unique: true });
-
-module.exports = mongoose.model('Favorite', favoriteSchema);
+module.exports = Favorite;

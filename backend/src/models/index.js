@@ -1,0 +1,85 @@
+// Loads every model and wires up associations (foreign keys).
+// Always import models from here so associations exist before queries run.
+const { sequelize } = require('../config/db');
+const User = require('./User');
+const Homestay = require('./Homestay');
+const Booking = require('./Booking');
+const BookingSlot = require('./BookingSlot');
+const Slot = require('./Slot');
+const Favorite = require('./Favorite');
+const Notification = require('./Notification');
+const PartnerApplication = require('./PartnerApplication');
+const Setting = require('./Setting');
+const { Coupon, CouponHomestay } = require('./Coupon');
+const Banner = require('./Banner');
+
+// Homestay → owner
+Homestay.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'RESTRICT' });
+User.hasMany(Homestay, { as: 'homestays', foreignKey: 'ownerId' });
+
+// Booking → guest (nullable for bookings made without an account), homestay
+Booking.belongsTo(User, { as: 'guest', foreignKey: { name: 'guestId', allowNull: true }, onDelete: 'SET NULL' });
+Booking.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'RESTRICT' });
+Homestay.hasMany(Booking, { as: 'bookings', foreignKey: 'homestayId' });
+
+// Booking → slots it covers
+Booking.hasMany(BookingSlot, { as: 'slots', foreignKey: 'bookingId', onDelete: 'CASCADE' });
+BookingSlot.belongsTo(Booking, { as: 'booking', foreignKey: 'bookingId' });
+
+// Calendar availability
+Slot.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
+Slot.belongsTo(Booking, { as: 'booking', foreignKey: { name: 'bookingId', allowNull: true }, onDelete: 'SET NULL' });
+
+// Favorites
+Favorite.belongsTo(User, { as: 'guest', foreignKey: 'guestId', onDelete: 'CASCADE' });
+Favorite.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
+
+// Notifications
+Notification.belongsTo(User, { as: 'recipient', foreignKey: 'recipientId', onDelete: 'CASCADE' });
+
+// Partner applications
+PartnerApplication.belongsTo(User, {
+  as: 'applicant',
+  foreignKey: { name: 'applicantId', allowNull: true },
+  onDelete: 'SET NULL',
+});
+PartnerApplication.belongsTo(User, {
+  as: 'reviewedBy',
+  foreignKey: { name: 'reviewedById', allowNull: true },
+  onDelete: 'SET NULL',
+});
+
+PartnerApplication.belongsTo(User, {
+  as: 'ownerUser',
+  foreignKey: { name: 'ownerUserId', allowNull: true },
+  onDelete: 'SET NULL',
+});
+
+// Coupons (optionally limited to selected homestays) and their bookings
+Coupon.belongsToMany(Homestay, {
+  as: 'homestays',
+  through: CouponHomestay,
+  foreignKey: 'couponId',
+  otherKey: 'homestayId',
+});
+Booking.belongsTo(Coupon, { as: 'couponRecord', foreignKey: { name: 'couponId', allowNull: true }, onDelete: 'SET NULL' });
+
+// Banners can point at a homestay and/or a coupon
+Banner.belongsTo(Homestay, { as: 'homestay', foreignKey: { name: 'homestayId', allowNull: true }, onDelete: 'SET NULL' });
+Banner.belongsTo(Coupon, { as: 'coupon', foreignKey: { name: 'couponId', allowNull: true }, onDelete: 'SET NULL' });
+
+module.exports = {
+  sequelize,
+  User,
+  Homestay,
+  Booking,
+  BookingSlot,
+  Slot,
+  Favorite,
+  Notification,
+  PartnerApplication,
+  Setting,
+  Coupon,
+  CouponHomestay,
+  Banner,
+};

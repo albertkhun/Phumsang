@@ -1,5 +1,5 @@
 const express = require('express');
-const { handlePayUSuccess, handlePayUFailure } = require('../controllers/bookingController');
+const { handlePayUSuccess, handlePayUFailure, handlePayUWebhook } = require('../controllers/bookingController');
 
 const router = express.Router();
 
@@ -18,5 +18,12 @@ const router = express.Router();
  */
 router.post('/payu/callback/success', handlePayUSuccess);
 router.post('/payu/callback/failure', handlePayUFailure);
+
+/**
+ * Server-to-server webhook. Set it in the PayU dashboard (Webhooks → Payment
+ * success and Payment failure) as: POST {BACKEND_URL}/api/payment/payu/webhook
+ * Confirms bookings whose browser redirect never arrived.
+ */
+router.post('/payu/webhook', handlePayUWebhook);
 
 module.exports = router;

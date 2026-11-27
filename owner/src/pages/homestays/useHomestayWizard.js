@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   getMyHomestays,
+  getApprovedApplication,
   createHomestay,
   updateHomestay,
   deleteHomestayImage,
@@ -10,14 +11,14 @@ import { AMENITIES } from '../../constants/amenities';
 export const STEP_COUNT = 8;
 
 export const STEP_LABELS = [
-  'Basic Information',
+  'Basic information',
   'Location',
-  'Capacity & Pricing',
+  'Capacity and prices',
   'Amenities',
-  'Additional Charges',
+  'Additional charges',
   'Photos',
-  'Contact Details',
-  'Review & Create',
+  'Contact details',
+  'Review',
 ];
 
 const emptyForm = {
@@ -65,12 +66,26 @@ export default function useHomestayWizard(homestayId) {
 
   const load = () => {
     if (!homestayId) {
-      // Create-new flow: nothing to fetch, start from a blank form.
+      // Create-new flow: start blank, prefilled from the approved partner
+      // application when this is the owner's first homestay.
       setHomestay(null);
       setForm(emptyForm);
       setExistingCoverImage(null);
       setExistingGalleryImages([]);
       setLoading(false);
+      Promise.all([getMyHomestays(), getApprovedApplication()])
+        .then(([mine, app]) => {
+          if ((mine.data || []).length > 0 || !app.data) return;
+          const a = app.data;
+          setForm((f) => ({
+            ...f,
+            title: f.title || a.homestayName || '',
+            address: f.address || a.location || '',
+            contactName: f.contactName || a.fullName || '',
+            contactPhone: f.contactPhone || a.contactNumber || '',
+          }));
+        })
+        .catch(() => {});
       return;
     }
     setLoading(true);

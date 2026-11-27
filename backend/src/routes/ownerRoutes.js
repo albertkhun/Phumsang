@@ -17,8 +17,13 @@ const {
   getOwnerDashboard,
   getOwnerBookings,
   getOwnerBookingHistory,
+  getOwnerBookingById,
   getOwnerCustomerHistory,
+  getOwnerCustomerBookings,
+  createOfflineBooking,
 } = require('../controllers/ownerController');
+const { getOwnerReport } = require('../controllers/reportController');
+const { getMyApprovedApplication } = require('../controllers/partnerApplicationController');
 
 const router = express.Router();
 
@@ -73,9 +78,33 @@ router.patch(
   updateOwnerSlot
 );
 
+// Offline bookings (phone / WhatsApp / walk-in) entered by the owner
+router.post(
+  '/homestays/:id/offline-bookings',
+  [
+    body('slots').isArray({ min: 1 }).withMessage('Select at least one date and period.'),
+    body('guestName').isString().trim().notEmpty().withMessage('Customer name is required.'),
+    body('contactPhone').isString().notEmpty().withMessage('Customer phone number is required.'),
+    body('guestCount').isInt({ min: 1 }).withMessage('Number of guests must be at least 1.'),
+    body('totalAmount').isFloat({ min: 0 }).withMessage('Enter the total booking amount.'),
+    body('advanceAmount').optional({ values: 'falsy' }).isFloat({ min: 0 }).withMessage('Advance amount must be 0 or more.'),
+    body('channel').optional().isIn(['phone', 'whatsapp', 'walk_in', 'instagram', 'other']).withMessage('Choose how the booking was received.'),
+  ],
+  validate,
+  createOfflineBooking
+);
+
 // Bookings / history
 router.get('/bookings', getOwnerBookings);
 router.get('/bookings/history', getOwnerBookingHistory);
+router.get('/bookings/:id', getOwnerBookingById); // after /bookings/history
 router.get('/customers', getOwnerCustomerHistory);
+router.get('/customers/:key/bookings', getOwnerCustomerBookings);
+
+// Reports (JSON, or ?format=xlsx|pdf)
+router.get('/reports', getOwnerReport);
+
+// The approved partner application (prefills "Add homestay")
+router.get('/application', getMyApprovedApplication);
 
 module.exports = router;

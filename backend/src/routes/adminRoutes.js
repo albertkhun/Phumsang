@@ -2,59 +2,88 @@ const express = require('express');
 const { body } = require('express-validator');
 const validate = require('../middleware/validateRequest');
 const { protect, authorize } = require('../middleware/authMiddleware');
-const {
-  getAdminDashboard,
-  listAllHomestays,
-  setHomestayStatus,
-  listAllBookings,
-  getBookingDetails,
-  listUsers,
-  setUserStatus,
-} = require('../controllers/adminController');
-const {
-  listApplications,
-  approveApplication,
-  rejectApplication,
-} = require('../controllers/partnerApplicationController');
+const { makeUploader } = require('../config/cloudinary');
+const admin = require('../controllers/adminController');
+const applications = require('../controllers/partnerApplicationController');
+const { adminUpdateHomestay } = require('../controllers/homestayController');
+const payments = require('../controllers/paymentController');
+const coupons = require('../controllers/couponController');
+const banners = require('../controllers/bannerController');
+const settings = require('../controllers/settingsController');
+const { getAdminReport } = require('../controllers/reportController');
 
 const router = express.Router();
+
+const uploadHomestayImages = makeUploader('homestays').fields([
+  { name: 'coverImage', maxCount: 1 },
+  { name: 'galleryImages', maxCount: 20 },
+]);
+const uploadBannerImages = makeUploader('banners').fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'mobileImage', maxCount: 1 },
+]);
 
 // Every route below requires a logged-in admin.
 router.use(protect, authorize('admin'));
 
-router.get('/dashboard', getAdminDashboard);
+// 1. Dashboard
+router.get('/dashboard', admin.getAdminDashboard);
 
-router.get('/partner-applications', listApplications);
-router.patch(
-  '/partner-applications/:id/approve',
-  [body('reviewNote').optional().isString()],
-  validate,
-  approveApplication
-);
-router.patch(
-  '/partner-applications/:id/reject',
-  [body('reviewNote').optional().isString()],
-  validate,
-  rejectApplication
-);
+// 2. Partner Applications
+router.get('/partner-applications', applications.listApplications);
+router.get('/partner-applications/:id', applications.getApplication);
+router.patch('/partner-applications/:id/approve', [body('reviewNote').optional().isString()], validate, applications.approveApplication);
+router.patch('/partner-applications/:id/reject', [body('reviewNote').optional().isString()], validate, applications.rejectApplication);
+router.post('/partner-applications/:id/invite', applications.regenerateInvite);
 
-router.get('/homestays', listAllHomestays);
-router.patch(
-  '/homestays/:id/status',
-  [body('status').isIn(['active', 'inactive'])],
-  validate,
-  setHomestayStatus
-);
+// 3. Homestay Management
+router.get('/homestays', admin.listAllHomestays);
+router.get('/homestays/:id', admin.getHomestayDetails);
+router.put('/homestays/:id', uploadHomestayImages, adminUpdateHomestay);
+router.patch('/homestays/:id/status', [body('status').isIn(['active', 'inactive'])], validate, admin.setHomestayStatus);
 
-router.get('/bookings', listAllBookings);
-router.get('/bookings/:bookingId', getBookingDetails);
+// 4. Booking Management
+router.get('/bookings', admin.listAllBookings);
+router.get('/bookings/:bookingId', admin.getBookingDetails);
 
-router.get('/users', listUsers);
-router.patch(
-  '/users/:id/status',
-  [body('isActive').isBoolean()],
-  validate,
-  setUserStatus
-);
+// 5. Payment Management
+router.get('/payments', payments.listPayments);
+router.patch('/payments/:bookingId/payout', payments.updatePayout);
+router.patch('/payments/:bookingId/refund', payments.markRefunded);
+
+// 6. Discount Coupons
+router.get('/coupons', coupons.listCoupons);
+router.post('/coupons', coupons.createCoupon);
+router.get('/coupons/:id', coupons.getCoupon);
+router.put('/coupons/:id', coupons.updateCoupon);
+router.patch('/coupons/:id/status', coupons.setCouponStatus);
+
+// 7. Banner Management
+router.get('/banners', banners.listBanners);
+router.post('/banners', uploadBannerImages, banners.createBanner);
+router.patch('/banners/reorder', banners.reorderBanners);
+router.put('/banners/:id', uploadBannerImages, banners.updateBanner);
+router.patch('/banners/:id/status', banners.setBannerStatus);
+router.delete('/banners/:id', banners.deleteBanner);
+
+// 8. Customer Management & 9. Owner Management
+router.get('/customers', admin.listCustomers);
+router.get('/customers/:id', admin.getCustomer);
+router.get('/owners', admin.listOwners);
+router.get('/owners/:id', admin.getOwner);
+router.patch('/owners/:id/plan', [body('plan').isIn(['basic', 'pro'])], validate, admin.setOwnerPlan);
+router.get('/users', admin.listUsers);
+router.patch('/users/:id/status', [body('isActive').isBoolean()], validate, admin.setUserStatus);
+
+// 11. Reports & Analytics (JSON, or ?format=xlsx|pdf)
+router.get('/reports', getAdminReport);
+
+// 12. Platform Settings
+router.get('/settings', settings.getSettings);
+router.put('/settings', settings.updateSettings);
+router.put('/profile', settings.updateAdminProfile);
+router.put('/password', settings.changeAdminPassword);
+
+// (10. Notifications live under /api/notifications)
 
 module.exports = router;

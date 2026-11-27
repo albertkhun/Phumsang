@@ -3,6 +3,7 @@ import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
+import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import { listFavorites, removeFavorite } from '../api/favoriteApi';
 
 export default function Favorites() {
@@ -41,53 +42,36 @@ export default function Favorites() {
   };
 
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-12">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile md:text-headline-md md:font-headline-md text-on-surface mb-3">
-            Favorites
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant mb-10">
-            Your saved floating homestays.
-          </p>
-        </section>
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+          <PageHeader eyebrow="Saved" title={<>Your <em>favourites</em></>} text="Floating homestays you've saved for later." />
 
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pb-section-padding">
           {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className={CARD_GRID}>
               {[0, 1, 2].map((i) => (
-                <div key={i} className="rounded-lg overflow-hidden border border-outline-variant/10 animate-pulse">
-                  <div className="aspect-[16/9] bg-surface-container" />
-                  <div className="p-6 space-y-4">
-                    <div className="h-5 bg-surface-container rounded w-3/4" />
-                    <div className="h-4 bg-surface-container rounded w-full" />
-                    <div className="h-4 bg-surface-container rounded w-full" />
-                  </div>
-                </div>
+                <CardSkeleton key={i} />
               ))}
             </div>
           )}
 
-          {!loading && error && (
-            <p className="font-body-md text-body-md text-error text-center py-12">{error}</p>
-          )}
+          {!loading && error && <EmptyState tone="error" icon="cloud_off" title="Couldn't load favourites" text={error} />}
 
           {!loading && !error && favorites.length === 0 && (
-            <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-              You haven't saved any homestays yet.
-            </p>
+            <EmptyState
+              icon="favorite"
+              title="Nothing saved yet"
+              text="You haven't saved any homestays yet. Tap the heart on a stay to keep it here."
+              actionLabel="Explore homestays"
+              actionTo="/explore"
+            />
           )}
 
           {!loading && !error && favorites.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className={CARD_GRID}>
               {favorites.map((homestay) => (
-                <HomestayCard
-                  key={homestay._id}
-                  homestay={homestay}
-                  isFavorite
-                  onToggleFavorite={handleToggleFavorite}
-                />
+                <HomestayCard key={homestay._id} homestay={homestay} isFavorite onToggleFavorite={handleToggleFavorite} />
               ))}
             </div>
           )}

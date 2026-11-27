@@ -6,14 +6,17 @@ import BottomNav from '../components/layout/BottomNav';
 import { updateProfile } from '../api/authApi';
 import { getMyApplications } from '../api/partnerApplicationApi';
 import { useAuth } from '../context/AuthContext';
+import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone, toLocalPhone } from '../utils/phone';
+import { PORTAL_URLS } from '../utils/portals';
 
-const OWNER_PORTAL_URL = import.meta.env.VITE_OWNER_APP_URL || 'http://localhost:5001';
+const OWNER_PORTAL_URL = PORTAL_URLS.owner;
 
 export default function Profile() {
   const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(user?.fullName || '');
+  const [phone, setPhone] = useState(toLocalPhone(user?.phone));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -37,12 +40,20 @@ export default function Profile() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setSaveSuccess(false);
+    if (!fullName.trim()) {
+      setSaveError('Full name cannot be empty.');
+      return;
+    }
+    if (!isValidLocalPhone(phone)) {
+      setSaveError('Enter a valid 10-digit mobile number.');
+      return;
+    }
     setSaving(true);
     setSaveError(null);
-    setSaveSuccess(false);
     try {
-      const res = await updateProfile(fullName.trim());
-      updateUser(res.data);
+      const res = await updateProfile({ fullName: fullName.trim(), phone: toApiPhone(phone) });
+      updateUser({ ...user, ...res.data });
       setSaveSuccess(true);
     } catch (err) {
       setSaveError(err.message);
@@ -58,168 +69,177 @@ export default function Profile() {
 
   if (!user) return null;
 
+  const initials = (user.fullName || 'P')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+
+  const label = 'mb-2 block font-body-md text-[13px] font-medium text-on-surface';
+  const box =
+    'flex items-center gap-2.5 rounded-md border border-outline-variant bg-surface-bright px-4 py-3 transition-shadow focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10';
+  const inputCls = 'min-w-0 flex-1 bg-transparent font-body-md text-[15px] text-on-surface outline-none focus-visible:ring-0 focus-visible:ring-offset-0';
+
+  const activity = [
+    { to: '/bookings', icon: 'luggage', title: 'My Bookings', text: 'View upcoming and past stays' },
+    { to: '/favorites', icon: 'favorite', title: 'Favorites', text: 'Saved properties and experiences' },
+  ];
+
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-8">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile md:text-headline-md md:font-headline-md text-on-surface mb-2">
-            {user.fullName || 'Your Profile'}
-          </h1>
-          <div className="flex items-center gap-3 mb-10">
-            <span className="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant">
-              <span className="material-symbols-outlined text-[18px]">smartphone</span>
-              {user.phone}
-            </span>
-            <span className="inline-flex items-center gap-1 bg-secondary-container text-on-secondary-container rounded-full px-3 py-1 font-label-sm text-label-sm">
-              <span className="material-symbols-outlined text-[14px]">verified</span>
-              Verified
-            </span>
+
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile pt-10 md:px-gutter md:pt-16">
+          {/* Identity card */}
+          <div className="relative mb-10 overflow-hidden rounded-lg bg-primary px-6 py-8 text-on-primary md:px-10 md:py-10">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" aria-hidden="true" />
+            <div className="pointer-events-none absolute -right-4 top-10 h-40 w-40 rounded-full border border-white/10" aria-hidden="true" />
+            <div className="relative flex flex-col gap-5 md:flex-row md:items-center">
+              <span className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-primary-fixed text-[30px] font-display font-bold text-on-primary-fixed ring-4 ring-white/15">
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="mb-1 font-label-sm text-[11px] uppercase tracking-[0.18em] text-primary-fixed">
+                  {user.isApprovedOwner ? 'phumdix.in Partner' : 'Guest'}
+                </p>
+                <h1 className="truncate font-display-lg-mobile text-[32px] font-bold leading-tight tracking-[-0.02em] md:text-[44px]">
+                  {user.fullName || 'Your Profile'}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 font-body-md text-[14px] text-on-primary/80">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[17px]">mail</span>
+                    <span className="truncate">{user.email}</span>
+                  </span>
+                  {user.phone && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[17px]">smartphone</span>
+                      {formatPhone(user.phone)}
+                    </span>
+                  )}
+                  {user.googleLinked && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-semibold text-on-primary">
+                      <span className="material-symbols-outlined text-[14px]">account_circle</span>
+                      Google account
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pb-section-padding grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
+        <section className="mx-auto grid max-w-container-max grid-cols-1 gap-8 px-margin-mobile pb-section-padding md:px-gutter lg:grid-cols-[1fr_380px]">
           {/* Account Information */}
-          <div className="bg-surface rounded-lg shadow-card p-6 h-fit">
-            <h2 className="font-headline-md text-[20px] font-semibold text-on-surface pb-4 mb-6 border-b border-outline-variant/30">
-              Account Information
-            </h2>
-            <form onSubmit={handleSave}>
-              <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">
-                Full Name
-              </label>
-              <div className="flex items-center gap-2 bg-surface-container-low rounded-full px-4 py-3.5 mb-6">
-                <span className="material-symbols-outlined text-outline">person</span>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="flex-1 bg-transparent outline-none font-body-md text-body-md text-on-surface"
-                />
+          <div className="card h-fit p-6 md:p-8">
+            <p className="mb-1 text-[14px] text-tertiary font-bold">Settings</p>
+            <h2 className="mb-6 font-headline-md text-[26px] font-bold text-on-surface">Account information</h2>
+
+            <form onSubmit={handleSave} className="space-y-5">
+              <div>
+                <label className={label} htmlFor="pf-name">Full name</label>
+                <div className={box}>
+                  <span className="material-symbols-outlined text-[20px] text-outline">person</span>
+                  <input id="pf-name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputCls} />
+                </div>
               </div>
 
-              <label className="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">
-                Phone Number
-              </label>
-              <div className="flex items-center gap-2 bg-surface-container-low rounded-full px-4 py-3.5 mb-2">
-                <span className="material-symbols-outlined text-outline">call</span>
-                <span className="flex-1 font-body-md text-body-md text-on-surface-variant">{user.phone}</span>
-                <span className="material-symbols-outlined text-outline">lock</span>
+              <div>
+                <label className={label} htmlFor="pf-phone">Phone number</label>
+                <div className={box}>
+                  <span className="material-symbols-outlined text-[20px] text-outline">call</span>
+                  <span className="border-r border-outline-variant pr-2.5 font-body-md text-[15px] font-medium text-on-surface-variant">+91</span>
+                  <input
+                    id="pf-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={phone}
+                    onChange={(e) => setPhone(sanitizeLocalPhone(e.target.value))}
+                    className={inputCls}
+                  />
+                </div>
+                <p className="mt-1.5 font-body-md text-[12px] text-on-surface-variant">Hosts use this number to reach you about your bookings.</p>
               </div>
-              <p className="font-label-sm text-label-sm text-on-surface-variant mb-6">
-                Phone number cannot be changed directly. Contact support.
-              </p>
 
-              {saveError && <p className="font-body-md text-body-md text-error mb-4">{saveError}</p>}
+              <div>
+                <span className={label}>Email</span>
+                <div className="flex items-center gap-2.5 rounded-md border border-outline-variant/60 bg-surface-container-low px-4 py-3">
+                  <span className="material-symbols-outlined text-[20px] text-outline">mail</span>
+                  <span className="min-w-0 flex-1 truncate font-body-md text-[15px] text-on-surface-variant">{user.email}</span>
+                  <span className="material-symbols-outlined text-[18px] text-outline">lock</span>
+                </div>
+              </div>
+
+              {saveError && <p className="rounded-md bg-error-container px-3 py-2 font-body-md text-[13px] text-on-error-container">{saveError}</p>}
               {saveSuccess && (
-                <p className="font-body-md text-body-md text-primary mb-4">Profile updated.</p>
+                <p className="flex items-center gap-1.5 rounded-md bg-secondary-container px-3 py-2 font-body-md text-[13px] font-medium text-on-secondary-container">
+                  <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                  Profile updated.
+                </p>
               )}
 
-              <button
-                type="submit"
-                disabled={saving}
-                className="bg-primary text-on-primary rounded-full px-8 py-3.5 font-body-md text-body-md font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              >
-                {saving ? 'Saving…' : 'Save Changes'}
+              <button type="submit" disabled={saving} className="btn-primary px-8 py-3.5">
+                {saving ? 'Saving…' : 'Save changes'}
               </button>
             </form>
           </div>
 
           {/* Right column */}
           <div className="flex flex-col gap-6">
-            <div className="bg-surface rounded-lg shadow-card p-6">
-              <h2 className="font-headline-md text-[20px] font-semibold text-on-surface pb-4 mb-4 border-b border-outline-variant/30">
-                My Activity
-              </h2>
-              <div className="flex flex-col gap-3">
-                <Link
-                  to="/bookings"
-                  className="flex items-center justify-between bg-surface-container-low rounded-md px-4 py-4 hover:bg-surface-container transition-colors"
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-primary">luggage</span>
-                    <span>
-                      <span className="block font-body-md text-body-md font-semibold text-on-surface">
-                        My Bookings
+            <div className="card overflow-hidden">
+              <p className="px-6 pb-2 pt-5 font-label-sm text-[11px] uppercase tracking-[0.16em] text-on-surface-variant">My activity</p>
+              <ul className="divide-y divide-outline-variant/60">
+                {activity.map((a) => (
+                  <li key={a.to}>
+                    <Link to={a.to} className="group flex items-center gap-4 px-6 py-4 transition-colors hover:bg-surface-container-low">
+                      <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-tertiary-container text-tertiary">
+                        <span className="material-symbols-outlined text-[20px]">{a.icon}</span>
                       </span>
-                      <span className="block font-label-sm text-label-sm text-on-surface-variant">
-                        View upcoming and past stays
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-body-md text-[15px] font-semibold text-on-surface">{a.title}</span>
+                        <span className="block font-body-md text-[13px] text-on-surface-variant">{a.text}</span>
                       </span>
-                    </span>
-                  </span>
-                  <span className="material-symbols-outlined text-outline">chevron_right</span>
-                </Link>
-                <Link
-                  to="/favorites"
-                  className="flex items-center justify-between bg-surface-container-low rounded-md px-4 py-4 hover:bg-surface-container transition-colors"
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-primary">favorite</span>
-                    <span>
-                      <span className="block font-body-md text-body-md font-semibold text-on-surface">
-                        Favorites
-                      </span>
-                      <span className="block font-label-sm text-label-sm text-on-surface-variant">
-                        Saved properties and experiences
-                      </span>
-                    </span>
-                  </span>
-                  <span className="material-symbols-outlined text-outline">chevron_right</span>
-                </Link>
-              </div>
+                      <span className="material-symbols-outlined text-outline transition-transform group-hover:translate-x-0.5">chevron_right</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {!loadingApplications && (
               <>
                 {user.isApprovedOwner ? (
-                  <div className="bg-primary rounded-lg p-6 text-on-primary">
-                    <h2 className="font-headline-md text-[20px] font-semibold mb-2">
-                      Partner with PhumdhiX
-                    </h2>
-                    <p className="font-body-md text-body-md opacity-90 mb-2">You are a PhumdhiX Partner.</p>
-                    <p className="font-body-md text-body-md opacity-80 mb-6">
-                      Manage your homestays, bookings, availability, and earnings.
-                    </p>
-                    <a
-                      href={OWNER_PORTAL_URL}
-                      className="inline-flex items-center gap-2 bg-surface text-on-surface rounded-full px-6 py-3 font-body-md text-body-md font-semibold hover:bg-surface-container-low transition-colors"
-                    >
+                  <div className="rounded-lg bg-inverse-surface p-6 text-inverse-on-surface">
+                    <p className="eyebrow mb-3 text-primary-fixed">Partner</p>
+                    <h2 className="mb-2 font-headline-md text-[22px] font-bold">Partner with phumdix.in</h2>
+                    <p className="mb-1 font-body-md text-[14px] text-inverse-on-surface/90">You are a phumdix.in Partner.</p>
+                    <p className="mb-6 font-body-md text-[14px] text-inverse-on-surface/70">Manage your homestays, bookings, availability, and earnings.</p>
+                    <a href={OWNER_PORTAL_URL} className="btn bg-primary-fixed py-3 text-on-primary-fixed hover:bg-primary-fixed-dim">
                       Open Owner Portal
                       <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                     </a>
                   </div>
                 ) : pendingApplication ? (
-                  <div className="bg-surface rounded-lg shadow-card p-6">
-                    <h2 className="font-headline-md text-[20px] font-semibold text-on-surface pb-4 mb-4 border-b border-outline-variant/30">
-                      Partner Application
-                    </h2>
-                    <p className="font-body-md text-body-md text-on-surface-variant mb-4">
-                      Your application is currently under review.
-                    </p>
+                  <div className="card p-6">
+                    <p className="eyebrow mb-3">Partner application</p>
+                    <p className="mb-4 font-body-md text-[15px] text-on-surface-variant">Your application is currently under review.</p>
                     <Link
                       to="/become-partner/status"
-                      className="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant rounded-full px-4 py-2 font-label-sm text-label-sm hover:bg-surface-container transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-container px-3.5 py-1.5 font-body-md text-[13px] font-semibold text-on-tertiary-container transition-colors hover:bg-tertiary-fixed-dim"
                     >
                       <span className="material-symbols-outlined text-[16px]">schedule</span>
                       Status: Pending
                     </Link>
                   </div>
                 ) : (
-                  <div className="bg-surface rounded-lg shadow-card p-6">
-                    <h2 className="font-headline-md text-[20px] font-semibold text-on-surface mb-2">
-                      Partner with PhumdhiX
-                    </h2>
-                    <p className="font-label-sm text-label-sm text-on-surface-variant uppercase mb-3">
-                      Not a partner yet?
-                    </p>
-                    <p className="font-body-md text-body-md text-on-surface-variant mb-6">
-                      List your floating homestay on PhumdhiX and start welcoming guests.
-                    </p>
-                    <Link
-                      to="/become-partner"
-                      className="block text-center bg-primary text-on-primary rounded-full px-6 py-3.5 font-body-md text-body-md font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      Apply to Become a Partner
+                  <div className="card p-6">
+                    <p className="eyebrow mb-3">Not a partner yet?</p>
+                    <h2 className="mb-2 font-headline-md text-[22px] font-bold text-on-surface">Partner with phumdix.in</h2>
+                    <p className="mb-6 font-body-md text-[14px] text-on-surface-variant">List your floating homestay on phumdix.in and start welcoming guests.</p>
+                    <Link to="/become-partner" className="btn-accent w-full py-3">
+                      Apply to become a partner
                     </Link>
                   </div>
                 )}
@@ -227,15 +247,23 @@ export default function Profile() {
             )}
 
             <button
+              type="button"
               onClick={handleLogout}
-              className="border border-error text-error rounded-full px-6 py-4 font-body-md text-body-md font-semibold flex items-center justify-center gap-2 hover:bg-error-container/20 transition-colors"
+              className="btn w-full border border-outline-variant bg-transparent py-3.5 text-error hover:border-error/40 hover:bg-error-container/40"
             >
               <span className="material-symbols-outlined text-[18px]">logout</span>
-              Logout
+              Log out
             </button>
+
+            <p className="text-center font-body-md text-[12px] text-on-surface-variant md:hidden">
+              <Link to="/terms" className="underline hover:text-primary">Terms of Service</Link>
+              {' · '}
+              <Link to="/privacy" className="underline hover:text-primary">Privacy Policy</Link>
+            </p>
           </div>
         </section>
       </main>
+
       <Footer />
       <div className="h-16 md:hidden" />
       <BottomNav />

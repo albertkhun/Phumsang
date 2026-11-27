@@ -1,35 +1,110 @@
-const mongoose = require('mongoose');
+const { DataTypes, Model } = require('sequelize');
+const { sequelize } = require('../config/db');
+const { compact } = require('./serialize');
 
-const userSchema = new mongoose.Schema(
+class User extends Model {
+  // Never expose passwordHash or googleId.
+  toJSON() {
+    const v = this.get();
+    return compact({
+      _id: v.id,
+      id: v.id,
+      fullName: v.fullName,
+      email: v.email,
+      phone: v.phone,
+      avatarUrl: v.avatarUrl,
+      role: v.role,
+      isApprovedOwner: v.isApprovedOwner,
+      plan: v.plan,
+      planUpdatedAt: v.planUpdatedAt,
+      isActive: v.isActive,
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    });
+  }
+}
+
+User.init(
   {
-    fullName: {
-      type: String,
-      trim: true,
-      default: '',
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
     },
-    phone: {
-      type: String,
-      required: true,
+    fullName: {
+      type: DataTypes.STRING(120),
+      allowNull: false,
+      defaultValue: '',
+    },
+    // Login identifier for both email/password and Google accounts.
+    email: {
+      type: DataTypes.STRING(191),
+      allowNull: false,
       unique: true,
-      trim: true,
-      index: true,
+      validate: { isEmail: true },
+      set(value) {
+        this.setDataValue('email', String(value || '').trim().toLowerCase());
+      },
+    },
+    // Collected at sign-up (not verified). Google sign-ups add it right
+    // after their first sign-in, so it can be null until then.
+    phone: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+    },
+    // Null for accounts that only sign in with Google.
+    passwordHash: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    googleId: {
+      type: DataTypes.STRING(64),
+      allowNull: true,
+      unique: true,
+    },
+    avatarUrl: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+    },
+    // True once Google (or an admin seeding the account) has confirmed the
+    // user owns this email address.
+    emailVerified: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     role: {
-      type: String,
-      enum: ['guest', 'owner', 'admin'],
-      default: 'guest',
+      type: DataTypes.ENUM('guest', 'owner', 'admin'),
+      allowNull: false,
+      defaultValue: 'guest',
     },
     // Set true once an owner's partner application is approved.
     isApprovedOwner: {
-      type: Boolean,
-      default: false,
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
+    // Owner subscription tier, switched manually by an admin after payment
+    // outside the app. Every feature is available on both; the plan only
+    // decides who funds "depends on plan" coupons (Pro → PhumdhiX).
+    plan: {
+      type: DataTypes.ENUM('basic', 'pro'),
+      allowNull: false,
+      defaultValue: 'basic',
+    },
+    planUpdatedAt: { type: DataTypes.DATE, allowNull: true },
     isActive: {
-      type: Boolean,
-      default: true,
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
     },
   },
-  { timestamps: true }
+  {
+    sequelize,
+    modelName: 'User',
+    tableName: 'users',
+    indexes: [{ fields: ['role'] }],
+  }
 );
 
-module.exports = mongoose.model('User', userSchema);
+module.exports = User;

@@ -10,6 +10,8 @@ import {
   removeFavorite,
 } from '../api/favoriteApi';
 import { getAmenityIcon } from '../utils/amenityIcons';
+import { EmptyState } from '../components/common/PageBits';
+import AreaMap from '../components/common/AreaMap';
 import { useAuth } from '../context/AuthContext';
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -168,12 +170,9 @@ export default function HomestayDetail() {
   /* ============================================================
      BOOK NOW
      ============================================================ */
+  // Booking is open to everyone: guests enter their name and phone at
+  // checkout, logged-in users book with their profile details.
   const handleBookNow = () => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-
     const params = new URLSearchParams({
       homestayId: id,
       date: selectedDate,
@@ -205,13 +204,16 @@ export default function HomestayDetail() {
      ============================================================ */
   if (loading) {
     return (
-      <div className="bg-background min-h-screen flex flex-col">
+      <div className="flex min-h-screen flex-col bg-background">
         <Header />
 
-        <main className="flex-grow pt-[88px] pb-24 md:pb-0 flex items-center justify-center">
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Loading homestay…
-          </p>
+        <main className="mx-auto w-full max-w-container-max flex-grow px-margin-mobile pb-24 pt-[96px] md:px-gutter md:pb-16 md:pt-[112px]">
+          <div className="animate-pulse">
+            <div className="mb-4 h-3 w-40 rounded bg-surface-container" />
+            <div className="mb-8 h-10 w-2/3 rounded bg-surface-container" />
+            <div className="h-[280px] rounded-lg bg-surface-container md:h-[500px]" />
+            <span className="sr-only">Loading homestay…</span>
+          </div>
         </main>
 
         <Footer />
@@ -227,13 +229,18 @@ export default function HomestayDetail() {
      ============================================================ */
   if (error || !homestay) {
     return (
-      <div className="bg-background min-h-screen flex flex-col">
+      <div className="flex min-h-screen flex-col bg-background">
         <Header />
 
-        <main className="flex-grow pt-[88px] pb-24 md:pb-0 flex items-center justify-center">
-          <p className="font-body-md text-body-md text-error">
-            {error || 'Homestay not found.'}
-          </p>
+        <main className="flex flex-grow items-center justify-center px-margin-mobile pb-24 pt-[112px] md:pb-16">
+          <EmptyState
+            tone="error"
+            icon="travel_explore"
+            title="Homestay not found"
+            text={error || 'Homestay not found.'}
+            actionLabel="Explore homestays"
+            actionTo="/explore"
+          />
         </main>
 
         <Footer />
@@ -312,759 +319,350 @@ export default function HomestayDetail() {
       ? !isDayBooked
       : !isNightBooked;
 
+  /* ============================================================
+     SHARED RENDER HELPERS (plain functions, not components, so the
+     date strip keeps its scroll position across re-renders)
+     ============================================================ */
+  const inr = (n) => (Number(n) || 0).toLocaleString('en-IN');
+
+  const isFullyBooked = (iso) => {
+    const status = availability[iso];
+    return (
+      status &&
+      (status.day === 'booked' || status.day === 'closed') &&
+      (status.night === 'booked' || status.night === 'closed')
+    );
+  };
+
+  const renderDateStrip = (compact = false) => (
+    <div className={`no-scrollbar flex gap-2 overflow-x-auto pb-2 ${compact ? '[mask-image:linear-gradient(to_right,black_80%,transparent)] pr-8' : '-mx-margin-mobile px-margin-mobile'}`}>
+      {dateStrip.map((d) => {
+        const iso = toISODate(d);
+        const fullyBooked = isFullyBooked(iso);
+        const isSelected = selectedDate === iso;
+
+        return (
+          <button
+            key={iso}
+            type="button"
+            disabled={fullyBooked}
+            aria-pressed={isSelected}
+            onClick={() => setSelectedDate(iso)}
+            className={`flex flex-shrink-0 flex-col items-center justify-center rounded-md border transition-all ${
+              compact ? 'h-[72px] w-[58px]' : 'h-[92px] w-[68px]'
+            } ${
+              isSelected
+                ? 'border-primary bg-primary text-on-primary shadow-soft'
+                : fullyBooked
+                  ? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-outline line-through'
+                  : 'border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
+            }`}
+          >
+            <span className={`font-label-sm text-[10px] tracking-[0.12em] ${isSelected ? 'text-on-primary/75' : 'text-on-surface-variant'}`}>
+              {DAY_LABELS[d.getDay()]}
+            </span>
+            <span className={`font-display font-bold leading-none ${compact ? 'mt-1 text-[22px]' : 'mt-1.5 text-[26px]'}`}>{d.getDate()}</span>
+            {!compact && (
+              <span className={`mt-1 text-[11px] ${isSelected ? 'text-on-primary/75' : 'text-on-surface-variant'}`}>
+                {d.toLocaleDateString('en-US', { month: 'short' })}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const stayOptions = [
+    { key: 'day', label: 'Day Stay', icon: 'light_mode', price: homestay.dayPrice, booked: isDayBooked },
+    { key: 'night', label: 'Night Stay', icon: 'dark_mode', price: homestay.nightPrice, booked: isNightBooked },
+  ];
+
+  const renderStayTypes = () => (
+    <div className="grid grid-cols-2 gap-3">
+      {stayOptions.map((opt) => {
+        const active = selectedType === opt.key;
+        return (
+          <button
+            key={opt.key}
+            type="button"
+            disabled={opt.booked}
+            aria-pressed={active}
+            onClick={() => setSelectedType(opt.key)}
+            className={`relative flex flex-col items-start rounded-md border p-4 text-left transition-all ${
+              active
+                ? 'border-primary bg-surface-bright shadow-soft ring-1 ring-primary'
+                : opt.booked
+                  ? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-outline'
+                  : 'border-outline-variant bg-surface-bright hover:border-on-surface/40'
+            }`}
+          >
+            <span
+              className={`material-symbols-outlined mb-3 text-[22px] ${
+                opt.booked ? 'text-outline' : opt.key === 'day' ? 'text-tertiary' : 'text-primary'
+              }`}
+            >
+              {opt.icon}
+            </span>
+            <span className={`font-body-md text-[15px] font-semibold ${opt.booked ? 'text-outline' : 'text-on-surface'}`}>{opt.label}</span>
+            <span className="font-body-md text-[13px] text-on-surface-variant">
+              {opt.booked ? 'Unavailable' : <>₹{inr(opt.price)} / person</>}
+            </span>
+            {active && (
+              <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
+                <span className="material-symbols-outlined text-[14px]">check</span>
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderExtras = () =>
+    (homestay.kitchenCharge > 0 || homestay.boatPickupCharge > 0) && (
+      <div className="rounded-md bg-surface-container-low p-4">
+        <p className="font-body-md text-[14px] font-semibold text-on-surface">Optional charges</p>
+        <p className="mb-3 font-body-md text-[12px] text-on-surface-variant">Not included in the booking total.</p>
+        <dl className="space-y-2 font-body-md text-[14px]">
+          {homestay.kitchenCharge > 0 && (
+            <div className="flex items-center justify-between">
+              <dt className="flex items-center gap-2 text-on-surface-variant">
+                <span className="material-symbols-outlined text-[18px]">skillet</span>
+                Kitchen usage
+              </dt>
+              <dd className="font-semibold text-on-surface">₹{inr(homestay.kitchenCharge)}</dd>
+            </div>
+          )}
+          {homestay.boatPickupCharge > 0 && (
+            <div className="flex items-center justify-between">
+              <dt className="flex items-center gap-2 text-on-surface-variant">
+                <span className="material-symbols-outlined text-[18px]">sailing</span>
+                Boat pickup &amp; drop
+              </dt>
+              <dd className="font-semibold text-on-surface">₹{inr(homestay.boatPickupCharge)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    );
+
+  const renderFavorite = (overPhoto = false) => (
+    <button
+      type="button"
+      aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+      aria-pressed={isFavorite}
+      onClick={handleToggleFavorite}
+      className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full transition-all active:scale-90 ${
+        overPhoto
+          ? isFavorite
+            ? 'bg-surface-bright text-tertiary shadow-sm'
+            : 'bg-black/30 text-white backdrop-blur-md'
+          : isFavorite
+            ? 'border border-tertiary/40 bg-tertiary-container text-tertiary'
+            : 'border border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
+      }`}
+    >
+      <span className={`material-symbols-outlined ${isFavorite ? 'filled' : ''}`}>favorite</span>
+    </button>
+  );
+
+  const SectionTitle = ({ eyebrow, children }) => (
+    <div className="mb-5">
+      {eyebrow && <p className="mb-1 text-[14px] text-tertiary font-bold">{eyebrow}</p>}
+      <h2 className="font-headline-md text-[24px] font-bold leading-tight text-on-surface md:text-[28px]">{children}</h2>
+    </div>
+  );
+
+  const facts = [
+    { icon: 'verified', label: 'Verified stay' },
+    homestay.maxGuests && { icon: 'group', label: `Up to ${homestay.maxGuests} guests` },
+    homestay.rooms && { icon: 'bed', label: `${homestay.rooms} ${homestay.rooms === 1 ? 'room' : 'rooms'}` },
+  ].filter(Boolean);
+
+  const selectedDateLabel = selectedDate
+    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
+    : null;
+
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
 
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
         {/* ======================================================
             MOBILE
             ====================================================== */}
         <div className="md:hidden">
+          {/* Full-bleed gallery */}
+          <div
+            className="relative aspect-[4/3.4] w-full overflow-hidden bg-surface-container"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <img
+              src={allPhotos[photoIndex]?.url}
+              alt={`${homestay.title} photo ${photoIndex + 1}`}
+              className="h-full w-full select-none object-cover"
+              draggable={false}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
 
-          <section className="px-4 pt-4 pb-32">
+            <div className="absolute right-4 top-4">{renderFavorite(true)}</div>
 
-            {/* ==================================================
-                IMAGE GALLERY
-                ================================================== */}
-            <div className="relative mb-4">
-
-              <div
-                className="
-                  relative
-                  w-full
-                  aspect-[4/3]
-                  rounded-[28px]
-                  overflow-hidden
-                  bg-surface-container
-                "
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-              >
-                <img
-                  src={allPhotos[photoIndex]?.url}
-                  alt={`${homestay.title} photo ${
-                    photoIndex + 1
-                  }`}
-                  className="
-                    w-full
-                    h-full
-                    object-cover
-                    select-none
-                  "
-                  draggable={false}
-                />
-
-                {/* Previous photo */}
-                {allPhotos.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label="Previous photo"
-                    onClick={showPrevPhoto}
-                    className="
-                      absolute
-                      left-3
-                      top-1/2
-                      -translate-y-1/2
-                      h-11
-                      w-11
-                      rounded-full
-                      bg-surface/95
-                      flex
-                      items-center
-                      justify-center
-                      shadow-md
-                    "
-                  >
-                    <span className="material-symbols-outlined text-[24px]">
-                      chevron_left
-                    </span>
-                  </button>
-                )}
-
-                {/* Next photo */}
-                {allPhotos.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label="Next photo"
-                    onClick={showNextPhoto}
-                    className="
-                      absolute
-                      right-3
-                      top-1/2
-                      -translate-y-1/2
-                      h-11
-                      w-11
-                      rounded-full
-                      bg-surface/95
-                      flex
-                      items-center
-                      justify-center
-                      shadow-md
-                    "
-                  >
-                    <span className="material-symbols-outlined text-[24px]">
-                      chevron_right
-                    </span>
-                  </button>
-                )}
-
-                {/* Photo counter */}
-                {allPhotos.length > 1 && (
-                  <span
-                    className="
-                      absolute
-                      bottom-3
-                      right-3
-                      bg-inverse-surface/75
-                      text-inverse-on-surface
-                      rounded-full
-                      px-3
-                      py-1
-                      text-sm
-                    "
-                  >
-                    {photoIndex + 1} / {allPhotos.length}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* ==================================================
-                BADGES
-                ================================================== */}
-            <div className="flex gap-2 overflow-x-auto pb-1 mb-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-
-              {/* Verified */}
-              <span
-                className="
-                  flex-shrink-0
-                  inline-flex
-                  items-center
-                  gap-1.5
-                  rounded-full
-                  bg-secondary-container
-                  text-primary
-                  px-3
-                  py-2
-                  text-[12px]
-                  font-semibold
-                "
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  verified
-                </span>
-
-                Verified
-              </span>
-
-              {/* Max guests */}
-              {homestay.maxGuests && (
-                <span
-                  className="
-                    flex-shrink-0
-                    inline-flex
-                    items-center
-                    gap-1.5
-                    rounded-full
-                    bg-surface-container
-                    text-on-surface
-                    px-3
-                    py-2
-                    text-[12px]
-                    font-semibold
-                  "
+            {allPhotos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  onClick={showPrevPhoto}
+                  className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-bright/90 text-on-surface shadow-md"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
-                    group
-                  </span>
-
-                  Max {homestay.maxGuests} Guests
-                </span>
-              )}
-            </div>
-
-            {/* ==================================================
-                TITLE + FAVORITE
-                ================================================== */}
-            <div className="flex items-start justify-between gap-4 mb-2">
-
-              <h1
-                className="
-                  min-w-0
-                  font-display-lg-mobile
-                  text-display-lg-mobile
-                  text-on-surface
-                  leading-tight
-                  break-words
-                "
-              >
-                {homestay.title}
-              </h1>
-
-              <button
-                type="button"
-                aria-label={
-                  isFavorite
-                    ? 'Remove from favorites'
-                    : 'Add to favorites'
-                }
-                onClick={handleToggleFavorite}
-                className={`
-                  flex-shrink-0
-                  flex
-                  items-center
-                  justify-center
-                  h-11
-                  w-11
-                  rounded-full
-                  bg-surface-container-low
-                  transition-colors
-                  ${
-                    isFavorite
-                      ? 'text-error'
-                      : 'text-on-surface hover:text-error'
-                  }
-                `}
-              >
-                <span
-                  className={`material-symbols-outlined ${
-                    isFavorite ? 'filled' : ''
-                  }`}
+                  <span className="material-symbols-outlined text-[22px]">chevron_left</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  onClick={showNextPhoto}
+                  className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-bright/90 text-on-surface shadow-md"
                 >
-                  favorite
-                </span>
-              </button>
-            </div>
+                  <span className="material-symbols-outlined text-[22px]">chevron_right</span>
+                </button>
+                <div className="absolute bottom-9 left-0 right-0 flex justify-center gap-1.5">
+                  {allPhotos.map((p, i) => (
+                    <span
+                      key={p.url || i}
+                      className={`h-1.5 rounded-full transition-all ${i === photoIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/55'}`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={openPhotoViewer}
+                  className="absolute bottom-8 right-3 rounded-full bg-black/40 px-3 py-1 font-body-md text-[12px] font-medium text-white backdrop-blur-md"
+                >
+                  {photoIndex + 1} / {allPhotos.length}
+                </button>
+              </>
+            )}
+          </div>
 
-            {/* ==================================================
-                LOCATION
-                ================================================== */}
+          <section className="relative -mt-5 rounded-t-[28px] bg-background px-margin-mobile pb-36 pt-7">
+            {/* Title */}
+            <p className="eyebrow mb-3">Floating homestay</p>
+            <h1 className="break-words font-display-lg-mobile text-[32px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface">
+              {homestay.title}
+            </h1>
+
             {homestay.address && (
-              <p className="flex items-center gap-2 font-body-md text-[15px] text-on-surface-variant mb-5">
-                <span className="material-symbols-outlined text-[20px] text-primary">
-                  location_on
-                </span>
-
+              <p className="mt-2 flex items-center gap-1.5 font-body-md text-[14px] text-on-surface-variant">
+                <span className="material-symbols-outlined text-[18px] text-tertiary">location_on</span>
                 {homestay.address}
               </p>
             )}
 
-            {/* ==================================================
-                HOST
-                ================================================== */}
-            {homestay.owner?.fullName && (
-              <div
-                className="
-                  flex
-                  items-center
-                  justify-between
-                  py-4
-                  border-y
-                  border-outline-variant/20
-                  mb-7
-                "
-              >
-                <p className="text-[15px] font-semibold text-on-surface">
-                  Hosted by {homestay.owner.fullName}
-                </p>
-
-                <span className="material-symbols-outlined text-on-surface">
-                  chevron_right
+            <div className="no-scrollbar -mx-margin-mobile mt-5 flex gap-2 overflow-x-auto px-margin-mobile">
+              {facts.map((f) => (
+                <span key={f.label} className="chip flex-shrink-0">
+                  <span className="material-symbols-outlined text-[16px] text-primary">{f.icon}</span>
+                  {f.label}
                 </span>
+              ))}
+            </div>
+
+            {homestay.owner?.fullName && (
+              <div className="mt-6 flex items-center gap-3 border-y border-outline-variant py-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-[17px] text-on-primary font-bold">
+                  {homestay.owner.fullName.charAt(0).toUpperCase()}
+                </span>
+                <div>
+                  <p className="font-body-md text-[12px] text-on-surface-variant">Your host</p>
+                  <p className="font-body-md text-[15px] font-semibold text-on-surface">{homestay.owner.fullName}</p>
+                </div>
               </div>
             )}
 
-            {/* ==================================================
-                PRICING
-                ================================================== */}
-            <section className="mb-8">
-
-              <div className="flex items-center gap-3 mb-4">
-                <span
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-9
-                    w-9
-                    rounded-full
-                    bg-error-container
-                    text-error
-                  "
-                >
-                  <span className="material-symbols-outlined text-[20px]">
-                    currency_rupee
-                  </span>
-                </span>
-
-                <h2 className="text-[20px] font-semibold text-on-surface">
-                  Pricing &amp; Additional Charges
-                </h2>
-              </div>
-
-              <div
-                className="
-                  bg-surface
-                  rounded-2xl
-                  border
-                  border-outline-variant/20
-                  overflow-hidden
-                "
-              >
-                {/* Main pricing */}
-                <div className="grid grid-cols-2">
-
-                  {/* Day */}
-                  <div className="p-5 text-center border-r border-outline-variant/20">
-                    <div className="flex items-center justify-center gap-2 mb-3">
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        light_mode
-                      </span>
-
-                      <span className="font-semibold text-on-surface">
-                        Day Stay
-                      </span>
-                    </div>
-
-                    <div className="text-[30px] font-bold text-primary">
-                      ₹{homestay.dayPrice}
-                    </div>
-
-                    <span className="text-[13px] text-on-surface-variant">
-                      /person
-                    </span>
-                  </div>
-
-                  {/* Night */}
-                  <div className="p-5 text-center">
-                    <div className="flex items-center justify-center gap-2 mb-3">
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        dark_mode
-                      </span>
-
-                      <span className="font-semibold text-on-surface">
-                        Night Stay
-                      </span>
-                    </div>
-
-                    <div className="text-[30px] font-bold text-primary">
-                      ₹{homestay.nightPrice}
-                    </div>
-
-                    <span className="text-[13px] text-on-surface-variant">
-                      /person
-                    </span>
-                  </div>
-                </div>
-
-                {/* Optional charges */}
-                {(homestay.kitchenCharge > 0 ||
-                  homestay.boatPickupCharge > 0) && (
-                  <div className="border-t border-outline-variant/20 p-5">
-
-                    <p className="font-semibold text-on-surface mb-1">
-                      Optional Charges
+            {/* Pricing */}
+            <section className="mt-8">
+              <SectionTitle eyebrow="Rates">Pricing</SectionTitle>
+              <div className="card grid grid-cols-2 divide-x divide-outline-variant/70 overflow-hidden">
+                {stayOptions.map((opt) => (
+                  <div key={opt.key} className="p-5">
+                    <p className="flex items-center gap-1.5 font-label-sm text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
+                      <span className={`material-symbols-outlined text-[16px] ${opt.key === 'day' ? 'text-tertiary' : 'text-primary'}`}>{opt.icon}</span>
+                      {opt.label}
                     </p>
-
-                    <p className="text-[13px] text-on-surface-variant mb-4">
-                      Not included in the booking total.
-                    </p>
-
-                    {homestay.kitchenCharge > 0 && (
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="text-[15px] text-on-surface">
-                          Kitchen Usage
-                        </span>
-
-                        <span className="font-semibold text-on-surface">
-                          ₹{homestay.kitchenCharge}
-                        </span>
-                      </div>
-                    )}
-
-                    {homestay.boatPickupCharge > 0 && (
-                      <div className="flex justify-between items-center">
-                        <span className="text-[15px] text-on-surface">
-                          Boat Pickup &amp; Drop
-                        </span>
-
-                        <span className="font-semibold text-on-surface">
-                          ₹{homestay.boatPickupCharge}
-                        </span>
-                      </div>
-                    )}
+                    <p className="mt-2 text-[30px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price)}</p>
+                    <p className="mt-1 font-body-md text-[12px] text-on-surface-variant">per person</p>
                   </div>
-                )}
+                ))}
               </div>
+              <div className="mt-3">{renderExtras()}</div>
             </section>
 
-            {/* ==================================================
-                AMENITIES
-                ================================================== */}
-            {homestay.amenities?.length > 0 && (
-              <section className="mb-8">
-
-                <div className="flex items-center gap-3 mb-4">
-                  <span
-                    className="
-                      flex
-                      items-center
-                      justify-center
-                      h-9
-                      w-9
-                      rounded-full
-                      bg-secondary-container
-                      text-primary
-                    "
-                  >
-                    <span className="material-symbols-outlined">
-                      waves
-                    </span>
-                  </span>
-
-                  <h2 className="text-[20px] font-semibold text-on-surface">
-                    Amenities
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {homestay.amenities.map((amenity) => (
-                    <div
-                      key={amenity}
-                      className="
-                        flex
-                        items-center
-                        gap-3
-                        bg-surface-container-low
-                        rounded-full
-                        px-4
-                        py-3
-                        min-w-0
-                      "
-                    >
-                      <span className="material-symbols-outlined text-[20px] text-primary flex-shrink-0">
-                        {getAmenityIcon(amenity)}
-                      </span>
-
-                      <span className="text-[13px] text-on-surface truncate">
-                        {amenity}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* ==================================================
-                ABOUT
-                ================================================== */}
-            <section className="mb-8">
-
-              <div className="flex items-center gap-3 mb-4">
-                <span
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-9
-                    w-9
-                    rounded-full
-                    bg-secondary-container
-                    text-primary
-                  "
-                >
-                  <span className="material-symbols-outlined">
-                    description
-                  </span>
-                </span>
-
-                <h2 className="text-[20px] font-semibold text-on-surface">
-                  About this homestay
-                </h2>
-              </div>
-
+            {/* About */}
+            <section className="mt-10">
+              <SectionTitle eyebrow="The stay">About this homestay</SectionTitle>
               <p
-                className={`
-                  font-body-md
-                  text-[15px]
-                  leading-relaxed
-                  text-on-surface-variant
-                  whitespace-pre-line
-                  ${
-                    !showFullDescription
-                      ? 'line-clamp-6'
-                      : ''
-                  }
-                `}
+                className={`whitespace-pre-line font-body-md text-[15px] leading-relaxed text-on-surface-variant ${
+                  !showFullDescription ? 'line-clamp-6' : ''
+                }`}
               >
                 {homestay.description}
               </p>
-
               {homestay.description?.length > 250 && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setShowFullDescription(
-                      (value) => !value
-                    )
-                  }
-                  className="
-                    mt-3
-                    inline-flex
-                    items-center
-                    gap-2
-                    text-primary
-                    font-semibold
-                    text-[15px]
-                  "
+                  onClick={() => setShowFullDescription((value) => !value)}
+                  className="mt-3 inline-flex items-center gap-1 font-body-md text-[14px] font-semibold text-on-surface underline decoration-outline-variant underline-offset-4"
                 >
-                  {showFullDescription
-                    ? 'Show less'
-                    : 'Read more'}
-
-                  <span className="material-symbols-outlined text-[20px]">
-                    {showFullDescription
-                      ? 'expand_less'
-                      : 'expand_more'}
-                  </span>
+                  {showFullDescription ? 'Show less' : 'Read more'}
+                  <span className="material-symbols-outlined text-[18px]">{showFullDescription ? 'expand_less' : 'expand_more'}</span>
                 </button>
               )}
             </section>
 
-            {/* ==================================================
-                SELECT YOUR DATES
-                ================================================== */}
-            <section
-              ref={datesSectionRef}
-              className="mb-8 scroll-mt-24"
-            >
-
-              <div className="flex items-center gap-3 mb-2">
-                <span
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-9
-                    w-9
-                    rounded-full
-                    bg-secondary-container
-                    text-primary
-                  "
-                >
-                  <span className="material-symbols-outlined">
-                    calendar_month
-                  </span>
-                </span>
-
-                <h2 className="text-[20px] font-semibold text-on-surface">
-                  Select your dates
-                </h2>
-              </div>
-
-              <p className="text-[14px] text-on-surface-variant mb-4">
-                Choose your preferred date to check availability
-              </p>
-
-              <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {dateStrip.map((d) => {
-                  const iso = toISODate(d);
-                  const status = availability[iso];
-
-                  const fullyBooked =
-                    status &&
-                    (status.day === 'booked' ||
-                      status.day === 'closed') &&
-                    (status.night === 'booked' ||
-                      status.night === 'closed');
-
-                  const isSelected =
-                    selectedDate === iso;
-
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      disabled={fullyBooked}
-                      onClick={() =>
-                        setSelectedDate(iso)
-                      }
-                      className={`
-                        flex-shrink-0
-                        flex
-                        flex-col
-                        items-center
-                        justify-center
-                        h-[108px]
-                        w-[76px]
-                        rounded-2xl
-                        border
-                        transition-colors
-                        ${
-                          isSelected
-                            ? 'border-primary bg-secondary-container/50 text-primary'
-                            : fullyBooked
-                              ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                              : 'border-outline-variant/40 text-on-surface bg-surface hover:bg-surface-container-low'
-                        }
-                      `}
-                    >
-                      <span className="text-[11px] font-semibold">
-                        {DAY_LABELS[d.getDay()]}
+            {/* Amenities */}
+            {homestay.amenities?.length > 0 && (
+              <section className="mt-10">
+                <SectionTitle eyebrow="Comforts">Amenities</SectionTitle>
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {homestay.amenities.map((amenity) => (
+                    <li key={amenity} className="flex min-w-0 items-center gap-3 font-body-md text-[14px] text-on-surface">
+                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                        <span className="material-symbols-outlined text-[18px]">{getAmenityIcon(amenity)}</span>
                       </span>
+                      <span className="truncate">{amenity}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-                      <span className="text-[24px] font-bold mt-1">
-                        {d.getDate()}
-                      </span>
+            {/* Location */}
+            {homestay.location && (
+              <section className="mt-10">
+                <SectionTitle eyebrow="Where">Location</SectionTitle>
+                <AreaMap location={homestay.location} title={homestay.title} />
+              </section>
+            )}
 
-                      <span className="text-[12px] mt-1">
-                        {d.toLocaleDateString('en-US', {
-                          month: 'short',
-                        })}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Dates */}
+            <section ref={datesSectionRef} className="mt-10 scroll-mt-24">
+              <SectionTitle eyebrow="Step 01">Select your date</SectionTitle>
+              {renderDateStrip(false)}
             </section>
 
-            {/* ==================================================
-                STAY TYPE
-                ================================================== */}
-            <section
-              ref={stayTypeSectionRef}
-              className="mb-5 scroll-mt-24"
-            >
-
-              <div className="flex items-center gap-3 mb-2">
-                <span
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-9
-                    w-9
-                    rounded-full
-                    bg-secondary-container
-                    text-primary
-                  "
-                >
-                  <span className="material-symbols-outlined">
-                    waves
-                  </span>
-                </span>
-
-                <h2 className="text-[20px] font-semibold text-on-surface">
-                  Stay type
-                </h2>
-              </div>
-
-              <p className="text-[14px] text-on-surface-variant mb-4">
-                Choose how you want to experience the stay
-              </p>
-
-              <div className="grid grid-cols-2 gap-3">
-
-                {/* Day */}
-                <button
-                  type="button"
-                  disabled={isDayBooked}
-                  onClick={() =>
-                    setSelectedType('day')
-                  }
-                  className={`
-                    h-[112px]
-                    rounded-2xl
-                    border
-                    flex
-                    flex-col
-                    items-center
-                    justify-center
-                    gap-2
-                    transition-colors
-                    ${
-                      selectedType === 'day'
-                        ? 'border-primary bg-secondary-container/40 text-primary'
-                        : isDayBooked
-                          ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                          : 'border-outline-variant/40 text-on-surface'
-                    }
-                  `}
-                >
-                  <span className="material-symbols-outlined text-[32px]">
-                    light_mode
-                  </span>
-
-                  <span className="font-semibold">
-                    Day Stay
-                  </span>
-                </button>
-
-                {/* Night */}
-                <button
-                  type="button"
-                  disabled={isNightBooked}
-                  onClick={() =>
-                    setSelectedType('night')
-                  }
-                  className={`
-                    h-[112px]
-                    rounded-2xl
-                    border
-                    flex
-                    flex-col
-                    items-center
-                    justify-center
-                    gap-2
-                    transition-colors
-                    ${
-                      selectedType === 'night'
-                        ? 'border-primary bg-secondary-container/40 text-primary'
-                        : isNightBooked
-                          ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                          : 'border-outline-variant/40 text-on-surface'
-                    }
-                  `}
-                >
-                  <span className="material-symbols-outlined text-[32px]">
-                    dark_mode
-                  </span>
-
-                  <span className="font-semibold">
-                    Night Stay
-                  </span>
-                </button>
-              </div>
+            {/* Stay type */}
+            <section ref={stayTypeSectionRef} className="mt-8 scroll-mt-24">
+              <SectionTitle eyebrow="Step 02">Choose your stay</SectionTitle>
+              {renderStayTypes()}
             </section>
 
-            {/* ==================================================
-                NO CHARGE NOTICE
-                ================================================== */}
-            <div
-              className="
-                flex
-                gap-3
-                items-start
-                rounded-2xl
-                bg-secondary-container/50
-                p-4
-                mb-8
-              "
-            >
-              <span className="material-symbols-outlined text-primary text-[24px]">
-                verified_user
-              </span>
-
+            <div className="mt-6 flex items-start gap-3 rounded-md border border-secondary/25 bg-secondary-container/60 p-4">
+              <span className="material-symbols-outlined text-[22px] text-secondary">verified_user</span>
               <div>
-                <p className="font-semibold text-[14px] text-primary mb-1">
-                  You won't be charged yet.
-                </p>
-
-                <p className="text-[13px] leading-relaxed text-on-surface-variant">
-                  Just select your preference to check availability.
-                </p>
+                <p className="mb-0.5 font-body-md text-[14px] font-semibold text-on-secondary-container">You won't be charged yet.</p>
+                <p className="font-body-md text-[13px] leading-relaxed text-on-surface-variant">Just select your preference to check availability.</p>
               </div>
             </div>
           </section>
@@ -1073,418 +671,166 @@ export default function HomestayDetail() {
         {/* ======================================================
             DESKTOP
             ====================================================== */}
-        <section className="hidden md:block max-w-container-max mx-auto px-gutter pt-8">
-
-          {/* Desktop Gallery */}
-          <div className="grid grid-cols-[1.5fr_1fr_1fr] grid-rows-2 gap-4 mb-10 h-[480px]">
-
-            <div className="rounded-lg overflow-hidden col-start-1 row-start-1 row-span-2">
-              <img
-                src={homestay.coverImage?.url}
-                alt={homestay.title}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            {gallery[0] && (
-              <div className="rounded-lg overflow-hidden col-start-2 row-start-1">
-                <img
-                  src={gallery[0].url}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-
-            {gallery[1] && (
-              <div className="rounded-lg overflow-hidden col-start-3 row-start-1">
-                <img
-                  src={gallery[1].url}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-
-            <div className="relative rounded-lg overflow-hidden col-start-2 col-span-2 row-start-2">
-
-              {gallery[2] && (
-                <img
-                  src={gallery[2].url}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              )}
-
-              {gallery.length > 0 && (
-                <button
-                  type="button"
-                  onClick={openPhotoViewer}
-                  className="
-                    absolute
-                    bottom-4
-                    right-4
-                    inline-flex
-                    items-center
-                    gap-2
-                    bg-surface
-                    rounded-full
-                    px-4
-                    py-2
-                    font-body-md
-                    font-semibold
-                    text-on-surface
-                    shadow-md
-                  "
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    grid_view
-                  </span>
-
-                  Show All Photos
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Desktop Content */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10 pb-section-padding">
-
-            {/* LEFT */}
-            <div>
-
-              <div className="flex items-start justify-between gap-4 mb-2">
-
-                <h1 className="min-w-0 font-display-lg text-display-lg text-on-surface break-words">
-                  {homestay.title}
-                </h1>
-
-                <button
-                  type="button"
-                  aria-label={
-                    isFavorite
-                      ? 'Remove from favorites'
-                      : 'Add to favorites'
-                  }
-                  onClick={handleToggleFavorite}
-                  className={`
-                    flex-shrink-0
-                    flex
-                    items-center
-                    justify-center
-                    h-11
-                    w-11
-                    rounded-full
-                    bg-surface-container-low
-                    ${
-                      isFavorite
-                        ? 'text-error'
-                        : 'text-on-surface'
-                    }
-                  `}
-                >
-                  <span
-                    className={`material-symbols-outlined ${
-                      isFavorite ? 'filled' : ''
-                    }`}
-                  >
-                    favorite
-                  </span>
-                </button>
-              </div>
-
+        <section className="mx-auto hidden max-w-container-max px-gutter pt-10 md:block">
+          {/* Title block */}
+          <div className="mb-8 flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <p className="eyebrow mb-4">Floating homestay · Loktak Lake</p>
+              <h1 className="break-words font-display-lg text-[44px] font-bold leading-[1.05] tracking-[-0.025em] text-on-surface lg:text-[56px]">
+                {homestay.title}
+              </h1>
               {homestay.address && (
-                <p className="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant mb-3">
-                  <span className="material-symbols-outlined text-[18px]">
-                    location_on
-                  </span>
-
+                <p className="mt-3 flex items-center gap-1.5 font-body-md text-[15px] text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[18px] text-tertiary">location_on</span>
                   {homestay.address}
                 </p>
               )}
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-2">
+              {gallery.length > 0 && (
+                <button type="button" onClick={openPhotoViewer} className="btn-ghost px-4 py-2.5 text-[14px]">
+                  <span className="material-symbols-outlined text-[18px]">grid_view</span>
+                  All photos
+                </button>
+              )}
+              {renderFavorite(false)}
+            </div>
+          </div>
 
-              <div className="flex items-center flex-wrap gap-3 mb-6">
+          {/* Gallery mosaic */}
+          <div className="mb-14 grid h-[500px] grid-cols-4 grid-rows-2 gap-3 overflow-hidden rounded-lg">
+            <button
+              type="button"
+              onClick={openPhotoViewer}
+              className={`group relative overflow-hidden bg-surface-container ${gallery.length ? 'col-span-2 row-span-2' : 'col-span-4 row-span-2'}`}
+            >
+              <img src={homestay.coverImage?.url} alt={homestay.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+            </button>
+            {gallery.slice(0, 4).map((img, i) => (
+              <button
+                key={img.url || i}
+                type="button"
+                onClick={() => {
+                  setPhotoIndex(i + 1);
+                  setShowAllPhotos(true);
+                }}
+                className={`group relative overflow-hidden bg-surface-container ${
+                  gallery.length === 1 ? 'col-span-2 row-span-2' : gallery.length === 2 ? 'col-span-2' : gallery.length === 3 && i === 2 ? 'col-span-2' : ''
+                }`}
+              >
+                <img src={img.url} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                {i === 3 && gallery.length > 4 && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-[24px] text-white font-display font-bold">
+                    +{gallery.length - 4} more
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
 
+          {/* Content */}
+          <div className="grid grid-cols-1 gap-14 pb-section-padding lg:grid-cols-[1fr_400px]">
+            {/* LEFT */}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b border-outline-variant pb-8">
                 {homestay.owner?.fullName && (
-                  <span className="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant">
-                    <span className="material-symbols-outlined text-[18px]">
-                      person
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-[18px] text-on-primary font-bold">
+                      {homestay.owner.fullName.charAt(0).toUpperCase()}
                     </span>
-
-                    Hosted by {homestay.owner.fullName}
-                  </span>
+                    <div>
+                      <p className="font-body-md text-[12px] text-on-surface-variant">Hosted by</p>
+                      <p className="font-body-md text-[15px] font-semibold text-on-surface">{homestay.owner.fullName}</p>
+                    </div>
+                  </div>
                 )}
-
-                {homestay.maxGuests && (
-                  <span className="inline-flex items-center gap-1 bg-secondary-container text-on-secondary-container rounded-full px-3 py-1 font-label-sm text-label-sm">
-                    <span className="material-symbols-outlined text-[16px]">
-                      group
+                <div className="flex flex-wrap gap-2">
+                  {facts.map((f) => (
+                    <span key={f.label} className="chip">
+                      <span className="material-symbols-outlined text-[16px] text-primary">{f.icon}</span>
+                      {f.label}
                     </span>
-
-                    Max {homestay.maxGuests} Guests
-                  </span>
-                )}
+                  ))}
+                </div>
               </div>
 
-              <hr className="border-outline-variant/30 mb-6" />
-
-              <h2 className="font-headline-md text-[20px] font-semibold text-on-surface mb-4">
-                About this homestay
-              </h2>
-
-              <p className="font-body-md text-body-md text-on-surface-variant whitespace-pre-line mb-10">
-                {homestay.description}
-              </p>
-
-              <hr className="border-outline-variant/30 mb-6" />
+              <section className="border-b border-outline-variant py-10">
+                <SectionTitle eyebrow="The stay">About this homestay</SectionTitle>
+                <p className={`max-w-2xl whitespace-pre-line font-body-md text-[16px] leading-[1.75] text-on-surface-variant ${homestay.description?.length > 280 ? 'first-letter:float-left first-letter:mr-2 first-letter:first-letter:text-[56px] first-letter:leading-[0.9] first-letter:text-primary' : ''}`}>
+                  {homestay.description}
+                </p>
+              </section>
 
               {homestay.amenities?.length > 0 && (
-                <>
-                  <h2 className="font-headline-md text-[20px] font-semibold text-on-surface mb-4">
-                    Amenities
-                  </h2>
-
-                  <div className="flex flex-wrap gap-3">
+                <section className="border-b border-outline-variant py-10">
+                  <SectionTitle eyebrow="Comforts">Amenities</SectionTitle>
+                  <ul className="grid grid-cols-2 gap-x-8 gap-y-4 xl:grid-cols-3">
                     {homestay.amenities.map((amenity) => (
-                      <span
-                        key={amenity}
-                        className="inline-flex items-center gap-2 bg-surface-container-low rounded-md px-4 py-3 font-body-md text-body-md text-on-surface"
-                      >
-                        <span className="material-symbols-outlined text-[18px] text-on-surface-variant">
-                          {getAmenityIcon(amenity)}
+                      <li key={amenity} className="flex items-center gap-3 font-body-md text-[15px] text-on-surface">
+                        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                          <span className="material-symbols-outlined text-[20px]">{getAmenityIcon(amenity)}</span>
                         </span>
-
                         {amenity}
-                      </span>
+                      </li>
                     ))}
-                  </div>
-                </>
+                  </ul>
+                </section>
               )}
+
+              {homestay.location && (
+                <section className="border-b border-outline-variant py-10">
+                  <SectionTitle eyebrow="Where">Location</SectionTitle>
+                  <AreaMap location={homestay.location} title={homestay.title} className="max-w-2xl" />
+                </section>
+              )}
+
+              <section className="py-10">
+                <SectionTitle eyebrow="Rates">Pricing</SectionTitle>
+                <div className="grid max-w-2xl grid-cols-2 gap-4">
+                  {stayOptions.map((opt) => (
+                    <div key={opt.key} className="card p-6">
+                      <p className="flex items-center gap-1.5 font-label-sm text-[11px] uppercase tracking-[0.14em] text-on-surface-variant">
+                        <span className={`material-symbols-outlined text-[18px] ${opt.key === 'day' ? 'text-tertiary' : 'text-primary'}`}>{opt.icon}</span>
+                        {opt.label}
+                      </p>
+                      <p className="mt-3 text-[36px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price)}</p>
+                      <p className="mt-1 font-body-md text-[13px] text-on-surface-variant">per person</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 max-w-2xl">{renderExtras()}</div>
+              </section>
             </div>
 
-            {/* RIGHT BOOKING SIDEBAR */}
-            <aside className="lg:sticky lg:top-24 h-fit bg-surface rounded-lg shadow-card p-6">
-
-              <h2 className="font-headline-md text-[20px] font-semibold text-on-surface mb-4">
-                Pricing &amp; Additional Charges
-              </h2>
-
-              <div className="flex justify-between items-center mb-2">
-                <span className="font-body-md text-body-md text-on-surface">
-                  Day Stay
-                </span>
-
-                <span className="font-body-md text-body-md text-on-surface">
-                  <span className="font-semibold">
-                    ₹{homestay.dayPrice}
-                  </span>
-                  /person
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center mb-4">
-                <span className="font-body-md text-body-md text-on-surface">
-                  Night Stay
-                </span>
-
-                <span className="font-body-md text-body-md text-on-surface">
-                  <span className="font-semibold">
-                    ₹{homestay.nightPrice}
-                  </span>
-                  /person
-                </span>
-              </div>
-
-              {(homestay.kitchenCharge > 0 ||
-                homestay.boatPickupCharge > 0) && (
-                <>
-                  <p className="font-body-md text-body-md font-semibold text-on-surface mt-4 mb-1">
-                    Optional Charges
+            {/* RIGHT BOOKING CARD */}
+            <aside className="h-fit lg:sticky lg:top-24">
+              <div className="card p-6">
+                <div className="mb-5 flex items-baseline justify-between border-b border-outline-variant/70 pb-5">
+                  <p className="font-body-md text-[14px] text-on-surface-variant">
+                    <span className="text-[28px] font-display font-bold text-on-surface">
+                      ₹{inr(selectedType === 'night' ? homestay.nightPrice : homestay.dayPrice)}
+                    </span>{' '}
+                    / person
                   </p>
+                  <span className="font-body-md text-[13px] text-on-surface-variant">{selectedType === 'night' ? 'Night stay' : 'Day stay'}</span>
+                </div>
 
-                  <p className="font-label-sm text-label-sm text-on-surface-variant mb-2">
-                    Not included in the booking total.
-                  </p>
+                <p className="mb-3 font-body-md text-[13px] font-semibold uppercase tracking-[0.1em] text-on-surface-variant">Date</p>
+                <div className="mb-6">{renderDateStrip(true)}</div>
 
-                  {homestay.kitchenCharge > 0 && (
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="font-body-md text-body-md text-on-surface">
-                        Kitchen Usage
-                      </span>
+                <p className="mb-3 font-body-md text-[13px] font-semibold uppercase tracking-[0.1em] text-on-surface-variant">Stay type</p>
+                <div className="mb-6">{renderStayTypes()}</div>
 
-                      <span className="font-body-md text-body-md font-semibold text-on-surface">
-                        ₹{homestay.kitchenCharge}
-                      </span>
-                    </div>
-                  )}
-
-                  {homestay.boatPickupCharge > 0 && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-body-md text-body-md text-on-surface">
-                        Boat Pickup &amp; Drop
-                      </span>
-
-                      <span className="font-body-md text-body-md font-semibold text-on-surface">
-                        ₹{homestay.boatPickupCharge}
-                      </span>
-                    </div>
-                  )}
-                </>
-              )}
-
-              <hr className="border-outline-variant/30 my-4" />
-
-              <p className="font-body-md text-body-md font-semibold text-on-surface mb-3">
-                Select your dates
-              </p>
-
-              <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-                {dateStrip.map((d) => {
-                  const iso = toISODate(d);
-                  const status = availability[iso];
-
-                  const fullyBooked =
-                    status &&
-                    (status.day === 'booked' ||
-                      status.day === 'closed') &&
-                    (status.night === 'booked' ||
-                      status.night === 'closed');
-
-                  const isSelected =
-                    selectedDate === iso;
-
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      disabled={fullyBooked}
-                      onClick={() =>
-                        setSelectedDate(iso)
-                      }
-                      className={`
-                        flex-shrink-0
-                        flex
-                        flex-col
-                        items-center
-                        justify-center
-                        h-16
-                        w-14
-                        rounded-md
-                        border
-                        font-body-md
-                        text-body-md
-                        transition-colors
-                        ${
-                          isSelected
-                            ? 'border-primary bg-secondary-container/40 text-primary'
-                            : fullyBooked
-                              ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                              : 'border-outline-variant text-on-surface hover:bg-surface-container-low'
-                        }
-                      `}
-                    >
-                      <span className="font-label-sm text-label-sm">
-                        {DAY_LABELS[d.getDay()]}
-                      </span>
-
-                      <span className="font-semibold">
-                        {d.getDate()}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="font-body-md text-body-md font-semibold text-on-surface mb-3">
-                Stay Type
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 mb-6">
-
-                <button
-                  type="button"
-                  disabled={isDayBooked}
-                  onClick={() =>
-                    setSelectedType('day')
-                  }
-                  className={`
-                    relative
-                    rounded-md
-                    border
-                    px-4
-                    py-3
-                    font-body-md
-                    text-body-md
-                    font-medium
-                    transition-colors
-                    ${
-                      selectedType === 'day'
-                        ? 'border-primary text-primary bg-secondary-container/30'
-                        : isDayBooked
-                          ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                          : 'border-outline-variant text-on-surface hover:bg-surface-container-low'
-                    }
-                  `}
-                >
-                  Day Stay
+                <button type="button" disabled={!canBook || !selectedDate} onClick={handleBookNow} className="btn-accent w-full py-4 text-[16px]">
+                  {canBook ? (selectedDate ? `Book ${selectedDateLabel}` : 'Select a date') : 'Not Available'}
+                  {canBook && selectedDate && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
                 </button>
 
-                <button
-                  type="button"
-                  disabled={isNightBooked}
-                  onClick={() =>
-                    setSelectedType('night')
-                  }
-                  className={`
-                    relative
-                    rounded-md
-                    border
-                    px-4
-                    py-3
-                    font-body-md
-                    text-body-md
-                    font-medium
-                    transition-colors
-                    ${
-                      selectedType === 'night'
-                        ? 'border-primary text-primary bg-secondary-container/30'
-                        : isNightBooked
-                          ? 'border-outline-variant/40 text-outline-variant cursor-not-allowed'
-                          : 'border-outline-variant text-on-surface hover:bg-surface-container-low'
-                    }
-                  `}
-                >
-                  Night Stay
-                </button>
-
+                <p className="mt-3 flex items-center justify-center gap-1.5 font-body-md text-[13px] text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
+                  You won't be charged yet.
+                </p>
               </div>
-
-              <button
-                type="button"
-                disabled={!canBook || !selectedDate}
-                onClick={handleBookNow}
-                className="
-                  w-full
-                  bg-primary
-                  text-on-primary
-                  rounded-full
-                  px-8
-                  py-4
-                  font-body-md
-                  text-body-md
-                  font-semibold
-                  hover:bg-primary/90
-                  transition-colors
-                  disabled:opacity-50
-                  disabled:cursor-not-allowed
-                "
-              >
-                {canBook ? 'Book Now' : 'Not Available'}
-              </button>
-
-              <p className="text-center font-label-sm text-label-sm text-on-surface-variant mt-2">
-                You won't be charged yet.
-              </p>
             </aside>
           </div>
         </section>
@@ -1495,133 +841,35 @@ export default function HomestayDetail() {
       {/* ========================================================
           MOBILE FIXED BOOKING BAR
           ======================================================== */}
-      <div
-        className="
-          md:hidden
-          fixed
-          bottom-0
-          left-0
-          right-0
-          z-50
-          bg-surface
-          border-t
-          border-outline-variant/20
-          shadow-[0_-8px_30px_rgba(0,0,0,0.08)]
-          px-4
-          pt-3
-          pb-[calc(12px+env(safe-area-inset-bottom))]
-        "
-      >
-        <div className="flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-50 px-3 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <div className="flex items-center gap-2 rounded-[22px] border border-outline-variant/70 bg-surface-bright/95 p-2 pl-3 shadow-pill backdrop-blur-xl">
+          <button type="button" onClick={scrollToDates} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-tertiary-container text-tertiary">
+              <span className="material-symbols-outlined text-[20px]">calendar_month</span>
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-body-md text-[14px] font-semibold text-on-surface">{selectedDateLabel || 'Select date'}</span>
+              <span className="block font-body-md text-[12px] text-on-surface-variant">Date</span>
+            </span>
+          </button>
 
-          {/* ==================================================
-              DATE + STAY TYPE
-              ================================================== */}
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="h-8 w-px flex-shrink-0 bg-outline-variant" />
 
-            {/* DATE BUTTON */}
-            <button
-              type="button"
-              onClick={scrollToDates}
-              className="
-                flex
-                items-center
-                gap-2
-                min-w-0
-                text-left
-                flex-1
-              "
-            >
-              <span
-                className="
-                  flex
-                  items-center
-                  justify-center
-                  h-10
-                  w-10
-                  rounded-full
-                  bg-secondary-container
-                  text-primary
-                  flex-shrink-0
-                "
-              >
-                <span className="material-symbols-outlined text-[21px]">
-                  calendar_month
-                </span>
-              </span>
+          <button type="button" onClick={scrollToStayType} className="min-w-0 flex-shrink-0 px-1 text-left">
+            <span className="block truncate font-body-md text-[13px] font-semibold text-on-surface">
+              {selectedType === 'night' ? 'Night Stay' : 'Day Stay'}
+            </span>
+            <span className="block font-body-md text-[12px] text-on-surface-variant">Stay type</span>
+          </button>
 
-              <div className="min-w-0">
-                <p className="font-semibold text-[14px] text-on-surface truncate">
-                  {selectedDate
-                    ? new Date(
-                        `${selectedDate}T00:00:00`
-                      ).toLocaleDateString('en-US', {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })
-                    : 'Select date'}
-                </p>
-
-                <p className="text-[12px] text-on-surface-variant">
-                  Date
-                </p>
-              </div>
-            </button>
-
-            {/* DIVIDER */}
-            <div className="h-9 w-px bg-outline-variant/30 flex-shrink-0" />
-
-            {/* STAY TYPE BUTTON */}
-            <button
-              type="button"
-              onClick={scrollToStayType}
-              className="
-                min-w-0
-                text-left
-                flex-shrink-0
-              "
-            >
-              <p className="font-semibold text-[13px] text-on-surface truncate">
-                {selectedType === 'night'
-                  ? 'Night Stay'
-                  : 'Day Stay'}
-              </p>
-
-              <p className="text-[12px] text-on-surface-variant">
-                Stay type
-              </p>
-            </button>
-          </div>
-
-          {/* ==================================================
-              BOOK NOW
-              ================================================== */}
           <button
             type="button"
             disabled={!canBook || !selectedDate}
             onClick={handleBookNow}
-            className="
-              flex-shrink-0
-              bg-primary
-              text-on-primary
-              rounded-full
-              px-5
-              py-3.5
-              font-semibold
-              text-[14px]
-              flex
-              items-center
-              gap-1.5
-              disabled:opacity-50
-              disabled:cursor-not-allowed
-            "
+            className="flex flex-shrink-0 items-center gap-1 rounded-2xl bg-accent px-4 py-3 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {canBook ? 'Book Now' : 'Unavailable'}
-
-            <span className="material-symbols-outlined text-[19px]">
-              arrow_forward
-            </span>
+            {canBook ? 'Book' : 'Unavailable'}
+            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
         </div>
       </div>
@@ -1637,103 +885,37 @@ export default function HomestayDetail() {
           PHOTO VIEWER
           ======================================================== */}
       {showAllPhotos && allPhotos.length > 0 && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-[60]
-            bg-inverse-surface/95
-            flex
-            items-center
-            justify-center
-          "
-          onClick={() => setShowAllPhotos(false)}
-        >
-          {/* Close */}
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#10262c]/95 backdrop-blur-sm" onClick={() => setShowAllPhotos(false)}>
           <button
             type="button"
             aria-label="Close photo viewer"
             onClick={() => setShowAllPhotos(false)}
-            className="
-              absolute
-              top-4
-              right-4
-              md:top-6
-              md:right-6
-              z-10
-              flex
-              items-center
-              justify-center
-              h-11
-              w-11
-              rounded-full
-              bg-surface/90
-              text-on-surface
-            "
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 md:right-6 md:top-6"
           >
-            <span className="material-symbols-outlined">
-              close
-            </span>
+            <span className="material-symbols-outlined">close</span>
           </button>
 
-          {/* Counter */}
-          <span
-            className="
-              absolute
-              top-4
-              left-4
-              md:top-6
-              md:left-6
-              z-10
-              text-inverse-on-surface
-              bg-inverse-surface/50
-              rounded-full
-              px-4
-              py-1.5
-            "
-          >
-            {photoIndex + 1} / {allPhotos.length}
+          <span className="absolute left-4 top-5 z-10 text-[18px] text-white/85 md:left-6 md:top-7 font-bold">
+            <span className="text-white">{photoIndex + 1}</span>
+            <span className="text-white/50"> / {allPhotos.length}</span>
           </span>
 
-          {/* Image */}
           <div
-            className="
-              relative
-              w-full
-              h-full
-              flex
-              items-center
-              justify-center
-              px-4
-              md:px-20
-              py-16
-            "
+            className="relative flex h-full w-full items-center justify-center px-4 py-16 md:px-24"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
             <img
               src={allPhotos[photoIndex]?.url}
-              alt={`${homestay.title} photo ${
-                photoIndex + 1
-              }`}
-              className="
-                max-w-full
-                max-h-full
-                w-auto
-                h-auto
-                object-contain
-                rounded-md
-                select-none
-              "
+              alt={`${homestay.title} photo ${photoIndex + 1}`}
+              className="h-auto max-h-full w-auto max-w-full select-none rounded-md object-contain"
               draggable={false}
             />
           </div>
 
-          {/* Navigation */}
           {allPhotos.length > 1 && (
             <>
-              {/* Desktop previous */}
               <button
                 type="button"
                 aria-label="Previous photo"
@@ -1741,30 +923,10 @@ export default function HomestayDetail() {
                   e.stopPropagation();
                   showPrevPhoto();
                 }}
-                className="
-                  hidden
-                  md:flex
-                  absolute
-                  left-4
-                  lg:left-8
-                  top-1/2
-                  -translate-y-1/2
-                  z-10
-                  items-center
-                  justify-center
-                  h-12
-                  w-12
-                  rounded-full
-                  bg-surface/90
-                  text-on-surface
-                "
+                className="absolute left-4 top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 md:flex lg:left-8"
               >
-                <span className="material-symbols-outlined">
-                  chevron_left
-                </span>
+                <span className="material-symbols-outlined">chevron_left</span>
               </button>
-
-              {/* Desktop next */}
               <button
                 type="button"
                 aria-label="Next photo"
@@ -1772,32 +934,12 @@ export default function HomestayDetail() {
                   e.stopPropagation();
                   showNextPhoto();
                 }}
-                className="
-                  hidden
-                  md:flex
-                  absolute
-                  right-4
-                  lg:right-8
-                  top-1/2
-                  -translate-y-1/2
-                  z-10
-                  items-center
-                  justify-center
-                  h-12
-                  w-12
-                  rounded-full
-                  bg-surface/90
-                  text-on-surface
-                "
+                className="absolute right-4 top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 md:flex lg:right-8"
               >
-                <span className="material-symbols-outlined">
-                  chevron_right
-                </span>
+                <span className="material-symbols-outlined">chevron_right</span>
               </button>
 
-              {/* Mobile navigation */}
-              <div className="md:hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-4">
-
+              <div className="absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 md:hidden">
                 <button
                   type="button"
                   aria-label="Previous photo"
@@ -1805,22 +947,10 @@ export default function HomestayDetail() {
                     e.stopPropagation();
                     showPrevPhoto();
                   }}
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-10
-                    w-10
-                    rounded-full
-                    bg-surface/90
-                    text-on-surface
-                  "
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20"
                 >
-                  <span className="material-symbols-outlined">
-                    chevron_left
-                  </span>
+                  <span className="material-symbols-outlined">chevron_left</span>
                 </button>
-
                 <button
                   type="button"
                   aria-label="Next photo"
@@ -1828,22 +958,10 @@ export default function HomestayDetail() {
                     e.stopPropagation();
                     showNextPhoto();
                   }}
-                  className="
-                    flex
-                    items-center
-                    justify-center
-                    h-10
-                    w-10
-                    rounded-full
-                    bg-surface/90
-                    text-on-surface
-                  "
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20"
                 >
-                  <span className="material-symbols-outlined">
-                    chevron_right
-                  </span>
+                  <span className="material-symbols-outlined">chevron_right</span>
                 </button>
-
               </div>
             </>
           )}

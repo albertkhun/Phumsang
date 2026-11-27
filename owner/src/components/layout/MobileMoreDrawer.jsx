@@ -1,56 +1,67 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-
-const moreItems = [
-  { to: '/homestays', label: 'My Homestays' },
-  { to: '/history', label: 'Booking History' },
-  { to: '/customers', label: 'Customer History' },
-  { to: '/settings', label: 'Settings' },
-  { to: '/support', label: 'Help & Support' },
-];
+import Icon from '../common/Icon';
+import { NAV_GROUPS, ACCOUNT_ITEMS } from './navItems';
+import { GUEST_SITE_URL } from '../../utils/format';
 
 export default function MobileMoreDrawer({ open, onClose }) {
   const { user, logout } = useAuth();
 
   if (!open) return null;
 
+  const row = 'flex h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full rounded-t-2xl bg-white p-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-500/20" />
-        <p className="mb-3 text-sm font-medium text-ink-900">{user?.fullName || user?.phone}</p>
-
-        <Link
-          to="/homestays/new"
-          onClick={onClose}
-          className="mb-2 flex items-center justify-center gap-1.5 rounded-lg bg-lake-800 px-3 py-3 text-sm font-semibold text-white hover:bg-lake-700"
-        >
-          + Add New Homestay
-        </Link>
-
-        <div className="flex flex-col gap-1">
-          {moreItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={onClose}
-              className="rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-sand-100"
-            >
-              {item.label}
-            </Link>
-          ))}
+    <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="absolute inset-0 animate-fade bg-ink-900/40" onClick={onClose} />
+      <div className="relative max-h-[85vh] w-full animate-rise overflow-y-auto rounded-t-2xl bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3">
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-300" />
+        <div className="mb-4 flex items-center justify-between px-3">
+          <p className="text-sm font-medium text-ink-900">{user?.fullName || user?.phone}</p>
+          <button type="button" onClick={onClose} className="btn-ghost -mr-3 h-9 px-3" aria-label="Close menu">
+            <Icon name="close" />
+          </button>
         </div>
 
-        <a
-          href={import.meta.env.VITE_GUEST_SITE_URL || 'http://localhost:5173'}
-          className="mt-4 block rounded-lg px-3 py-3 text-center text-sm font-semibold text-lake-700 hover:bg-lake-50"
-        >
-          &larr; Back to PhumdhiX
-        </a>
-        <button onClick={logout} className="mt-1 w-full rounded-lg px-3 py-3 text-center text-sm text-red-600">
-          Log out
-        </button>
+        <Link to="/homestays/new" onClick={onClose} className="btn-secondary mb-4 w-full">
+          <Icon name="add" />
+          Add homestay
+        </Link>
+
+        {[...NAV_GROUPS, { label: 'Account', items: ACCOUNT_ITEMS }].map((group, i) => (
+          <div key={group.label || i} className={i > 0 ? 'mt-4' : ''}>
+            {group.label && <p className="mb-1 px-3 text-xs font-medium text-ink-500">{group.label}</p>}
+            {group.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `${row} ${isActive ? 'bg-sand-100 font-medium text-ink-900' : 'text-ink-700 hover:bg-sand-100'}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon name={item.icon} className={isActive ? 'text-lake-800' : 'text-ink-500'} />
+                    {item.label}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+
+        <div className="mt-4 border-t border-line pt-4">
+          <a href={GUEST_SITE_URL} className={`${row} text-ink-700 hover:bg-sand-100`}>
+            <Icon name="arrow_back" className="text-ink-500" />
+            Back to PhumdhiX
+          </a>
+          <button type="button" onClick={logout} className={`${row} w-full text-left text-red-700 hover:bg-red-50`}>
+            <Icon name="logout" />
+            Log out
+          </button>
+        </div>
       </div>
     </div>
   );

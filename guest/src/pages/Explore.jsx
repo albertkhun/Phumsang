@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
+import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import { listHomestays } from '../api/homestayApi';
-import { listFavoriteIds, addFavorite, removeFavorite } from '../api/favoriteApi';
-import { useAuth } from '../context/AuthContext';
+import useFavorites from '../hooks/useFavorites';
 
 export default function Explore() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
   const [homestays, setHomestays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
 
   useEffect(() => {
     let cancelled = false;
@@ -35,76 +32,39 @@ export default function Explore() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    listFavoriteIds()
-      .then((res) => setFavoriteIds(new Set(res.data)))
-      .catch(() => {});
-  }, [isAuthenticated]);
-
-  const handleToggleFavorite = async (homestayId) => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    const isFav = favoriteIds.has(homestayId);
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      isFav ? next.delete(homestayId) : next.add(homestayId);
-      return next;
-    });
-    try {
-      isFav ? await removeFavorite(homestayId) : await addFavorite(homestayId);
-    } catch {
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        isFav ? next.add(homestayId) : next.delete(homestayId);
-        return next;
-      });
-    }
-  };
-
   return (
-    <div className="bg-background text-on-background antialiased min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pt-[88px] pb-24 md:pb-0">
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pt-12">
-          <h1 className="font-display-lg-mobile text-display-lg-mobile md:text-headline-md md:font-headline-md text-on-surface mb-3">
-            Explore Homestays
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant mb-10 max-w-2xl">
-            Discover floating homestays on Loktak Lake. Experience the calm of atmospheric luxury.
-          </p>
-        </section>
+      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+          <PageHeader
+            eyebrow="All stays"
+            title={<>Explore <em>homestays</em></>}
+            text="Discover floating homestays on Loktak Lake — quiet rooms on the phumdis, by day or by night."
+            action={
+              <Link to="/search" className="btn-ghost self-start text-[14px] md:self-auto">
+                <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+                Search by date
+              </Link>
+            }
+          />
 
-        <section className="max-w-container-max mx-auto px-margin-mobile md:px-gutter pb-section-padding">
           {loading && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="rounded-lg overflow-hidden border border-outline-variant/10 animate-pulse">
-                  <div className="aspect-[16/9] bg-surface-container" />
-                  <div className="p-6 space-y-4">
-                    <div className="h-5 bg-surface-container rounded w-3/4" />
-                    <div className="h-4 bg-surface-container rounded w-full" />
-                    <div className="h-4 bg-surface-container rounded w-full" />
-                  </div>
-                </div>
+            <div className={CARD_GRID}>
+              {[0, 1, 2].map((i) => (
+                <CardSkeleton key={i} />
               ))}
             </div>
           )}
 
-          {!loading && error && (
-            <p className="font-body-md text-body-md text-error text-center py-12">{error}</p>
-          )}
+          {!loading && error && <EmptyState tone="error" icon="cloud_off" title="Couldn't load homestays" text={error} />}
 
           {!loading && !error && homestays.length === 0 && (
-            <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-              No homestays available right now.
-            </p>
+            <EmptyState icon="cottage" title="No homestays yet" text="No homestays available right now. Check back soon." />
           )}
 
           {!loading && !error && homestays.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className={CARD_GRID}>
               {homestays.map((homestay) => (
                 <HomestayCard
                   key={homestay._id}

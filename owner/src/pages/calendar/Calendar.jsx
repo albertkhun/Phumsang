@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useCalendarFlow from './useCalendarFlow';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
+import PhoneInput from '../../components/common/PhoneInput';
+import PageHeader from '../../components/common/PageHeader';
+import Icon from '../../components/common/Icon';
+import SlotDot from '../../components/common/SlotDot';
+import { PeriodToggle } from '../../components/common/PeriodToggle';
+import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
+import { CHANNELS, inr, todayLocal } from '../../utils/format';
 
-const WEEKDAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const dotColor = {
-  available: 'bg-lake-700',
-  booked: 'bg-red-500',
-  closed: 'bg-closed-500',
+const HALF = {
+  available: 'bg-white',
+  booked: 'bg-lake-500',
+  closed: 'slot-closed',
 };
 
 const statusLabelText = {
-  available: 'Available',
+  available: 'Open',
   booked: 'Booked',
   closed: 'Blocked',
 };
@@ -29,11 +36,14 @@ const formatSelectedDate = (dateStr) =>
 const formatRangeLabel = (dates) => {
   const start = new Date(`${dates[0]}T00:00:00`);
   const end = new Date(`${dates[dates.length - 1]}T00:00:00`);
-  return `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} \u2013 ${end.toLocaleDateString(
-    'en-IN',
-    { day: 'numeric', month: 'short', year: 'numeric' }
-  )}`;
+  return `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })}`;
 };
+
+const localToday = todayLocal;
 
 export default function Calendar() {
   const {
@@ -51,23 +61,26 @@ export default function Calendar() {
     goToNextRange,
     canGoPrev,
     applyStatus,
+    addOfflineBooking,
+    clearActionError,
   } = useCalendarFlow();
 
   const [selectedDate, setSelectedDate] = useState(null);
 
-  if (loading) return <Loader label="Loading calendar..." />;
+  if (loading) return <Loader label="Loading calendar" />;
 
   if (homestays.length === 0) {
     return (
-      <div className="px-4 py-6 md:px-10 md:py-8">
-        <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Calendar</h1>
+      <div className="page">
+        <PageHeader title="Calendar" />
         <div className="mt-6">
           <EmptyState
             title="No homestay to manage yet"
-            subtitle="Add a homestay first to start managing its availability calendar."
+            subtitle="Add a homestay first to manage its day and night slots"
             action={
-              <Link to="/homestays/new" className="btn-primary mt-4 inline-flex">
-                Add New Homestay
+              <Link to="/homestays/new" className="btn-primary">
+                <Icon name="add" />
+                Add homestay
               </Link>
             }
           />
@@ -76,129 +89,183 @@ export default function Calendar() {
     );
   }
 
-  if (error) return <p className="p-6 md:p-10 text-red-600">{error}</p>;
+  if (error) return <p className="page text-sm text-red-600">{error}</p>;
 
   const firstDate = new Date(`${rangeDates[0]}T00:00:00`);
   const leadingBlanks = firstDate.getDay();
-  const paddedCells = [...Array.from({ length: leadingBlanks }, () => null), ...rangeDates];
+  const trailingBlanks = (7 - ((leadingBlanks + rangeDates.length) % 7)) % 7;
+  const paddedCells = [
+    ...Array.from({ length: leadingBlanks }, () => null),
+    ...rangeDates,
+    ...Array.from({ length: trailingBlanks }, () => null),
+  ];
+  const today = localToday();
 
   const selectedSlot = selectedDate ? slotsByDate[selectedDate] : null;
 
+  let booked = 0;
+  rangeDates.forEach((date) => {
+    if (slotsByDate[date]?.day?.status === 'booked') booked += 1;
+    if (slotsByDate[date]?.night?.status === 'booked') booked += 1;
+  });
+
   return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Calendar</h1>
-          <p className="mt-1 text-sm text-ink-500">Manage manual availability. PhumdhiX bookings occupy dates automatically.</p>
-        </div>
-
-        {homestays.length > 1 && (
-          <select
-            value={homestayId || ''}
-            onChange={(e) => {
-              setSelectedDate(null);
-              setHomestayId(e.target.value);
-            }}
-            className="rounded-full border border-ink-500/15 bg-white px-4 py-2.5 text-sm font-medium text-ink-900"
-          >
-            {homestays.map((h) => (
-              <option key={h._id} value={h._id}>
-                {h.title}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-5 pt-5 sm:px-6 sm:pt-6">
-            <button
-              type="button"
-              onClick={goToPrevRange}
-              disabled={!canGoPrev}
-              className="px-2 text-xl text-ink-500 hover:text-ink-900 disabled:opacity-30"
-              aria-label="Previous range"
+    <div className="page">
+      <PageHeader
+        title="Calendar"
+        description="Add offline bookings and block slots. PhumdhiX bookings fill their slots on their own."
+        actions={
+          homestays.length > 1 && (
+            <select
+              value={homestayId || ''}
+              onChange={(e) => {
+                setSelectedDate(null);
+                setHomestayId(e.target.value);
+              }}
+              aria-label="Homestay"
+              className="input w-auto pr-8"
             >
-              &lsaquo;
-            </button>
-            <p className="font-display text-base font-bold text-ink-900 sm:text-lg">{formatRangeLabel(rangeDates)}</p>
-            <button
-              type="button"
-              onClick={goToNextRange}
-              className="px-2 text-xl text-ink-500 hover:text-ink-900"
-              aria-label="Next range"
-            >
-              &rsaquo;
-            </button>
+              {homestays.map((h) => (
+                <option key={h._id} value={h._id}>
+                  {h.title}
+                </option>
+              ))}
+            </select>
+          )
+        }
+      />
+
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="card overflow-hidden" aria-label="Availability">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={goToPrevRange}
+                disabled={!canGoPrev}
+                className="btn-ghost h-9 w-9 px-0"
+                aria-label="Previous 30 days"
+              >
+                <Icon name="chevron_left" size={20} />
+              </button>
+              <button type="button" onClick={goToNextRange} className="btn-ghost h-9 w-9 px-0" aria-label="Next 30 days">
+                <Icon name="chevron_right" size={20} />
+              </button>
+              <p className="ml-2 text-base font-medium text-ink-900">{formatRangeLabel(rangeDates)}</p>
+            </div>
+            <p className="meta hidden sm:block">
+              {booked} of {rangeDates.length * 2} slots booked
+            </p>
           </div>
 
-          <div className="mt-5 grid grid-cols-7 border-t border-l border-ink-500/10 text-center text-xs font-semibold uppercase tracking-wide text-ink-500 sm:mt-6">
+          <div className="grid grid-cols-7 border-y border-line bg-sand-50">
             {WEEKDAY_LABELS.map((w) => (
-              <div key={w} className="border-b border-r border-ink-500/10 py-2.5">
+              <div key={w} className="py-2 text-center text-xs text-ink-500">
                 {w}
               </div>
             ))}
           </div>
 
-          <div className={`grid grid-cols-7 border-l border-ink-500/10 ${calendarLoading ? 'opacity-50' : ''}`}>
+          <div
+            className={`grid grid-cols-7 gap-px bg-line transition-opacity ${calendarLoading ? 'opacity-50' : ''}`}
+            aria-busy={calendarLoading}
+          >
             {paddedCells.map((date, i) => {
-              if (!date) return <div key={`blank-${i}`} className="min-h-[76px] border-b border-r border-ink-500/10 bg-sand-50/60 sm:min-h-[92px]" />;
+              if (!date) return <div key={`blank-${i}`} className="h-20 bg-sand-50 sm:h-24" />;
               const d = new Date(`${date}T00:00:00`);
               const slot = slotsByDate[date];
               const day = slot?.day?.status || 'available';
               const night = slot?.night?.status || 'available';
               const isSelected = date === selectedDate;
+              const isToday = date === today;
 
               return (
                 <button
                   key={date}
                   type="button"
                   onClick={() => setSelectedDate(date)}
-                  className={`relative flex min-h-[76px] flex-col items-center gap-1.5 border-b border-r border-ink-500/10 py-2.5 transition sm:min-h-[92px] sm:py-3 ${
-                    isSelected ? 'z-10 border-2 border-lake-700 bg-lake-50' : 'hover:bg-sand-50'
+                  aria-pressed={isSelected}
+                  aria-label={`${formatSelectedDate(date)}: day ${statusLabelText[day].toLowerCase()}, night ${statusLabelText[night].toLowerCase()}`}
+                  className={`relative flex h-20 flex-col justify-between p-1.5 text-left transition-colors sm:h-24 sm:p-2 ${
+                    isSelected ? 'z-10 bg-lake-50 ring-2 ring-inset ring-lake-800' : 'bg-white hover:bg-sand-50'
                   }`}
                 >
-                  <span className="text-sm font-semibold text-ink-900">{d.getDate()}</span>
-                  <div className="flex gap-1">
-                    <span className={`h-1.5 w-1.5 rounded-full ${dotColor[day]}`} />
-                    <span className={`h-1.5 w-1.5 rounded-full ${dotColor[night]}`} />
-                  </div>
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-sm ${
+                        isToday ? 'bg-lake-800 font-medium text-white' : 'text-ink-900'
+                      }`}
+                    >
+                      {d.getDate()}
+                    </span>
+                    {d.getDate() === 1 && (
+                      <span className="hidden text-xs text-ink-500 sm:inline">
+                        {d.toLocaleDateString('en-IN', { month: 'short' })}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex h-5 overflow-hidden rounded border border-line sm:h-6" aria-hidden="true">
+                    <span className={`flex-1 border-r border-line ${HALF[day]}`} />
+                    <span className={`flex-1 ${HALF[night]}`} />
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap gap-5 px-5 py-5 text-sm font-medium text-ink-700 sm:px-6">
-            <span className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-lake-700" /> Available
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-ink-500 md:px-5">
+            <span className="flex items-center gap-1.5">
+              <SlotDot day="booked" night="available" label="Day booked" />
+              Left half is the day slot, right half the night
             </span>
-            <span className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Booked
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-lake-500" /> Booked
             </span>
-            <span className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-closed-500" /> Blocked
+            <span className="flex items-center gap-1.5">
+              <span className="slot-closed h-3 w-3 rounded-sm border border-line" /> Blocked
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm border border-ink-300 bg-white" /> Open
             </span>
           </div>
-        </div>
+        </section>
 
-        {selectedDate && (
+        {selectedDate ? (
           <ManageDatePanel
+            key={`${homestayId}-${selectedDate}`}
             date={selectedDate}
             slot={selectedSlot}
-            onClose={() => setSelectedDate(null)}
+            homestay={homestays.find((h) => h._id === homestayId)}
+            onClose={() => {
+              clearActionError();
+              setSelectedDate(null);
+            }}
             saving={savingKey === selectedDate}
             error={actionError}
             onApply={(periods, status) => applyStatus(selectedDate, periods, status)}
+            onAddOffline={(periods, details) => addOfflineBooking(selectedDate, periods, details)}
+            clearError={clearActionError}
           />
+        ) : (
+          <aside className="hidden h-fit rounded-xl border border-dashed border-ink-300 p-6 text-sm text-ink-500 xl:block">
+            Select a date to add an offline booking, block its slots or open them again.
+          </aside>
         )}
       </div>
     </div>
   );
 }
 
-function ManageDatePanel({ date, slot, onClose, saving, error, onApply }) {
+function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply, onAddOffline, clearError }) {
   const [periods, setPeriods] = useState(['day', 'night']);
+  const [mode, setMode] = useState('actions'); // 'actions' | 'offline'
+  const [savedBooking, setSavedBooking] = useState(null);
+  const panelRef = useRef(null);
+
+  // Below xl the panel sits under the calendar, so bring it into view.
+  useEffect(() => {
+    if (window.innerWidth < 1280) panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   const dayStatus = slot?.day?.status || 'available';
   const nightStatus = slot?.night?.status || 'available';
@@ -209,106 +276,274 @@ function ManageDatePanel({ date, slot, onClose, saving, error, onApply }) {
     setPeriods((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]));
   };
 
+  const statusOf = (p) => (p === 'day' ? dayStatus : nightStatus);
   const actionablePeriods = periods.filter((p) => (p === 'day' ? !dayLocked : !nightLocked));
-  const canReopen = actionablePeriods.some((p) => (p === 'day' ? dayStatus !== 'available' : nightStatus !== 'available'));
+  const canReopen = actionablePeriods.some((p) => statusOf(p) !== 'available');
+  // Periods that can take a new offline booking (must be open).
+  const bookablePeriods = actionablePeriods.filter((p) => statusOf(p) === 'available');
+  // Selected periods held by an offline booking (reopening cancels it).
+  const offlineHeld = actionablePeriods.filter((p) => slot?.[p]?.status === 'booked' && slot?.[p]?.booking);
+
+  const periodLabel = (p, status, locked) => {
+    if (locked) return 'Booked on PhumdhiX';
+    if (status === 'booked') return slot?.[p]?.booking ? 'Booked offline' : 'Booked manually';
+    return statusLabelText[status];
+  };
+
+  const reopen = () => {
+    if (
+      offlineHeld.length > 0 &&
+      !window.confirm('This will cancel the offline booking on this date (all of its dates). Continue?')
+    ) {
+      return;
+    }
+    onApply(actionablePeriods, 'available');
+  };
+
+  const bookingRefs = [slot?.day?.booking, slot?.night?.booking].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
 
   return (
-    <aside className="card h-fit p-5 sm:p-6">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold text-ink-900">Manage Date</h2>
-        <button type="button" onClick={onClose} className="text-ink-500 hover:text-ink-900" aria-label="Close">
-          <CloseIcon className="h-5 w-5" />
+    <aside ref={panelRef} className="card h-fit scroll-mt-20 animate-rise p-5 md:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs text-ink-500">{mode === 'offline' ? 'Add offline booking' : 'Manage date'}</p>
+          <h2 className="mt-1 text-lg font-medium leading-6 text-ink-900">{formatSelectedDate(date)}</h2>
+        </div>
+        <button type="button" onClick={onClose} className="btn-ghost -mr-2 -mt-1 h-9 w-9 px-0" aria-label="Close">
+          <Icon name="close" />
         </button>
       </div>
 
-      <div className="mt-4 rounded-xl bg-sand-100 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Selected Date</p>
-        <p className="mt-1 font-display text-lg font-bold text-ink-900">{formatSelectedDate(date)}</p>
-      </div>
-
-      <div className="mt-4 flex items-center justify-between py-2">
-        <span className="text-sm font-medium text-ink-900">Day</span>
-        <span className="flex items-center gap-2 text-sm text-ink-700">
-          <span className={`h-2 w-2 rounded-full ${dotColor[dayStatus]}`} />
-          {dayLocked ? 'Booked (PhumdhiX)' : statusLabelText[dayStatus]}
-        </span>
-      </div>
-      <div className="flex items-center justify-between border-t border-ink-500/10 py-2">
-        <span className="text-sm font-medium text-ink-900">Night</span>
-        <span className="flex items-center gap-2 text-sm text-ink-700">
-          <span className={`h-2 w-2 rounded-full ${dotColor[nightStatus]}`} />
-          {nightLocked ? 'Booked (PhumdhiX)' : statusLabelText[nightStatus]}
-        </span>
-      </div>
-
-      {dayLocked && nightLocked ? (
-        <p className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-700">
-          Both slots on this date are booked through PhumdhiX and are managed automatically - no action needed.
+      {savedBooking && mode === 'actions' && (
+        <p className="mt-4 rounded-lg bg-lake-50 px-3 py-2 text-sm text-lake-800">
+          Offline booking <span className="font-mono">{savedBooking.bookingId}</span> saved for {savedBooking.guest?.fullName}.
+          It now appears in your bookings.
         </p>
+      )}
+
+      {mode === 'offline' ? (
+        <OfflineBookingForm
+          periods={bookablePeriods}
+          homestay={homestay}
+          saving={saving}
+          error={error}
+          onCancel={() => {
+            clearError();
+            setMode('actions');
+          }}
+          onSubmit={async (details) => {
+            const booking = await onAddOffline(bookablePeriods, details);
+            if (booking) {
+              setSavedBooking(booking);
+              setMode('actions');
+            }
+          }}
+        />
       ) : (
         <>
-          <p className="mb-2 mt-5 text-sm font-semibold text-ink-900">Apply to</p>
-          <div className="flex gap-2">
+          <dl className="mt-4 divide-y divide-line border-y border-line">
             {[
-              { key: 'day', label: 'Day', locked: dayLocked },
-              { key: 'night', label: 'Night', locked: nightLocked },
+              { key: 'day', label: 'Day', status: dayStatus, locked: dayLocked },
+              { key: 'night', label: 'Night', status: nightStatus, locked: nightLocked },
             ].map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                disabled={p.locked}
-                onClick={() => togglePeriod(p.key)}
-                className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  periods.includes(p.key)
-                    ? 'border-lake-700 bg-lake-50 text-lake-800'
-                    : 'border-ink-500/15 text-ink-700 hover:border-lake-300'
-                }`}
-              >
-                {p.label}
-              </button>
+              <div key={p.key} className="flex h-11 items-center justify-between">
+                <dt className="flex items-center gap-2 text-sm text-ink-900">
+                  <SlotDot
+                    day={p.key === 'day' ? p.status : 'available'}
+                    night={p.key === 'night' ? p.status : 'available'}
+                    label={`${p.label} slot`}
+                  />
+                  {p.label}
+                </dt>
+                <dd className="text-sm text-ink-700">{periodLabel(p.key, p.status, p.locked)}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
 
-          {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+          {bookingRefs.map((bookingRef) => (
+            <Link key={bookingRef} to={`/bookings/${bookingRef}`} className="link mt-3 inline-flex items-center gap-1 text-sm">
+              View booking
+              <Icon name="arrow_forward" size={16} />
+            </Link>
+          ))}
 
-          <div className="mt-5 flex flex-col gap-3">
-            <button
-              type="button"
-              disabled={saving || actionablePeriods.length === 0}
-              onClick={() => onApply(actionablePeriods, 'booked')}
-              className="btn-primary w-full disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : 'Book Dates'}
-            </button>
-            <button
-              type="button"
-              disabled={saving || actionablePeriods.length === 0}
-              onClick={() => onApply(actionablePeriods, 'closed')}
-              className="w-full rounded-full border border-ink-500/10 bg-sand-100 py-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-200 disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : 'Block Dates'}
-            </button>
-            {canReopen && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => onApply(actionablePeriods, 'available')}
-                className="text-sm font-medium text-lake-700 hover:underline"
-              >
-                Make Available
-              </button>
-            )}
-          </div>
+          {dayLocked && nightLocked ? (
+            <p className="mt-4 rounded-lg bg-sand-100 px-3 py-2 text-sm text-ink-700">
+              Both slots are booked through PhumdhiX and managed automatically.
+            </p>
+          ) : (
+            <>
+              <p className="field-label mt-5">Apply to</p>
+              <PeriodToggle value={periods} onToggle={togglePeriod} locked={{ day: dayLocked, night: nightLocked }} />
+
+              {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+
+              <div className="mt-5 flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={saving || bookablePeriods.length === 0}
+                  onClick={() => {
+                    clearError();
+                    setSavedBooking(null);
+                    setMode('offline');
+                  }}
+                  className="btn-primary w-full"
+                >
+                  Add offline booking
+                </button>
+                <button
+                  type="button"
+                  disabled={saving || actionablePeriods.length === 0}
+                  onClick={() => onApply(actionablePeriods, 'closed')}
+                  className="btn-secondary w-full"
+                >
+                  {saving ? 'Saving' : 'Block slots'}
+                </button>
+                {canReopen && (
+                  <button type="button" disabled={saving} onClick={reopen} className="btn-ghost w-full text-lake-800">
+                    {offlineHeld.length > 0 ? 'Cancel offline booking and make available' : 'Make available'}
+                  </button>
+                )}
+              </div>
+              <p className="mt-4 text-xs leading-5 text-ink-500">
+                Took a booking by phone, WhatsApp or walk-in? Add it here so the slot is blocked and PhumdhiX has the details.
+              </p>
+            </>
+          )}
         </>
       )}
     </aside>
   );
 }
 
-function CloseIcon(props) {
+// Customer + payment details for a booking taken outside PhumdhiX.
+function OfflineBookingForm({ periods, homestay, saving, error, onCancel, onSubmit }) {
+  const [guestName, setGuestName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [guestCount, setGuestCount] = useState('2');
+  const [totalAmount, setTotalAmount] = useState('');
+  const [totalTouched, setTotalTouched] = useState(false);
+  const [advanceAmount, setAdvanceAmount] = useState('');
+  const [channel, setChannel] = useState('phone');
+  const [formError, setFormError] = useState('');
+
+  // Suggested total from the listed per-person prices, until the owner edits it.
+  const suggestedTotal = homestay
+    ? periods.reduce(
+        (sum, p) => sum + (Number(p === 'day' ? homestay.dayPrice : homestay.nightPrice) || 0) * (Number(guestCount) || 0),
+        0
+      )
+    : 0;
+  const total = totalTouched ? totalAmount : String(suggestedTotal || '');
+  const remaining = Math.max((Number(total) || 0) - (Number(advanceAmount) || 0), 0);
+
+  const submit = (e) => {
+    e.preventDefault();
+    const guests = Number(guestCount);
+    if (!guestName.trim()) return setFormError('Enter the customer name.');
+    if (!isValidLocalPhone(phone)) return setFormError('Enter a valid 10-digit mobile number.');
+    if (!Number.isInteger(guests) || guests < 1) return setFormError('Number of guests must be at least 1.');
+    if (homestay?.maxGuests && guests > homestay.maxGuests) {
+      return setFormError(`This homestay allows at most ${homestay.maxGuests} guests.`);
+    }
+    if (total === '' || Number(total) < 0) return setFormError('Enter the total booking amount.');
+    if ((Number(advanceAmount) || 0) > Number(total)) return setFormError('Advance cannot be more than the total.');
+    setFormError('');
+    return onSubmit({
+      guestName: guestName.trim(),
+      contactPhone: toApiPhone(phone),
+      guestCount: guests,
+      totalAmount: Number(total),
+      advanceAmount: Number(advanceAmount) || 0,
+      channel,
+    });
+  };
+
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <path d="m6 6 12 12M18 6 6 18" strokeLinecap="round" />
-    </svg>
+    <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+      <p className="flex items-center gap-2 text-sm text-ink-700">
+        <SlotDot
+          day={periods.includes('day') ? 'booked' : 'available'}
+          night={periods.includes('night') ? 'booked' : 'available'}
+        />
+        Booking the <span className="capitalize text-ink-900">{periods.join(' and ')}</span> slot{periods.length > 1 ? 's' : ''}
+      </p>
+      <div>
+        <label className="field-label" htmlFor="offline-name">Customer name</label>
+        <input id="offline-name" className="input" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+      </div>
+      <div>
+        <label className="field-label" htmlFor="offline-phone">Customer phone</label>
+        <PhoneInput id="offline-phone" value={phone} onChange={setPhone} />
+      </div>
+      <div>
+        <label className="field-label" htmlFor="offline-channel">Booking received via</label>
+        <select id="offline-channel" className="input" value={channel} onChange={(e) => setChannel(e.target.value)}>
+          {CHANNELS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="field-label" htmlFor="offline-guests">Number of guests</label>
+        <input
+          id="offline-guests"
+          className="input"
+          type="number"
+          min="1"
+          max={homestay?.maxGuests || undefined}
+          inputMode="numeric"
+          value={guestCount}
+          onChange={(e) => setGuestCount(e.target.value)}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="field-label" htmlFor="offline-total">Total (₹)</label>
+          <input
+            id="offline-total"
+            className="input"
+            type="number"
+            min="0"
+            inputMode="decimal"
+            value={total}
+            onChange={(e) => {
+              setTotalTouched(true);
+              setTotalAmount(e.target.value);
+            }}
+          />
+        </div>
+        <div>
+          <label className="field-label" htmlFor="offline-advance">Advance received (₹)</label>
+          <input
+            id="offline-advance"
+            className="input"
+            type="number"
+            min="0"
+            inputMode="decimal"
+            placeholder="0"
+            value={advanceAmount}
+            onChange={(e) => setAdvanceAmount(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex items-center justify-between rounded-lg bg-sand-100 px-4 py-3">
+        <span className="text-sm text-ink-700">To collect from guest</span>
+        <span className="text-base font-medium text-ink-900">{inr(remaining)}</span>
+      </div>
+
+      {(formError || error) && <p className="text-sm text-red-600">{formError || error}</p>}
+
+      <div className="flex flex-col gap-2">
+        <button type="submit" disabled={saving || periods.length === 0} className="btn-primary w-full">
+          {saving ? 'Saving' : 'Save offline booking'}
+        </button>
+        <button type="button" onClick={onCancel} className="btn-ghost w-full">
+          Back
+        </button>
+      </div>
+    </form>
   );
 }

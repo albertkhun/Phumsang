@@ -7,35 +7,38 @@ const notFound = (req, res, next) => {
   next(error);
 };
 
-// Central error handler. Must be registered last in server.js.
+// Central error handler. Must be registered last in app.js.
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Server error';
 
-  // Mongoose bad ObjectId
-  if (err.name === 'CastError') {
+  // Model validation (e.g. min/max, isEmail, gallery size)
+  if (err.name === 'SequelizeValidationError') {
     statusCode = 400;
-    message = `Invalid value for ${err.path}`;
+    message = (err.errors || []).map((e) => e.message).join(', ');
   }
 
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    statusCode = 400;
-    message = Object.values(err.errors)
-      .map((e) => e.message)
-      .join(', ');
-  }
-
-  // Mongoose duplicate key
-  if (err.code === 11000) {
+  // Unique index violation
+  if (err.name === 'SequelizeUniqueConstraintError') {
     statusCode = 409;
-    const field = Object.keys(err.keyValue || {})[0];
+    const field = err.errors?.[0]?.path;
     message = `Duplicate value for field: ${field}`;
   }
 
+  // A referenced record (homestay, user...) doesn't exist
+  if (err.name === 'SequelizeForeignKeyConstraintError') {
+    statusCode = 400;
+    message = 'A referenced record does not exist.';
+  }
+
   // eslint-disable-next-line no-console
-  if (process.env.NODE_ENV !== 'production') console.error(err);
+  if (process.env.NODE_ENV !== 'production' || statusCode >= 500) console.error(err);
+
+  // Don't leak SQL/driver details to clients in production.
+  if (statusCode >= 500 && process.env.NODE_ENV === 'production' && !err.statusCode) {
+    message = 'Server error';
+  }
 
   return failure(res, statusCode, message);
 };

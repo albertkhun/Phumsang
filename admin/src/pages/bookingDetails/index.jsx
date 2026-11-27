@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getBookingDetails } from '../../api/adminApi';
 import Loader from '../../components/common/Loader';
-import { inr } from '../../utils/format';
 import MessageComposer from '../../components/booking/MessageComposer';
-import { customerMessage, ownerMessage } from '../../utils/messageTemplates';
+import { SourceBadge } from '../../components/notifications/BookingAlertSummary';
+import { Badge } from '../../components/ui';
+import { inr, inr2, fmtDate, fmtDateTime, formatPhone, titleCase } from '../../utils/format';
 
 const Row = ({ label, children }) => (
   <div className="flex items-start justify-between gap-4 py-2.5">
@@ -12,6 +13,8 @@ const Row = ({ label, children }) => (
     <span className="text-right text-sm font-medium text-ink-900">{children}</span>
   </div>
 );
+
+const payoutTone = { pending: 'amber', paid: 'green' };
 
 export default function BookingDetails() {
   const { bookingId } = useParams();
@@ -26,50 +29,105 @@ export default function BookingDetails() {
       .catch((err) => setError(err.message));
   }, [bookingId]);
 
+  const a = b?.amounts;
+  const offline = b?.source === 'offline';
+
   return (
-    <div className="px-5 py-6 md:px-10 md:py-8">
+    <div className="px-4 py-6 md:px-10 md:py-8">
       <Link to="/bookings" className="text-sm text-lake-700">&larr; All bookings</Link>
       {error && <p className="mt-4 text-red-600">{error}</p>}
       {!b && !error && <Loader label="Loading booking..." />}
       {b && (
-        <div className="mt-3 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wide text-lake-600">{b.bookingId}</p>
-          <h1 className="font-display text-2xl text-ink-900 md:text-3xl">{b.homestay?.title}</h1>
+        <div className="mt-3 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-lake-600">{b.bookingId}</p>
+              <SourceBadge source={b.source} />
+              {b.channel && <Badge tone="amber">{titleCase(b.channel)}</Badge>}
+            </div>
+            <h1 className="font-display text-2xl text-ink-900 md:text-3xl">{b.homestay?.title}</h1>
 
-          <div className="card mt-5 divide-y divide-ink-500/10 px-5">
-            <Row label="Customer">{b.guest?.fullName || 'Guest'}</Row>
-            <Row label="Phone">{b.contactPhone || b.guest?.phone}</Row>
-            <Row label="Guests">{b.guestCount}</Row>
-            <Row label="Status"><span className="capitalize">{b.status.replace('_', ' ')}</span></Row>
-            <Row label="Payment"><span className="capitalize">{b.payment?.status}</span></Row>
-            <Row label="Slots">
-              {b.slots.map((s) => (
-                <span key={`${s.date}-${s.period}`} className="block capitalize">{s.date} &middot; {s.period}</span>
+            <div className="card mt-5 divide-y divide-ink-500/10 px-5">
+              <Row label="Customer">
+                {b.guest?.fullName || b.guestName || 'Guest'}
+                {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No PhumdhiX account</span>}
+              </Row>
+              <Row label="Phone">{formatPhone(b.contactPhone || b.guest?.phone)}</Row>
+              {b.guest?.email && <Row label="Email">{b.guest.email}</Row>}
+              <Row label="Owner">
+                {b.homestay?.owner ? (
+                  <Link className="text-lake-700" to={`/owners/${b.homestay.owner._id}`}>
+                    {b.homestay.owner.fullName}
+                  </Link>
+                ) : '—'}
+                {b.homestay?.owner?.phone && <span className="block text-xs font-normal text-ink-500">{formatPhone(b.homestay.owner.phone)}</span>}
+              </Row>
+              <Row label="Stay type">{b.stayType}</Row>
+              <Row label="Check-in">{fmtDate(b.checkIn)}</Row>
+              <Row label="Check-out">{b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'}</Row>
+              <Row label="Guests">{b.guestCount}</Row>
+              <Row label="Slots">
+                {b.slots.map((s) => (
+                  <span key={`${s.date}-${s.period}`} className="block capitalize">{s.date} &middot; {s.period}</span>
+                ))}
+              </Row>
+              <Row label="Status"><span className="capitalize">{titleCase(b.status)}</span></Row>
+              <Row label="Payment">{b.payment?.status === 'offline' ? 'Collected by owner' : titleCase(b.payment?.status)}</Row>
+              {b.payment?.payuTxnId && <Row label="PayU transaction">{b.payment.payuTxnId}</Row>}
+              {b.payment?.payuMihpayid && <Row label="PayU reference">{b.payment.payuMihpayid}{b.payment.payuMode ? ` · ${b.payment.payuMode}` : ''}</Row>}
+              <Row label={offline ? 'Entered by owner' : 'Confirmed'}>{fmtDateTime(b.confirmedAt || b.createdAt)}</Row>
+            </div>
+
+            <div className="card mt-4 divide-y divide-ink-500/10 px-5">
+              <Row label="Total booking amount">{inr(a.totalAmount)}</Row>
+              {a.discountAmount > 0 && (
+                <Row label={`Coupon ${a.couponCode || ''}`}>
+                  −{inr(a.discountAmount)}
+                  <span className="block text-xs font-normal text-ink-500">
+                    funded by {a.discountFundedBy === 'platform' ? 'PhumdhiX' : 'owner'} · off the at-homestay balance
+                  </span>
+                </Row>
+              )}
+              <Row label={offline ? 'Advance (received by owner)' : 'Advance paid (online via PhumdhiX)'}>{inr(a.advancePaid)}</Row>
+              <Row label="Remaining, payable to owner">{inr(a.remainingAmount)}</Row>
+            </div>
+
+            {!offline && b.payment?.status === 'paid' && (
+              <div className="card mt-4 divide-y divide-ink-500/10 px-5">
+                <Row label="Platform fee (incl. GST)">{inr2(a.platformFee)}</Row>
+                <Row label="Owner payout (PhumdhiX → owner)">{inr2(a.ownerPayout)}</Row>
+                <Row label="Payout status">
+                  <Badge tone={payoutTone[b.payout?.status] || 'ink'}>{titleCase(b.payout?.status)}</Badge>
+                  {b.payout?.status === 'paid' && (
+                    <span className="block text-xs font-normal text-ink-500">
+                      {titleCase(b.payout.method)} · {fmtDateTime(b.payout.paidAt)}{b.payout.reference ? ` · ${b.payout.reference}` : ''}
+                    </span>
+                  )}
+                </Row>
+                <div className="py-2.5 text-right">
+                  <Link to={`/payments?q=${encodeURIComponent(b.bookingId)}`} className="text-sm font-medium text-lake-700">
+                    Manage payout →
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <h2 className="font-display text-xl text-ink-900">Send messages</h2>
+            <p className="text-sm text-ink-500">Nothing is sent automatically. Review, then send from WhatsApp or SMS.</p>
+            <div className="mt-3 flex flex-col gap-4">
+              {b.messages.length === 0 && <p className="text-sm text-ink-500">No messages for a booking in this state.</p>}
+              {b.messages.map((m) => (
+                <MessageComposer
+                  key={m.key}
+                  title={`${m.title} → ${m.recipient === 'owner' ? 'owner' : 'customer'}`}
+                  name={m.name}
+                  phone={m.phone}
+                  template={m.text}
+                />
               ))}
-            </Row>
-          </div>
-
-          <div className="card mt-4 divide-y divide-ink-500/10 px-5">
-            <Row label="Total booking amount">{inr(b.amounts.totalAmount)}</Row>
-            <Row label="Advance paid (online)">{inr(b.amounts.advancePaid)}</Row>
-            <Row label="Remaining, payable to owner">{inr(b.amounts.remainingAmount)}</Row>
-          </div>
-
-          <h2 className="mt-8 font-display text-xl text-ink-900">Send messages</h2>
-          <p className="text-sm text-ink-500">Nothing is sent automatically. You review, then send from WhatsApp or SMS.</p>
-          <div className="mt-3 flex flex-col gap-4">
-            <MessageComposer
-              title="Message to customer"
-              name={b.guest?.fullName}
-              phone={b.contactPhone || b.guest?.phone}
-              template={customerMessage(b)}
-            />
-            <MessageComposer
-              title="Message to homestay owner"
-              name={b.homestay?.owner?.fullName}
-              phone={b.homestay?.owner?.phone}
-              template={ownerMessage(b)}
-            />
+            </div>
           </div>
         </div>
       )}

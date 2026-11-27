@@ -4,10 +4,9 @@
 // Note: it saves the notification but can't push a live socket event (separate process);
 // the admin panel picks it up on its next refresh (focus / 60 s).
 require('dotenv').config();
-const mongoose = require('mongoose');
-const env = require('../config/env');
-const Booking = require('../models/Booking');
-require('../models/Homestay');
+const { connectDB, sequelize } = require('../config/db');
+const { Booking } = require('../models');
+const { include } = require('../services/bookingService');
 const { notifyBookingConfirmed } = require('../services/notificationService');
 
 const run = async () => {
@@ -16,13 +15,16 @@ const run = async () => {
     console.error('Usage: node src/scripts/notifyBooking.js <bookingId>');
     process.exit(1);
   }
-  await mongoose.connect(env.mongoUri);
-  const booking = await Booking.findOne({ bookingId }).populate('homestay');
+  await connectDB();
+  const booking = await Booking.findOne({
+    where: { bookingId },
+    include: [include.slots, include.homestay(['id', 'title', 'dayPrice', 'nightPrice'])],
+  });
   if (!booking) throw new Error(`Booking ${bookingId} not found`);
   if (booking.status !== 'confirmed') throw new Error(`Booking is ${booking.status}, not confirmed`);
   const created = await notifyBookingConfirmed(booking);
   console.log(created.length ? `Created ${created.length} notification(s).` : 'Already notified (nothing to do).');
-  await mongoose.disconnect();
+  await sequelize.close();
 };
 
 run().catch((err) => {

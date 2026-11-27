@@ -3,9 +3,9 @@ import { useAuth } from '../../context/AuthContext';
 
 const items = [
   { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/search', label: 'Search', icon: 'search' },
+  { to: '/map', label: 'Map', icon: 'map' },
   { to: '/bookings', label: 'Bookings', icon: 'luggage' },
-  { to: '/favorites', label: 'Favorites', icon: 'favorite' },
+  { to: '/favorites', label: 'Saved', icon: 'favorite' },
 ];
 
 export default function BottomNav() {
@@ -13,27 +13,31 @@ export default function BottomNav() {
 
   const profileItem = isAuthenticated
     ? { to: '/profile', label: 'Profile', icon: 'person' }
-    : { to: '/login', label: 'Login', icon: 'person' };
+    : { to: '/login', label: 'Sign in', icon: 'person' };
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-outline-variant/30 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed inset-x-0 bottom-0 z-50 px-3 md:hidden"
+      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-5 rounded-[22px] border border-outline-variant/70 bg-surface-bright/90 p-1.5 shadow-pill backdrop-blur-xl">
         {[...items, profileItem].map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 py-3.5 font-label-sm text-[11px] transition-colors ${
-                isActive ? 'text-primary' : 'text-on-surface-variant'
+              `flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 font-label-sm text-[10.5px] font-semibold tracking-normal transition-colors ${
+                isActive ? 'bg-primary text-on-primary' : 'text-on-surface-variant active:bg-surface-container'
               }`
             }
           >
-            <span className="material-symbols-outlined !text-[25px]">{item.icon}</span>
-            {item.label}
+            {({ isActive }) => (
+              <>
+                <span className={`material-symbols-outlined !text-[23px] ${isActive ? 'filled' : ''}`}>{item.icon}</span>
+                {item.label}
+              </>
+            )}
           </NavLink>
         ))}
       </div>

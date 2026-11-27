@@ -1,12 +1,44 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import useHomestayWizard, { STEP_COUNT, STEP_LABELS } from './useHomestayWizard';
 import Loader from '../../components/common/Loader';
 import PhoneInput from '../../components/common/PhoneInput';
+import PageHeader, { BackLink } from '../../components/common/PageHeader';
+import Icon from '../../components/common/Icon';
+import LocationPicker from '../../components/common/LocationPicker';
 import { AMENITIES } from '../../constants/amenities';
+import { getAmenityIcon } from '../../utils/amenityIcons';
+import { inr } from '../../utils/format';
 
-// Powers both "Add New Homestay" (no :id in the route) and "Edit Homestay"
-// (:id present) - same unified, responsive multi-step form either way.
+function FieldError({ children }) {
+  if (!children) return null;
+  return <p className="mt-2 text-xs text-red-600">{children}</p>;
+}
+
+function StepHeading({ title, description }) {
+  return (
+    <div>
+      <h2 className="text-lg font-medium text-ink-900">{title}</h2>
+      {description && <p className="mt-1 text-sm text-ink-500">{description}</p>}
+    </div>
+  );
+}
+
+function RemoveButton({ onClick, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-ink-900 shadow-soft transition-colors hover:bg-white"
+    >
+      <Icon name="close" size={16} />
+    </button>
+  );
+}
+
+// Powers both "Add homestay" (no :id in the route) and "Edit homestay"
+// (:id present) - same responsive multi-step form either way.
 export default function HomestayWizard() {
   const { id: homestayId } = useParams();
   const navigate = useNavigate();
@@ -41,22 +73,20 @@ export default function HomestayWizard() {
   } = useHomestayWizard(homestayId);
 
   // After a successful save, send the owner back to the homestay's detail
-  // page so they can see the updated listing (guest-style view + Edit button).
+  // page so they can see the updated listing.
   useEffect(() => {
     if (!success || !homestay?._id) return;
     const t = setTimeout(() => navigate(`/homestays/${homestay._id}`), 900);
     return () => clearTimeout(t);
   }, [success, homestay, navigate]);
 
-  if (loading) return <Loader label="Loading your homestay..." />;
+  if (loading) return <Loader label="Loading your homestay" />;
 
   if (homestayId && !homestay && !loading) {
     return (
-      <div className="p-6 text-center">
-        <p className="text-ink-700">{error || 'Homestay not found.'}</p>
-        <Link to="/homestays" className="mt-3 inline-block text-sm font-semibold text-lake-700 hover:underline">
-          &larr; Back to My Homestays
-        </Link>
+      <div className="page">
+        <BackLink to="/homestays">My homestay</BackLink>
+        <p className="mt-4 text-sm text-ink-700">{error || 'Homestay not found.'}</p>
       </div>
     );
   }
@@ -87,211 +117,194 @@ export default function HomestayWizard() {
   };
 
   return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <Link
-        to={homestay ? `/homestays/${homestay._id}` : '/homestays'}
-        className="text-sm font-medium text-lake-700 hover:underline"
-      >
-        &larr; {homestay ? 'Back to listing' : 'Back to My Homestays'}
-      </Link>
-      <div className="mt-2 flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
-            {homestay ? 'Edit Homestay' : 'Add New Homestay'}
-          </h1>
-          <p className="mt-1 text-sm text-ink-500 sm:text-base">
-            {homestay
-              ? 'Walk through each step to update your listing.'
-              : 'List your serene retreat on the waters of Loktak Lake.'}
-          </p>
-        </div>
-      </div>
+    <div className="page">
+      <PageHeader
+        back={homestay ? { to: `/homestays/${homestay._id}`, label: homestay.title } : { to: '/homestays', label: 'My homestay' }}
+        title={homestay ? 'Edit homestay' : 'Add homestay'}
+        description={
+          homestay
+            ? 'Go through each step to update your listing'
+            : 'Eight short steps. You can edit any of it later.'
+        }
+      />
 
-      <div className="card mt-6 p-5 sm:p-8">
-        {/* ---------- Progress indicator ---------- */}
-        <div className="w-full">
-          <div className="flex items-center">
+      <div className="card mt-6 max-w-3xl p-5 md:p-8">
+        {/* Progress */}
+        <div>
+          <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${STEP_COUNT}, minmax(0, 1fr))` }}>
             {Array.from({ length: STEP_COUNT }, (_, i) => i + 1).map((s) => (
-              <div key={s} className="flex flex-1 items-center last:flex-none">
+              <li key={s}>
                 <button
                   type="button"
                   onClick={() => goToStep(s)}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition ${
-                    s === step
-                      ? 'bg-lake-600 text-white'
-                      : s < step
-                      ? 'bg-lake-100 text-lake-700'
-                      : 'bg-ink-500/10 text-ink-500'
-                  }`}
+                  aria-label={`Step ${s}: ${STEP_LABELS[s - 1]}`}
+                  aria-current={s === step ? 'step' : undefined}
+                  className="group block w-full py-2"
                 >
-                  {s < step ? '✓' : s}
+                  <span
+                    className={`block h-1 rounded-full transition-colors ${
+                      s <= step ? 'bg-lake-800' : 'bg-sand-300 group-hover:bg-ink-300'
+                    }`}
+                  />
                 </button>
-                {s !== STEP_COUNT && (
-                  <div className={`mx-2 h-0.5 flex-1 rounded ${s < step ? 'bg-lake-500' : 'bg-ink-500/10'}`} />
-                )}
-              </div>
+              </li>
             ))}
-          </div>
-          <p className="mt-2 text-xs font-medium uppercase tracking-wide text-lake-700">
-            Step {step} of {STEP_COUNT} &middot; {STEP_LABELS[step - 1]}
+          </ol>
+          <p className="mt-1 text-sm text-ink-500">
+            <span className="font-mono">
+              {step}/{STEP_COUNT}
+            </span>{' '}
+            · {STEP_LABELS[step - 1]}
           </p>
         </div>
 
-        {/* ---------- Step content ---------- */}
         <div className="mt-8">
           {step === 1 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Basic Information</h2>
-              <p className="mt-1 text-sm text-ink-500">Tell guests what makes your homestay special.</p>
+              <StepHeading title="Basic information" description="The name and description guests see first" />
 
-              <label className="mb-1.5 mt-5 block text-sm font-medium text-ink-700">Homestay Name</label>
+              <label className="field-label mt-6" htmlFor="hw-title">Homestay name</label>
               <input
+                id="hw-title"
                 className="input"
-                placeholder="e.g., Sangai Floating Cottage"
+                placeholder="e.g. Sangai Floating Cottage"
                 value={form.title}
                 onChange={(e) => updateField('title', e.target.value)}
               />
-              {stepErrors.title && <p className="mt-1 text-xs text-red-600">{stepErrors.title}</p>}
+              <FieldError>{stepErrors.title}</FieldError>
 
-              <label className="mb-1.5 mt-4 block text-sm font-medium text-ink-700">Description</label>
+              <label className="field-label mt-5" htmlFor="hw-description">Description</label>
               <textarea
-                className="input min-h-[140px]"
-                placeholder="Describe the unique experience, the view, and the hospitality..."
+                id="hw-description"
+                className="input h-auto min-h-36 py-2 leading-6"
+                placeholder="The view, the rooms, the food, how guests reach you"
                 value={form.description}
                 onChange={(e) => updateField('description', e.target.value)}
               />
-              {stepErrors.description && (
-                <p className="mt-1 text-xs text-red-600">{stepErrors.description}</p>
-              )}
+              <FieldError>{stepErrors.description}</FieldError>
             </div>
           )}
 
           {step === 2 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Location</h2>
-              <p className="mt-1 text-sm text-ink-500">Where is your homestay located?</p>
+              <StepHeading title="Location" description="Where guests will find your homestay" />
 
-              <label className="mb-1.5 mt-5 block text-sm font-medium text-ink-700">
-                Address / Village
-              </label>
+              <label className="field-label mt-6" htmlFor="hw-address">Address or village</label>
               <input
+                id="hw-address"
                 className="input"
-                placeholder="e.g., Champu Khangpok, Loktak Lake"
+                placeholder="e.g. Champu Khangpok, Loktak Lake"
                 value={form.address}
                 onChange={(e) => updateField('address', e.target.value)}
               />
-              {stepErrors.address && <p className="mt-1 text-xs text-red-600">{stepErrors.address}</p>}
+              <FieldError>{stepErrors.address}</FieldError>
 
-              <div className="mb-1.5 mt-4 flex items-center justify-between">
-                <label className="block text-sm font-medium text-ink-700">Exact Google Maps Pin</label>
+              <div className="mb-2 mt-5 flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-ink-700">Google Maps pin</span>
                 <button
                   type="button"
                   onClick={handleLocateMe}
                   disabled={locating}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-lake-700 hover:underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-lake-800 hover:underline disabled:opacity-50"
                 >
-                  <LocateIcon className="h-3.5 w-3.5" />
-                  {locating ? 'Detecting...' : 'Use my current location'}
+                  <Icon name="my_location" size={16} />
+                  {locating ? 'Detecting' : 'Use my current location'}
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <LocationPicker
+                lat={form.lat}
+                lng={form.lng}
+                onChange={(lat, lng) => {
+                  updateField('lat', lat);
+                  updateField('lng', lng);
+                }}
+              />
+              <div className="mt-3 grid grid-cols-2 gap-3">
                 <input
                   type="number"
                   step="any"
-                  className="input"
+                  className="input font-mono"
                   placeholder="Latitude"
+                  aria-label="Latitude"
                   value={form.lat}
                   onChange={(e) => updateField('lat', e.target.value)}
                 />
                 <input
                   type="number"
                   step="any"
-                  className="input"
+                  className="input font-mono"
                   placeholder="Longitude"
+                  aria-label="Longitude"
                   value={form.lng}
                   onChange={(e) => updateField('lng', e.target.value)}
                 />
               </div>
-              {locateError && <p className="mt-1 text-xs text-red-600">{locateError}</p>}
-              {stepErrors.pin && <p className="mt-1 text-xs text-red-600">{stepErrors.pin}</p>}
+              <FieldError>{locateError}</FieldError>
+              <FieldError>{stepErrors.pin}</FieldError>
 
-              <p className="mt-2 text-xs text-ink-500">
-                Tip: open Google Maps, drop a pin on your homestay, and copy the latitude/longitude from
-                the share link.
+              <p className="mt-2 text-xs leading-5 text-ink-500">
+                Or type the latitude and longitude yourself.
               </p>
 
-              <div className="mt-4 rounded-xl bg-lake-50 px-4 py-3 text-xs text-lake-700">
-                Exact location is hidden from guests until booking confirmation.
-              </div>
+              <p className="mt-4 flex items-center gap-2 rounded-lg bg-sand-100 px-3 py-2 text-sm text-ink-700">
+                <Icon name="lock" size={16} className="text-ink-500" />
+                Guests see the exact location only after their booking is confirmed
+              </p>
             </div>
           )}
 
           {step === 3 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Capacity &amp; Pricing</h2>
-              <p className="mt-1 text-sm text-ink-500">
-                How many guests can you host, and at what price?
-              </p>
+              <StepHeading title="Capacity and prices" description="Guests pay per person for each day or night slot" />
 
-              <div className="mt-5 grid grid-cols-2 gap-4">
+              <div className="mt-6 grid grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-ink-700">
-                    Number of Rooms
-                  </label>
+                  <label className="field-label" htmlFor="hw-rooms">Rooms</label>
                   <input
+                    id="hw-rooms"
                     type="number"
                     min={1}
                     className="input"
                     value={form.rooms}
                     onChange={(e) => updateField('rooms', e.target.value)}
                   />
-                  {stepErrors.rooms && <p className="mt-1 text-xs text-red-600">{stepErrors.rooms}</p>}
+                  <FieldError>{stepErrors.rooms}</FieldError>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-ink-700">Maximum Guests</label>
+                  <label className="field-label" htmlFor="hw-guests">Maximum guests</label>
                   <input
+                    id="hw-guests"
                     type="number"
                     min={1}
                     className="input"
                     value={form.maxGuests}
                     onChange={(e) => updateField('maxGuests', e.target.value)}
                   />
-                  {stepErrors.maxGuests && (
-                    <p className="mt-1 text-xs text-red-600">{stepErrors.maxGuests}</p>
-                  )}
+                  <FieldError>{stepErrors.maxGuests}</FieldError>
                 </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-4">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-ink-700">
-                    Day Stay Price (&#8377; per person)
-                  </label>
+                  <label className="field-label" htmlFor="hw-day">Day price (₹ per person)</label>
                   <input
+                    id="hw-day"
                     type="number"
                     min={0}
                     className="input"
                     value={form.dayPrice}
                     onChange={(e) => updateField('dayPrice', e.target.value)}
                   />
-                  {stepErrors.dayPrice && (
-                    <p className="mt-1 text-xs text-red-600">{stepErrors.dayPrice}</p>
-                  )}
+                  <FieldError>{stepErrors.dayPrice}</FieldError>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-ink-700">
-                    Night Stay Price (&#8377; per person)
-                  </label>
+                  <label className="field-label" htmlFor="hw-night">Night price (₹ per person)</label>
                   <input
+                    id="hw-night"
                     type="number"
                     min={0}
                     className="input"
                     value={form.nightPrice}
                     onChange={(e) => updateField('nightPrice', e.target.value)}
                   />
-                  {stepErrors.nightPrice && (
-                    <p className="mt-1 text-xs text-red-600">{stepErrors.nightPrice}</p>
-                  )}
+                  <FieldError>{stepErrors.nightPrice}</FieldError>
                 </div>
               </div>
             </div>
@@ -299,99 +312,86 @@ export default function HomestayWizard() {
 
           {step === 4 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Amenities</h2>
-              <p className="mt-1 text-sm text-ink-500">Select everything you offer guests.</p>
+              <StepHeading title="Amenities" description="Select everything you offer guests" />
 
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {AMENITIES.map((amenity) => {
                   const checked = form.amenities.includes(amenity);
                   return (
                     <label
                       key={amenity}
-                      className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
-                        checked
-                          ? 'border-lake-600 bg-lake-50 text-lake-700'
-                          : 'border-ink-500/15 text-ink-700 hover:border-lake-300'
+                      className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-sm transition-colors ${
+                        checked ? 'border-lake-800 bg-lake-50 text-ink-900' : 'border-line text-ink-700 hover:bg-sand-50'
                       }`}
                     >
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-lake-600"
+                        className="sr-only"
                         checked={checked}
                         onChange={() => toggleAmenity(amenity)}
                       />
-                      {amenity}
+                      <Icon name={getAmenityIcon(amenity)} className={checked ? 'text-lake-800' : 'text-ink-500'} />
+                      <span className="flex-1 truncate">{amenity}</span>
+                      {checked && <Icon name="check" size={16} className="text-lake-800" />}
                     </label>
                   );
                 })}
               </div>
-              {stepErrors.amenities && (
-                <p className="mt-3 text-xs text-red-600">{stepErrors.amenities}</p>
-              )}
+              <FieldError>{stepErrors.amenities}</FieldError>
             </div>
           )}
 
           {step === 5 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Additional Charges</h2>
-              <p className="mt-1 text-sm text-ink-500">
-                Optional add-on charges guests can opt into. Leave blank if not applicable.
-              </p>
-
-              <label className="mb-1.5 mt-5 block text-sm font-medium text-ink-700">
-                Kitchen Usage Charge (&#8377;)
-              </label>
-              <input
-                type="number"
-                min={0}
-                className="input"
-                placeholder="Optional"
-                value={form.kitchenCharge}
-                onChange={(e) => updateField('kitchenCharge', e.target.value)}
+              <StepHeading
+                title="Additional charges"
+                description="Optional extras guests pay at the homestay. Leave blank if you don't charge for them."
               />
 
-              <label className="mb-1.5 mt-4 block text-sm font-medium text-ink-700">
-                Boat Pickup &amp; Drop Charge (&#8377;)
-              </label>
-              <input
-                type="number"
-                min={0}
-                className="input"
-                placeholder="Optional"
-                value={form.boatPickupCharge}
-                onChange={(e) => updateField('boatPickupCharge', e.target.value)}
-              />
+              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="field-label" htmlFor="hw-kitchen">Kitchen use (₹)</label>
+                  <input
+                    id="hw-kitchen"
+                    type="number"
+                    min={0}
+                    className="input"
+                    placeholder="Optional"
+                    value={form.kitchenCharge}
+                    onChange={(e) => updateField('kitchenCharge', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="hw-boat">Boat pickup and drop (₹)</label>
+                  <input
+                    id="hw-boat"
+                    type="number"
+                    min={0}
+                    className="input"
+                    placeholder="Optional"
+                    value={form.boatPickupCharge}
+                    onChange={(e) => updateField('boatPickupCharge', e.target.value)}
+                  />
+                </div>
+              </div>
             </div>
           )}
 
           {step === 6 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Photos</h2>
-              <p className="mt-1 text-sm text-ink-500">
-                Great photos help guests picture their stay. Upload one cover photo and 5-20 gallery
-                photos.
-              </p>
+              <StepHeading title="Photos" description="One cover photo and 5 to 20 gallery photos" />
 
-              {/* Cover photo */}
-              <div className="mt-5">
-                <label className="mb-1.5 block text-sm font-medium text-ink-700">
-                  Cover Photo (required)
-                </label>
+              <div className="mt-6">
+                <span className="field-label">Cover photo</span>
                 {hasCoverImage ? (
-                  <div className="group relative w-48 overflow-hidden rounded-xl border border-ink-500/10">
-                    <img src={coverImagePreview} alt="Cover" className="h-32 w-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={removeCoverImage}
-                      className="absolute right-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white opacity-0 transition group-hover:opacity-100"
-                    >
-                      &times;
-                    </button>
+                  <div className="relative w-56 overflow-hidden rounded-lg border border-line">
+                    <img src={coverImagePreview} alt="Cover" className="aspect-[4/3] w-full object-cover" />
+                    <RemoveButton onClick={removeCoverImage} label="Remove cover photo" />
                   </div>
                 ) : (
-                  <label className="flex w-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-lake-200 bg-lake-50/40 px-4 py-8 text-center text-xs text-ink-500 hover:border-lake-400">
-                    <span className="font-semibold text-lake-700">Browse</span>
-                    <span className="mt-1">1 cover photo</span>
+                  <label className="flex aspect-[4/3] w-56 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 text-sm text-ink-500 transition-colors hover:bg-sand-50">
+                    <Icon name="add_photo_alternate" size={24} />
+                    <span className="font-medium text-lake-800">Choose cover photo</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -400,50 +400,33 @@ export default function HomestayWizard() {
                     />
                   </label>
                 )}
-                {stepErrors.coverImage && (
-                  <p className="mt-1 text-xs text-red-600">{stepErrors.coverImage}</p>
-                )}
+                <FieldError>{stepErrors.coverImage}</FieldError>
               </div>
 
-              {/* Gallery photos */}
-              <div className="mt-6">
-                <div className="flex items-center justify-between">
-                  <label className="block text-sm font-medium text-ink-700">Gallery Photos</label>
-                  <span className="text-xs text-ink-500">{galleryCount} / 20 (min 5)</span>
+              <div className="mt-8">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-sm font-medium text-ink-700">Gallery</span>
+                  <span className="meta">{galleryCount} of 20 · at least 5</span>
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-3">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {existingGalleryImages.map((img) => (
-                    <div
-                      key={img.publicId}
-                      className="group relative h-24 w-24 overflow-hidden rounded-lg"
-                    >
+                    <div key={img.publicId} className="relative aspect-square overflow-hidden rounded-lg">
                       <img src={img.url} alt="" className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removeExistingGalleryImage(img.publicId)}
-                        className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-xs text-white opacity-0 transition group-hover:opacity-100"
-                      >
-                        &times;
-                      </button>
+                      <RemoveButton onClick={() => removeExistingGalleryImage(img.publicId)} label="Remove photo" />
                     </div>
                   ))}
                   {newGalleryPreviews.map((url, i) => (
-                    <div key={url} className="group relative h-24 w-24 overflow-hidden rounded-lg">
+                    <div key={url} className="relative aspect-square overflow-hidden rounded-lg">
                       <img src={url} alt="" className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removeNewGalleryImage(i)}
-                        className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 py-0.5 text-xs text-white opacity-0 transition group-hover:opacity-100"
-                      >
-                        &times;
-                      </button>
+                      <RemoveButton onClick={() => removeNewGalleryImage(i)} label="Remove photo" />
                     </div>
                   ))}
 
                   {galleryCount < 20 && (
-                    <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-lake-200 bg-lake-50/40 text-center text-[11px] text-lake-700 hover:border-lake-400">
-                      <span className="font-semibold">+ Add</span>
+                    <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 text-xs text-ink-500 transition-colors hover:bg-sand-50">
+                      <Icon name="add" size={20} />
+                      Add photos
                       <input
                         type="file"
                         accept="image/*"
@@ -454,130 +437,113 @@ export default function HomestayWizard() {
                     </label>
                   )}
                 </div>
-                {stepErrors.gallery && <p className="mt-2 text-xs text-red-600">{stepErrors.gallery}</p>}
+                <FieldError>{stepErrors.gallery}</FieldError>
               </div>
             </div>
           )}
 
           {step === 7 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Contact Details</h2>
-              <p className="mt-1 text-sm text-ink-500">How should confirmed guests reach you?</p>
+              <StepHeading title="Contact details" description="How confirmed guests reach you" />
 
-              <label className="mb-1.5 mt-5 block text-sm font-medium text-ink-700">Owner Name</label>
+              <label className="field-label mt-6" htmlFor="hw-contact-name">Owner name</label>
               <input
+                id="hw-contact-name"
                 className="input"
-                placeholder="e.g., Ibemhal Devi"
+                placeholder="Your full name"
                 value={form.contactName}
                 onChange={(e) => updateField('contactName', e.target.value)}
               />
-              {stepErrors.contactName && (
-                <p className="mt-1 text-xs text-red-600">{stepErrors.contactName}</p>
-              )}
+              <FieldError>{stepErrors.contactName}</FieldError>
 
-              <label className="mb-1.5 mt-4 block text-sm font-medium text-ink-700">Contact Number</label>
-              <PhoneInput value={form.contactPhone} onChange={(val) => updateField('contactPhone', val)} />
-              {stepErrors.contactPhone && (
-                <p className="mt-1 text-xs text-red-600">{stepErrors.contactPhone}</p>
-              )}
+              <label className="field-label mt-5" htmlFor="hw-contact-phone">Contact number</label>
+              <PhoneInput id="hw-contact-phone" value={form.contactPhone} onChange={(val) => updateField('contactPhone', val)} />
+              <FieldError>{stepErrors.contactPhone}</FieldError>
 
-              <div className="mt-4 rounded-xl bg-lake-50 px-4 py-3 text-xs text-lake-700">
-                Contact details remain hidden until a booking is confirmed.
-              </div>
+              <p className="mt-4 flex items-center gap-2 rounded-lg bg-sand-100 px-3 py-2 text-sm text-ink-700">
+                <Icon name="lock" size={16} className="text-ink-500" />
+                Guests see your contact details only after their booking is confirmed
+              </p>
             </div>
           )}
 
           {step === 8 && (
             <div>
-              <h2 className="font-display text-lg font-bold text-ink-800">Review &amp; Create</h2>
-              <p className="mt-1 text-sm text-ink-500">Double-check everything before you publish.</p>
+              <StepHeading title="Review" description="Check everything before you save" />
 
-              <ReviewSection title="Basic Information" onEdit={() => goToStep(1)}>
-                <ReviewRow label="Name" value={form.title} />
-                <ReviewRow label="Description" value={form.description} />
-              </ReviewSection>
+              <div className="mt-6 divide-y divide-line rounded-lg border border-line">
+                <ReviewSection title="Basic information" onEdit={() => goToStep(1)}>
+                  <ReviewRow label="Name" value={form.title} />
+                  <ReviewRow label="Description" value={form.description} />
+                </ReviewSection>
 
-              <ReviewSection title="Location" onEdit={() => goToStep(2)}>
-                <ReviewRow label="Address / Village" value={form.address} />
-                <ReviewRow label="Map Pin" value={`${form.lat}, ${form.lng}`} />
-              </ReviewSection>
+                <ReviewSection title="Location" onEdit={() => goToStep(2)}>
+                  <ReviewRow label="Address" value={form.address} />
+                  <ReviewRow label="Map pin" value={form.lat || form.lng ? <span className="font-mono">{`${form.lat}, ${form.lng}`}</span> : ''} />
+                </ReviewSection>
 
-              <ReviewSection title="Capacity & Pricing" onEdit={() => goToStep(3)}>
-                <ReviewRow label="Rooms" value={form.rooms} />
-                <ReviewRow label="Max Guests" value={form.maxGuests} />
-                <ReviewRow label="Day Price" value={`₹${form.dayPrice} / person`} />
-                <ReviewRow label="Night Price" value={`₹${form.nightPrice} / person`} />
-              </ReviewSection>
+                <ReviewSection title="Capacity and prices" onEdit={() => goToStep(3)}>
+                  <ReviewRow label="Rooms" value={form.rooms} />
+                  <ReviewRow label="Max guests" value={form.maxGuests} />
+                  <ReviewRow label="Day price" value={`${inr(form.dayPrice)} per person`} />
+                  <ReviewRow label="Night price" value={`${inr(form.nightPrice)} per person`} />
+                </ReviewSection>
 
-              <ReviewSection title="Amenities" onEdit={() => goToStep(4)}>
-                {form.amenities.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {form.amenities.map((a) => (
-                      <span key={a} className="rounded-full bg-sand-100 px-3 py-1 text-xs text-ink-700">
-                        {a}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-ink-500">None selected</p>
-                )}
-              </ReviewSection>
-
-              <ReviewSection title="Additional Charges" onEdit={() => goToStep(5)}>
-                <ReviewRow
-                  label="Kitchen Usage Charge"
-                  value={form.kitchenCharge ? `₹${form.kitchenCharge}` : '—'}
-                />
-                <ReviewRow
-                  label="Boat Pickup & Drop Charge"
-                  value={form.boatPickupCharge ? `₹${form.boatPickupCharge}` : '—'}
-                />
-              </ReviewSection>
-
-              <ReviewSection title="Photos" onEdit={() => goToStep(6)}>
-                <div className="flex flex-wrap gap-2">
-                  {coverImagePreview && (
-                    <div className="relative h-16 w-16 overflow-hidden rounded-lg ring-2 ring-lake-500">
-                      <img src={coverImagePreview} alt="Cover" className="h-full w-full object-cover" />
-                    </div>
+                <ReviewSection title="Amenities" onEdit={() => goToStep(4)}>
+                  {form.amenities.length > 0 ? (
+                    <p className="text-sm text-ink-900">{form.amenities.join(', ')}</p>
+                  ) : (
+                    <p className="text-sm text-ink-500">None selected</p>
                   )}
-                  {[...existingGalleryImages.map((img) => img.url), ...newGalleryPreviews].map(
-                    (url, i) => (
-                      <div key={i} className="h-16 w-16 overflow-hidden rounded-lg">
+                </ReviewSection>
+
+                <ReviewSection title="Additional charges" onEdit={() => goToStep(5)}>
+                  <ReviewRow label="Kitchen use" value={form.kitchenCharge ? inr(form.kitchenCharge) : '—'} />
+                  <ReviewRow label="Boat pickup and drop" value={form.boatPickupCharge ? inr(form.boatPickupCharge) : '—'} />
+                </ReviewSection>
+
+                <ReviewSection title="Photos" onEdit={() => goToStep(6)}>
+                  <div className="flex flex-wrap gap-2">
+                    {coverImagePreview && (
+                      <div className="h-16 w-16 overflow-hidden rounded-md ring-2 ring-lake-800 ring-offset-1">
+                        <img src={coverImagePreview} alt="Cover" className="h-full w-full object-cover" />
+                      </div>
+                    )}
+                    {[...existingGalleryImages.map((img) => img.url), ...newGalleryPreviews].map((url, i) => (
+                      <div key={i} className="h-16 w-16 overflow-hidden rounded-md">
                         <img src={url} alt="" className="h-full w-full object-cover" />
                       </div>
-                    )
-                  )}
-                </div>
-              </ReviewSection>
+                    ))}
+                  </div>
+                </ReviewSection>
 
-              <ReviewSection title="Contact Details" onEdit={() => goToStep(7)}>
-                <ReviewRow label="Owner Name" value={form.contactName} />
-                <ReviewRow
-                  label="Contact Number"
-                  value={form.contactPhone ? `+91 ${form.contactPhone}` : ''}
-                />
-              </ReviewSection>
+                <ReviewSection title="Contact details" onEdit={() => goToStep(7)}>
+                  <ReviewRow label="Owner name" value={form.contactName} />
+                  <ReviewRow
+                    label="Contact number"
+                    value={form.contactPhone ? <span className="font-mono">+91 {form.contactPhone}</span> : ''}
+                  />
+                </ReviewSection>
+              </div>
             </div>
           )}
         </div>
 
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-        {success && <p className="mt-4 text-sm text-lake-700">{success}</p>}
+        {success && (
+          <p className="mt-4 flex items-center gap-2 text-sm text-lake-800">
+            <Icon name="check_circle" />
+            {success}
+          </p>
+        )}
 
-        {/* ---------- Previous / Next / Create navigation ---------- */}
-        <div className="mt-6 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={goPrev}
-            disabled={step === 1}
-            className="btn-secondary disabled:opacity-40"
-          >
+        <div className="mt-8 flex items-center justify-between border-t border-line pt-6">
+          <button type="button" onClick={goPrev} disabled={step === 1} className="btn-secondary">
             Previous
           </button>
           {step === STEP_COUNT ? (
             <button type="button" onClick={handleSubmit} disabled={saving} className="btn-primary">
-              {saving ? 'Saving...' : homestay ? 'Save Changes' : 'Create Homestay'}
+              {saving ? 'Saving' : homestay ? 'Save changes' : 'Create homestay'}
             </button>
           ) : (
             <button type="button" onClick={goNext} className="btn-primary">
@@ -592,36 +558,23 @@ export default function HomestayWizard() {
 
 function ReviewSection({ title, onEdit, children }) {
   return (
-    <div className="mt-5 rounded-xl border border-ink-500/10 p-4">
+    <section className="p-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-ink-900">{title}</h3>
-        <button type="button" onClick={onEdit} className="text-xs font-medium text-lake-700 hover:underline">
+        <h3 className="text-sm font-medium text-ink-900">{title}</h3>
+        <button type="button" onClick={onEdit} className="text-sm font-medium text-lake-800 hover:underline">
           Edit
         </button>
       </div>
       <div className="mt-2 space-y-1">{children}</div>
-    </div>
+    </section>
   );
 }
 
 function ReviewRow({ label, value }) {
   return (
-    <p className="text-sm text-ink-700">
-      <span className="text-ink-500">{label}: </span>
-      {value || '—'}
-    </p>
-  );
-}
-
-function LocateIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <circle cx="12" cy="12" r="3" />
-      <path
-        d="M12 2v3M12 19v3M2 12h3M19 12h3"
-        strokeLinecap="round"
-      />
-      <circle cx="12" cy="12" r="8" />
-    </svg>
+    <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-3 text-sm">
+      <span className="text-ink-500">{label}</span>
+      <span className="whitespace-pre-line text-ink-900">{value || '—'}</span>
+    </div>
   );
 }

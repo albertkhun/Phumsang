@@ -53,24 +53,24 @@ export default function MiniCalendar({ selectedDate, onSelect, className = '' })
   };
 
   return (
-    <div className={`bg-surface-container-low rounded-md p-4 ${className}`}>
+    <div className={`rounded-lg border border-outline-variant/70 bg-surface-bright p-4 ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <button
           type="button"
           aria-label="Previous month"
           onClick={goPrevMonth}
-          className="p-1 rounded-full hover:bg-surface-container-high text-on-surface transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/70 text-on-surface transition-colors hover:bg-surface-container-low"
         >
           <span className="material-symbols-outlined">chevron_left</span>
         </button>
-        <span className="font-headline-md text-[16px] font-bold text-on-surface">
+        <span className="text-[18px] font-bold text-on-surface">
           {MONTH_NAMES[viewMonth]} {viewYear}
         </span>
         <button
           type="button"
           aria-label="Next month"
           onClick={goNextMonth}
-          className="p-1 rounded-full hover:bg-surface-container-high text-on-surface transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/70 text-on-surface transition-colors hover:bg-surface-container-low"
         >
           <span className="material-symbols-outlined">chevron_right</span>
         </button>
@@ -78,7 +78,7 @@ export default function MiniCalendar({ selectedDate, onSelect, className = '' })
 
       <div className="grid grid-cols-7 gap-1 text-center mb-2">
         {WEEKDAYS.map((wd) => (
-          <span key={wd} className="font-label-sm text-label-sm text-on-surface-variant">
+          <span key={wd} className="font-label-sm text-[10px] tracking-[0.12em] text-on-surface-variant">
             {wd}
           </span>
         ))}
@@ -95,12 +95,12 @@ export default function MiniCalendar({ selectedDate, onSelect, className = '' })
               key={idx}
               disabled={past}
               onClick={() => onSelect(new Date(viewYear, viewMonth, day))}
-              className={`h-9 w-9 mx-auto flex items-center justify-center rounded-full font-body-md text-body-md transition-colors ${
+              className={`h-9 w-9 mx-auto flex items-center justify-center rounded-full font-body-md text-[14px] transition-colors ${
                 isSelected
-                  ? 'bg-primary text-on-primary font-semibold'
+                  ? 'bg-primary text-on-primary font-semibold shadow-soft'
                   : past
-                    ? 'text-outline-variant cursor-not-allowed'
-                    : 'text-on-surface hover:bg-surface-container-high'
+                    ? 'text-outline-variant line-through decoration-outline-variant/60 cursor-not-allowed'
+                    : 'text-on-surface hover:bg-tertiary-container hover:text-on-tertiary-container'
               }`}
             >
               {day}

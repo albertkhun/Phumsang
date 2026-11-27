@@ -1,35 +1,83 @@
-const mongoose = require('mongoose');
+const { DataTypes, Model } = require('sequelize');
+const { sequelize } = require('../config/db');
+const { compact, ref } = require('./serialize');
 
-const partnerApplicationSchema = new mongoose.Schema(
+class PartnerApplication extends Model {
+  toJSON() {
+    const v = this.get();
+    return compact({
+      _id: v.id,
+      applicant: ref(v.applicant, v.applicantId),
+      fullName: v.fullName,
+      contactNumber: v.contactNumber,
+      email: v.email,
+      homestayName: v.homestayName,
+      location: v.location,
+      photos: v.photos,
+      status: v.status,
+      reviewedBy: v.reviewedById,
+      reviewNote: v.reviewNote,
+      reviewedAt: v.reviewedAt,
+      owner: ref(v.ownerUser, v.ownerUserId),
+      invite:
+        v.inviteExpiresAt === undefined
+          ? undefined
+          : {
+              expiresAt: v.inviteExpiresAt,
+              usedAt: v.inviteUsedAt,
+              emailStatus: v.inviteEmailStatus,
+            },
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    });
+  }
+}
+
+PartnerApplication.init(
   {
-    applicant: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
     },
-    fullName: { type: String, required: true, trim: true },
-    contactNumber: { type: String, required: true, trim: true },
-    homestayName: { type: String, required: true, trim: true },
-    photos: [
-      {
-        url: { type: String, required: true },
-        publicId: { type: String, required: true },
+    // Set when the applicant was signed in. Applications no longer need an account.
+    applicantId: { type: DataTypes.UUID, allowNull: true },
+    fullName: { type: DataTypes.STRING(120), allowNull: false },
+    contactNumber: { type: DataTypes.STRING(20), allowNull: false },
+    email: {
+      type: DataTypes.STRING(191),
+      allowNull: true,
+      set(value) {
+        this.setDataValue('email', value ? String(value).trim().toLowerCase() : null);
       },
-    ],
+    },
+    homestayName: { type: DataTypes.STRING(200), allowNull: false },
+    location: { type: DataTypes.STRING(300), allowNull: true },
+    // [{ url, publicId }]
+    photos: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
     status: {
-      type: String,
-      enum: ['pending', 'approved', 'rejected'],
-      default: 'pending',
+      type: DataTypes.ENUM('pending', 'approved', 'rejected'),
+      allowNull: false,
+      defaultValue: 'pending',
     },
-    reviewedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      default: null,
-    },
-    reviewNote: { type: String, default: '' },
+    reviewedById: { type: DataTypes.UUID, allowNull: true, defaultValue: null },
+    reviewNote: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
+    reviewedAt: { type: DataTypes.DATE, allowNull: true },
+    // Owner account-creation invite (sent after approval). Only a SHA-256
+    // hash of the token is stored; the link itself is shown/sent once.
+    inviteTokenHash: { type: DataTypes.STRING(64), allowNull: true, unique: true },
+    inviteExpiresAt: { type: DataTypes.DATE, allowNull: true },
+    inviteUsedAt: { type: DataTypes.DATE, allowNull: true },
+    inviteEmailStatus: { type: DataTypes.ENUM('sent', 'failed', 'not_configured'), allowNull: true },
+    // The owner account created from the invite.
+    ownerUserId: { type: DataTypes.UUID, allowNull: true },
   },
-  { timestamps: true }
+  {
+    sequelize,
+    modelName: 'PartnerApplication',
+    tableName: 'partner_applications',
+    indexes: [{ fields: ['applicant_id'] }, { fields: ['status'] }],
+  }
 );
 
-module.exports = mongoose.model('PartnerApplication', partnerApplicationSchema);
+module.exports = PartnerApplication;

@@ -1,5 +1,6 @@
 const express = require('express');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, optionalAuth } = require('../middleware/authMiddleware');
+const { applicationLimiter } = require('../middleware/rateLimit');
 const { makeUploader } = require('../config/cloudinary');
 const {
   submitApplication,
@@ -9,9 +10,8 @@ const {
 const router = express.Router();
 const uploadPhotos = makeUploader('partner-applications').array('photos', 6);
 
-router.use(protect);
-
-router.post('/', uploadPhotos, submitApplication);
-router.get('/my', getMyApplications);
+// Anyone can apply — no account needed (linked to the account when signed in).
+router.post('/', applicationLimiter, optionalAuth, uploadPhotos, submitApplication);
+router.get('/my', protect, getMyApplications);
 
 module.exports = router;

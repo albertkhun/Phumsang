@@ -1,91 +1,113 @@
-const Slot = require('../models/Slot');
+const { Op } = require('sequelize');
+const { Slot } = require('../models');
 
-// Fetches (or lazily creates as 'available') the Slot doc for a homestay+date.
-const getOrCreateSlot = async (homestayId, date) => {
-  let slot = await Slot.findOne({ homestay: homestayId, date });
-  if (!slot) {
-    slot = await Slot.create({ homestay: homestayId, date });
+const emptyPeriod = () => ({ status: 'available', booking: null, manuallyBooked: false });
+
+const toPeriod = (row) =>
+  row ? { status: row.status, booking: row.bookingId, manuallyBooked: row.manuallyBooked } : emptyPeriod();
+
+// Rows for the given (date, period) units of one homestay.
+const findUnits = (homestayId, units, options = {}) =>
+  Slot.findAll({
+    where: {
+      homestayId,
+      [Op.or]: units.map(({ date, period }) => ({ date, period })),
+    },
+    ...options,
+  });
+
+// Returns one entry per date with explicit day/night status, filling in
+// implicit 'available' units, so the calendar UI always gets a complete list.
+// Shape: { homestay, date, day: { status, booking, manuallyBooked }, night: {...} }
+const getSlotsForRange = async (homestayId, dates, { transaction } = {}) => {
+  const rows = await Slot.findAll({ where: { homestayId, date: dates }, transaction });
+  const byKey = new Map(rows.map((r) => [`${r.date}|${r.period}`, r]));
+
+  return dates.map((date) => ({
+    homestay: homestayId,
+    date,
+    day: toPeriod(byKey.get(`${date}|day`)),
+    night: toPeriod(byKey.get(`${date}|night`)),
+  }));
+};
+
+// Throws a 409 on the first requested (date, period) unit that is not available.
+// Pass { transaction, lock: true } to hold row locks until the transaction ends.
+const assertSlotsAvailable = async (homestayId, requestedSlots, { transaction, lock = false } = {}) => {
+  const rows = await findUnits(homestayId, requestedSlots, {
+    transaction,
+    ...(lock && transaction ? { lock: transaction.LOCK.UPDATE } : {}),
+  });
+  const taken = rows.find((r) => r.status !== 'available');
+  if (taken) {
+    const err = new Error(`The ${taken.period} slot on ${taken.date} is no longer available.`);
+    err.statusCode = 409;
+    throw err;
   }
-  return slot;
 };
 
-// Returns slot docs for a homestay across a date range, filling in implicit
-// 'available' days that have no document yet - so the calendar UI always
-// gets a complete, explicit list.
-const getSlotsForRange = async (homestayId, dates) => {
-  const existing = await Slot.find({ homestay: homestayId, date: { $in: dates } });
-  const byDate = new Map(existing.map((s) => [s.date, s]));
+// Marks the given units booked for a booking. Run inside a transaction after
+// assertSlotsAvailable: the unique (homestay, date, period) index makes two
+// concurrent bookings for the same unit fail instead of both succeeding.
+const lockSlots = async (homestayId, requestedSlots, bookingPk, manuallyBooked = false, { transaction } = {}) => {
+  const existing = await findUnits(homestayId, requestedSlots, { transaction });
+  const byKey = new Map(existing.map((r) => [`${r.date}|${r.period}`, r]));
 
-  return dates.map(
-    (date) =>
-      byDate.get(date) || {
-        homestay: homestayId,
-        date,
-        day: { status: 'available', booking: null, manuallyBooked: false },
-        night: { status: 'available', booking: null, manuallyBooked: false },
-      }
-  );
-};
-
-// Checks that every requested (date, period) unit is currently available.
-// Throws with a descriptive message on the first conflict found.
-const assertSlotsAvailable = async (homestayId, requestedSlots) => {
   for (const { date, period } of requestedSlots) {
-    const slot = await Slot.findOne({ homestay: homestayId, date });
-    const periodStatus = slot ? slot[period].status : 'available';
-    if (periodStatus !== 'available') {
-      const err = new Error(
-        `The ${period} slot on ${date} is no longer available.`
-      );
-      err.statusCode = 409;
-      throw err;
+    const values = { status: 'booked', bookingId: bookingPk, manuallyBooked };
+    const row = byKey.get(`${date}|${period}`);
+    if (row) {
+      // eslint-disable-next-line no-await-in-loop
+      await row.update(values, { transaction });
+    } else {
+      // eslint-disable-next-line no-await-in-loop
+      await Slot.create({ homestayId, date, period, ...values }, { transaction });
     }
   }
 };
 
-// Marks the given (date, period) units as booked and links them to a booking.
-const lockSlots = async (homestayId, requestedSlots, bookingId, manuallyBooked = false) => {
-  for (const { date, period } of requestedSlots) {
-    const slot = await getOrCreateSlot(homestayId, date);
-    slot[period].status = 'booked';
-    slot[period].booking = bookingId;
-    slot[period].manuallyBooked = manuallyBooked;
-    await slot.save();
-  }
+// Reverts units back to available (cancellation). When bookingPk is given,
+// only units still held by that booking are released.
+const releaseSlots = async (homestayId, requestedSlots, bookingPk = null, { transaction } = {}) => {
+  if (!requestedSlots.length) return;
+  await Slot.update(
+    { status: 'available', bookingId: null, manuallyBooked: false },
+    {
+      where: {
+        homestayId,
+        [Op.or]: requestedSlots.map(({ date, period }) => ({ date, period })),
+        ...(bookingPk ? { bookingId: bookingPk } : {}),
+      },
+      transaction,
+    }
+  );
 };
 
-// Reverts the given (date, period) units back to available - used on
-// cancellation or failed payment cleanup.
-const releaseSlots = async (homestayId, requestedSlots) => {
-  for (const { date, period } of requestedSlots) {
-    const slot = await Slot.findOne({ homestay: homestayId, date });
-    if (!slot) continue;
-    slot[period].status = 'available';
-    slot[period].booking = null;
-    slot[period].manuallyBooked = false;
-    await slot.save();
-  }
-};
+// The slot row for one unit, if one exists.
+const getUnit = (homestayId, date, period, options = {}) =>
+  Slot.findOne({ where: { homestayId, date, period }, ...options });
 
 // Owner manually sets a single period's status ('available' | 'booked' | 'closed').
-const setSlotStatus = async (homestayId, date, period, status) => {
-  const slot = await getOrCreateSlot(homestayId, date);
-  slot[period].status = status;
-  if (status !== 'booked') {
-    slot[period].booking = null;
-    slot[period].manuallyBooked = false;
-  } else {
-    slot[period].manuallyBooked = true;
-  }
-  await slot.save();
+// Returns the date in calendar shape.
+const setSlotStatus = async (homestayId, date, period, status, { transaction } = {}) => {
+  const values =
+    status === 'booked'
+      ? { status, manuallyBooked: true }
+      : { status, bookingId: null, manuallyBooked: false };
+
+  const row = await getUnit(homestayId, date, period, { transaction });
+  if (row) await row.update(values, { transaction });
+  else await Slot.create({ homestayId, date, period, ...values }, { transaction });
+
+  const [slot] = await getSlotsForRange(homestayId, [date], { transaction });
   return slot;
 };
 
 module.exports = {
-  getOrCreateSlot,
   getSlotsForRange,
   assertSlotsAvailable,
   lockSlots,
   releaseSlots,
+  getUnit,
   setSlotStatus,
 };

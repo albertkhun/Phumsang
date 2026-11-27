@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children }) {
   const { isAuthenticated, isApprovedOwner, loading, user } = useAuth();
   const location = useLocation();
 
-  if (loading) return <Loader label="Checking your account..." />;
+  if (loading) return <Loader label="Checking your account" />;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;

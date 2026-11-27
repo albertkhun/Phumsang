@@ -1,25 +1,26 @@
+import { Link } from 'react-router-dom';
+import NotificationBell from '../notifications/NotificationBell';
+import Logo from '../common/Logo';
+import Icon from '../common/Icon';
+
 export default function MobileHeader({ onMenuClick }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-ink-500/10 bg-sand-50/95 backdrop-blur pt-[env(safe-area-inset-top)]">
-      <div className="flex items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-30 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-center justify-between px-2">
         <button
           type="button"
           onClick={onMenuClick}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-ink-900 transition active:scale-90"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-900 transition-colors hover:bg-sand-100"
           aria-label="Open menu"
         >
-          <span className="material-symbols-outlined">menu</span>
+          <Icon name="menu" size={22} />
         </button>
 
-        <h1 className="font-display text-xl font-bold text-lake-800">PhumdhiX</h1>
+        <Link to="/dashboard" aria-label="PhumdhiX dashboard">
+          <Logo />
+        </Link>
 
-        <button
-          type="button"
-          className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-900 transition active:scale-90"
-          aria-label="Notifications"
-        >
-          <span className="material-symbols-outlined">notifications</span>
-        </button>
+        <NotificationBell mobile />
       </div>
     </header>
   );

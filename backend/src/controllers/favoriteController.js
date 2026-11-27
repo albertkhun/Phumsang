@@ -1,19 +1,19 @@
 const asyncHandler = require('express-async-handler');
+const { UniqueConstraintError } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const Favorite = require('../models/Favorite');
-const Homestay = require('../models/Homestay');
+const { Favorite, Homestay } = require('../models');
 
 // @route GET /api/favorites
 // @access Private (guest)
 // Returns the guest's favorited homestays, most recently saved first.
 const listFavorites = asyncHandler(async (req, res) => {
-  const favorites = await Favorite.find({ guest: req.user._id })
-    .populate('homestay')
-    .sort({ createdAt: -1 });
+  const favorites = await Favorite.findAll({
+    where: { guestId: req.user.id },
+    include: [{ model: Homestay, as: 'homestay' }],
+    order: [['createdAt', 'DESC']],
+  });
 
-  // Homestays that were deleted after being favorited leave a null populate -
-  // filter those out rather than showing a broken card.
-  const homestays = favorites.filter((f) => f.homestay).map((f) => f.homestay);
+  const homestays = favorites.filter((f) => f.homestay).map((f) => f.homestay.toPublicJSON());
 
   return success(res, 200, 'Favorites fetched.', homestays);
 });
@@ -21,10 +21,10 @@ const listFavorites = asyncHandler(async (req, res) => {
 // @route GET /api/favorites/ids
 // @access Private (guest)
 // Lightweight endpoint the UI can use to know which homestay cards to show
-// as already-hearted, without fetching full homestay documents.
+// as already-hearted, without fetching full homestay records.
 const listFavoriteIds = asyncHandler(async (req, res) => {
-  const favorites = await Favorite.find({ guest: req.user._id }).select('homestay');
-  return success(res, 200, 'Favorite IDs fetched.', favorites.map((f) => String(f.homestay)));
+  const favorites = await Favorite.findAll({ where: { guestId: req.user.id }, attributes: ['homestayId'] });
+  return success(res, 200, 'Favorite IDs fetched.', favorites.map((f) => String(f.homestayId)));
 });
 
 // @route POST /api/favorites/:homestayId
@@ -32,16 +32,15 @@ const listFavoriteIds = asyncHandler(async (req, res) => {
 const addFavorite = asyncHandler(async (req, res) => {
   const { homestayId } = req.params;
 
-  const homestay = await Homestay.findById(homestayId);
+  const homestay = await Homestay.findByPk(homestayId, { attributes: ['id'] });
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
-  // Upsert-style: if it's already favorited, just return success idempotently
-  // instead of erroring on the unique index.
-  await Favorite.findOneAndUpdate(
-    { guest: req.user._id, homestay: homestayId },
-    { guest: req.user._id, homestay: homestayId },
-    { upsert: true, setDefaultsOnInsert: true }
-  );
+  // Idempotent: already favorited is still a success.
+  try {
+    await Favorite.findOrCreate({ where: { guestId: req.user.id, homestayId } });
+  } catch (err) {
+    if (!(err instanceof UniqueConstraintError)) throw err;
+  }
 
   return success(res, 200, 'Added to favorites.', { homestayId });
 });
@@ -50,7 +49,7 @@ const addFavorite = asyncHandler(async (req, res) => {
 // @access Private (guest)
 const removeFavorite = asyncHandler(async (req, res) => {
   const { homestayId } = req.params;
-  await Favorite.findOneAndDelete({ guest: req.user._id, homestay: homestayId });
+  await Favorite.destroy({ where: { guestId: req.user.id, homestayId } });
   return success(res, 200, 'Removed from favorites.', { homestayId });
 });
 

@@ -1,7 +1,20 @@
 import apiClient from './apiClient';
 
-export const sendOtp = (phone) => apiClient.post('/auth/send-otp', { phone });
+export const login = (email, password) => apiClient.post('/auth/login', { email, password });
 
-export const verifyOtp = (phone, otp) => apiClient.post('/auth/verify-otp', { phone, otp });
+// credential: the ID token returned by the "Sign in with Google" button
+export const googleLogin = (credential) => apiClient.post('/auth/google', { credential });
 
 export const getMe = () => apiClient.get('/auth/me');
+
+// Owner account creation from the link emailed after partner approval.
+export const getInvite = (token) => apiClient.get(`/auth/invite/${encodeURIComponent(token)}`);
+
+// body: { token } + ({ credential } | { fullName, phone, password, confirmPassword }),
+// or just { token } while signed in to link an existing account.
+export const acceptInvite = (body, authToken) =>
+  apiClient.post('/auth/accept-invite', body, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined);
+
+// Redeems the one-time code the guest website hands over after an
+// owner/admin signs in there.
+export const exchangeHandoff = (code) => apiClient.post('/auth/handoff/exchange', { code, portal: 'owner' });

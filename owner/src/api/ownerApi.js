@@ -27,4 +27,22 @@ export const getOwnerBookings = () => apiClient.get('/owner/bookings');
 
 export const getOwnerBookingHistory = () => apiClient.get('/owner/bookings/history');
 
+// One booking (by _id or public booking ID) at one of the owner's homestays.
+export const getOwnerBooking = (id) => apiClient.get(`/owner/bookings/${encodeURIComponent(id)}`);
+
 export const getOwnerCustomers = () => apiClient.get('/owner/customers');
+
+// Booking taken outside PhumdhiX (phone / WhatsApp / walk-in).
+// payload: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount }
+// Returns: { booking, slots } (slots = updated calendar entries)
+export const createOfflineBooking = (homestayId, payload) =>
+  apiClient.post(`/owner/homestays/${homestayId}/offline-bookings`, payload);
+
+// One customer's bookings. key = account id, or "phone:+91…" for guests without an account.
+export const getCustomerBookings = (key) => apiClient.get(`/owner/customers/${encodeURIComponent(key)}/bookings`);
+
+// Reports (JSON). Exports use utils/download with ?format=xlsx|pdf.
+export const getReport = (params) => apiClient.get('/owner/reports', { params });
+
+// The approved partner application (prefills "Add homestay").
+export const getApprovedApplication = () => apiClient.get('/owner/application');

@@ -1,68 +1,58 @@
 const asyncHandler = require('express-async-handler');
-const { success } = require('../utils/apiResponse');
-const Homestay = require('../models/Homestay');
-const Booking = require('../models/Booking');
+const { literal } = require('sequelize');
+const { success, failure } = require('../utils/apiResponse');
+const { sequelize, Homestay, Booking, User } = require('../models');
+const slotService = require('../services/slotService');
+const notificationService = require('../services/notificationService');
+const { normalizeSlots, include, idsWithSlotDate, idsWithSlotBetween, createBooking } = require('../services/bookingService');
+const { normalizePhone } = require('../utils/phone');
+const { findOwnedHomestay } = require('./slotController');
+const { todayIST, addDays, startOfWeek, startOfMonth, endOfMonth } = require('../utils/dates');
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const ownerHomestayIds = async (ownerId) =>
+  (await Homestay.findAll({ where: { ownerId }, attributes: ['id'], raw: true })).map((h) => h.id);
 
-const startOfWeekStr = () => {
-  const d = new Date();
-  const day = d.getUTCDay(); // 0 = Sunday
-  d.setUTCDate(d.getUTCDate() - day);
-  return d.toISOString().slice(0, 10);
-};
+// Earliest stay date of a booking, for ordering by when guests arrive.
+const firstSlotDate = literal('(SELECT MIN(bs.date) FROM booking_slots bs WHERE bs.booking_id = `Booking`.`id`)');
 
-const startOfMonthStr = () => {
-  const d = new Date();
-  d.setUTCDate(1);
-  return d.toISOString().slice(0, 10);
-};
+const listIncludes = () => [include.slots, include.guest(), include.homestay(['id', 'title'])];
 
 // @route GET /api/owner/dashboard
 // @access Private (owner)
 // Operational summary only - no revenue, per MVP spec.
 const getOwnerDashboard = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find({ owner: req.user._id }).select('_id');
-  const homestayIds = homestays.map((h) => h._id);
+  const homestayIds = await ownerHomestayIds(req.user.id);
 
-  const today = todayStr();
-  const weekStart = startOfWeekStr();
-  const monthStart = startOfMonthStr();
+  // "Today", this week (Sunday–Saturday) and this month, in India time.
+  const today = todayIST();
+  const weekStart = startOfWeek(today);
+  const active = { homestayId: homestayIds, status: 'confirmed' };
 
-  const activeStatuses = ['confirmed'];
-
-  const [monthlyBookings, weeklyBookings, todaysEntries, upcomingBookings] = await Promise.all([
-    Booking.countDocuments({
-      homestay: { $in: homestayIds },
-      status: { $in: activeStatuses },
-      'slots.date': { $gte: monthStart },
+  const [monthlyBookings, weeklyBookings, todaysBookings, upcomingBookings] = await Promise.all([
+    Booking.count({ where: { ...active, id: idsWithSlotBetween(startOfMonth(today), endOfMonth(today)) } }),
+    Booking.count({ where: { ...active, id: idsWithSlotBetween(weekStart, addDays(weekStart, 6)) } }),
+    // Every stay that has a slot today — never truncated, so no arrival is missed.
+    Booking.findAll({
+      where: { ...active, id: idsWithSlotDate('=', today) },
+      include: listIncludes(),
+      order: [['createdAt', 'ASC']],
     }),
-    Booking.countDocuments({
-      homestay: { $in: homestayIds },
-      status: { $in: activeStatuses },
-      'slots.date': { $gte: weekStart },
+    // The next stays, soonest first.
+    Booking.findAll({
+      where: { ...active, id: idsWithSlotDate('>=', today) },
+      include: listIncludes(),
+      order: [[firstSlotDate, 'ASC'], ['createdAt', 'ASC']],
+      limit: 10,
     }),
-    Booking.countDocuments({
-      homestay: { $in: homestayIds },
-      status: { $in: activeStatuses },
-      'slots.date': today,
-    }),
-    Booking.find({
-      homestay: { $in: homestayIds },
-      status: { $in: activeStatuses },
-      'slots.date': { $gte: today },
-    })
-      .populate('guest', 'fullName phone')
-      .populate('homestay', 'title')
-      .sort({ createdAt: -1 })
-      .limit(10),
   ]);
 
   return success(res, 200, 'Dashboard summary fetched.', {
+    today,
     activeHomestays: homestayIds.length,
     monthlyBookings,
     weeklyBookings,
-    todaysEntries,
+    todaysEntries: todaysBookings.length,
+    todaysBookings,
     upcomingBookings,
   });
 });
@@ -71,81 +61,177 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
 // @access Private (owner)
 // Active (confirmed, not yet completed/cancelled) bookings across all of the owner's homestays.
 const getOwnerBookings = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find({ owner: req.user._id }).select('_id');
-  const homestayIds = homestays.map((h) => h._id);
-
-  const bookings = await Booking.find({
-    homestay: { $in: homestayIds },
-    status: 'confirmed',
-  })
-    .populate('guest', 'fullName phone')
-    .populate('homestay', 'title')
-    .sort({ createdAt: -1 });
-
+  const homestayIds = await ownerHomestayIds(req.user.id);
+  const bookings = await Booking.findAll({
+    where: { homestayId: homestayIds, status: 'confirmed' },
+    include: listIncludes(),
+    order: [['createdAt', 'DESC']],
+  });
   return success(res, 200, 'Bookings fetched.', bookings);
 });
 
 // @route GET /api/owner/bookings/history
 // @access Private (owner)
 const getOwnerBookingHistory = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find({ owner: req.user._id }).select('_id');
-  const homestayIds = homestays.map((h) => h._id);
-
-  const bookings = await Booking.find({
-    homestay: { $in: homestayIds },
-    status: { $in: ['completed', 'cancelled'] },
-  })
-    .populate('guest', 'fullName phone')
-    .populate('homestay', 'title')
-    .sort({ createdAt: -1 });
-
+  const homestayIds = await ownerHomestayIds(req.user.id);
+  const bookings = await Booking.findAll({
+    where: { homestayId: homestayIds, status: ['completed', 'cancelled'] },
+    include: listIncludes(),
+    order: [['createdAt', 'DESC']],
+  });
   return success(res, 200, 'Booking history fetched.', bookings);
+});
+
+// @route GET /api/owner/bookings/:id   (:id = booking _id or public bookingId)
+// @access Private (owner) — one booking at one of this owner's homestays
+const getOwnerBookingById = asyncHandler(async (req, res) => {
+  const homestayIds = await ownerHomestayIds(req.user.id);
+  const booking = await Booking.findOne({
+    where: {
+      homestayId: homestayIds,
+      // Never show checkouts that were not paid.
+      status: ['confirmed', 'completed', 'cancelled'],
+      ...(/^[0-9a-f-]{36}$/i.test(req.params.id) ? { id: req.params.id } : { bookingId: req.params.id }),
+    },
+    include: listIncludes(),
+  });
+  if (!booking) return failure(res, 404, 'Booking not found, or it does not belong to your account.');
+  return success(res, 200, 'Booking fetched.', booking);
 });
 
 // @route GET /api/owner/customers
 // @access Private (owner)
-// Distinct guests who have booked this owner's homestays, with their booking count.
+// Distinct customers who have booked this owner's homestays, with their
+// booking count. Customers without an account are grouped by phone number.
 const getOwnerCustomerHistory = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.find({ owner: req.user._id }).select('_id');
-  const homestayIds = homestays.map((h) => h._id);
+  const homestayIds = await ownerHomestayIds(req.user.id);
+  const bookings = await Booking.findAll({
+    where: { homestayId: homestayIds, status: ['confirmed', 'completed'] },
+    attributes: ['id', 'guestId', 'guestName', 'contactPhone', 'createdAt'],
+    include: [{ model: User, as: 'guest', attributes: ['id', 'fullName', 'phone'] }],
+  });
 
-  const customers = await Booking.aggregate([
-    { $match: { homestay: { $in: homestayIds }, status: { $in: ['confirmed', 'completed'] } } },
-    {
-      $group: {
-        _id: '$guest',
-        totalBookings: { $sum: 1 },
-        lastBookingAt: { $max: '$createdAt' },
-      },
-    },
-    {
-      $lookup: {
-        from: 'users',
-        localField: '_id',
-        foreignField: '_id',
-        as: 'guest',
-      },
-    },
-    { $unwind: '$guest' },
-    {
-      $project: {
-        _id: 0,
-        guestId: '$guest._id',
-        fullName: '$guest.fullName',
-        phone: '$guest.phone',
-        totalBookings: 1,
-        lastBookingAt: 1,
-      },
-    },
-    { $sort: { lastBookingAt: -1 } },
-  ]);
+  const byCustomer = new Map();
+  for (const b of bookings) {
+    const key = b.guestId || `phone:${b.contactPhone}`;
+    const entry = byCustomer.get(key) || {
+      guestId: key,
+      fullName: (b.guest && b.guest.fullName) || b.guestName,
+      phone: (b.guest && b.guest.phone) || b.contactPhone,
+      totalBookings: 0,
+      lastBookingAt: b.createdAt,
+    };
+    entry.totalBookings += 1;
+    if (b.createdAt > entry.lastBookingAt) entry.lastBookingAt = b.createdAt;
+    byCustomer.set(key, entry);
+  }
 
+  const customers = [...byCustomer.values()].sort((a, b) => b.lastBookingAt - a.lastBookingAt);
   return success(res, 200, 'Customer history fetched.', customers);
+});
+
+// @route GET /api/owner/customers/:key/bookings
+// key = customer account id, or "phone:+91XXXXXXXXXX" for customers without an account
+// @access Private (owner) — one customer's bookings at this owner's homestays
+const getOwnerCustomerBookings = asyncHandler(async (req, res) => {
+  const key = decodeURIComponent(req.params.key);
+  const homestayIds = await ownerHomestayIds(req.user.id);
+  // Only real bookings — not abandoned or unpaid online checkouts.
+  const where = { homestayId: homestayIds, status: ['confirmed', 'completed', 'cancelled'] };
+  if (key.startsWith('phone:')) {
+    where.contactPhone = key.slice(6);
+    where.guestId = null;
+  } else {
+    where.guestId = key;
+  }
+  const bookings = await Booking.findAll({ where, include: listIncludes(), order: [['createdAt', 'DESC']] });
+  if (bookings.length === 0) return failure(res, 404, 'Customer not found.');
+  const latest = bookings[0];
+  return success(res, 200, 'Customer bookings fetched.', {
+    customer: {
+      key,
+      fullName: (latest.guest && latest.guest.fullName) || latest.guestName,
+      phone: (latest.guest && latest.guest.phone) || latest.contactPhone,
+      hasAccount: !!latest.guestId,
+    },
+    bookings,
+  });
+});
+
+// @route POST /api/owner/homestays/:id/offline-bookings
+// body: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount, channel }
+// @access Private (owner)
+// Records a booking taken outside PhumdhiX (phone / WhatsApp / walk-in).
+// It is confirmed immediately, occupies the calendar, and alerts admins as
+// an Offline Booking with the payment details the owner entered. No PayU.
+const createOfflineBooking = asyncHandler(async (req, res) => {
+  const slots = normalizeSlots(req.body.slots);
+  const guestName = String(req.body.guestName || '').trim();
+  const contactPhone = normalizePhone(req.body.contactPhone);
+  const guestCount = Number(req.body.guestCount);
+  const totalAmount = Number(req.body.totalAmount);
+  const advanceAmount = req.body.advanceAmount === undefined || req.body.advanceAmount === '' ? 0 : Number(req.body.advanceAmount);
+  const channel = req.body.channel || 'phone';
+  if (!['phone', 'whatsapp', 'walk_in', 'instagram', 'other'].includes(channel)) {
+    return failure(res, 400, 'Choose how the booking was received.');
+  }
+
+  if (!slots) return failure(res, 400, 'Select at least one valid date and period.');
+  if (!guestName) return failure(res, 400, 'Customer name is required.');
+  if (!contactPhone) return failure(res, 400, 'Enter a valid 10-digit mobile number.');
+  if (!Number.isInteger(guestCount) || guestCount < 1) return failure(res, 400, 'Number of guests must be at least 1.');
+  if (!Number.isFinite(totalAmount) || totalAmount < 0) return failure(res, 400, 'Enter the total booking amount.');
+  if (!Number.isFinite(advanceAmount) || advanceAmount < 0) return failure(res, 400, 'Advance amount must be 0 or more.');
+  if (advanceAmount > totalAmount) return failure(res, 400, 'Advance cannot be more than the total amount.');
+
+  const homestay = await findOwnedHomestay(req, res);
+  if (!homestay) return undefined;
+
+  const booking = await sequelize.transaction(async (t) => {
+    await slotService.assertSlotsAvailable(homestay.id, slots, { transaction: t, lock: true });
+    const created = await createBooking(
+      {
+        guestId: null,
+        guestName,
+        contactPhone,
+        homestayId: homestay.id,
+        guestCount,
+        source: 'offline',
+        channel,
+        totalAmount,
+        advanceAmount,
+        paymentStatus: 'offline',
+        status: 'confirmed',
+        confirmedAt: new Date(),
+      },
+      slots,
+      { transaction: t }
+    );
+    await slotService.lockSlots(homestay.id, slots, created.id, true, { transaction: t });
+    return created;
+  });
+
+  booking.setDataValue('homestay', homestay);
+  booking.homestay = homestay;
+
+  Promise.resolve()
+    .then(() => notificationService.notifyBookingConfirmed(booking))
+    .catch((err) => console.error('[Notify] offline booking failed:', err));
+
+  const calendar = await slotService.getSlotsForRange(homestay.id, [...new Set(slots.map((s) => s.date))]);
+
+  return success(res, 201, 'Offline booking saved.', {
+    booking: { ...booking.toJSON(), homestay: { _id: homestay.id, title: homestay.title } },
+    slots: calendar,
+  });
 });
 
 module.exports = {
   getOwnerDashboard,
   getOwnerBookings,
   getOwnerBookingHistory,
+  getOwnerBookingById,
   getOwnerCustomerHistory,
+  getOwnerCustomerBookings,
+  createOfflineBooking,
 };

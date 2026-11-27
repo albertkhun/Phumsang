@@ -49,9 +49,12 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Google sign-ups must add a phone number before using the app.
+  const needsPhone = !!user && !user.phone;
+
   return (
     <AuthContext.Provider
-      value={{ user, isAuthenticated: !!user, loading, login, logout, updateUser }}
+      value={{ user, isAuthenticated: !!user, needsPhone, loading, login, logout, updateUser }}
     >
       {children}
     </AuthContext.Provider>

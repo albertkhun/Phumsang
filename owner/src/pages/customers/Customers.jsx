@@ -1,7 +1,12 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import useCustomersData from './useCustomersData';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
+import PageHeader from '../../components/common/PageHeader';
+import SearchField from '../../components/common/SearchField';
+import Icon from '../../components/common/Icon';
+import { formatPhone } from '../../utils/format';
 
 const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -16,83 +21,79 @@ export default function Customers() {
   });
 
   return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Customer History</h1>
-          <p className="mt-1 text-sm text-ink-500 md:text-base">Guests who have booked your homestay.</p>
-        </div>
-        <div className="relative sm:w-72">
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search guest name or phone number"
-            className="w-full rounded-xl border-none bg-sand-100 py-3 pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-lake-400/40"
-          />
-        </div>
-      </div>
+    <div className="page">
+      <PageHeader
+        title="Customers"
+        description="Guests who have booked your homestay"
+        actions={<SearchField value={search} onChange={setSearch} placeholder="Search name or phone" className="w-full sm:w-72" />}
+      />
 
-      {loading && (
-        <div className="mt-6">
-          <Loader label="Loading customers..." />
-        </div>
-      )}
+      {loading && <Loader label="Loading customers" />}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
       {!loading && !error && filtered.length === 0 && (
         <div className="mt-6">
           <EmptyState
             title={customers.length === 0 ? 'No customers yet' : 'No guests match your search'}
-            subtitle={customers.length === 0 ? 'Guests will appear here after their first booking.' : undefined}
+            subtitle={customers.length === 0 ? 'Guests appear here after their first booking' : undefined}
           />
         </div>
       )}
 
       {!loading && filtered.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => (
-            <div key={c.guestId} className="card p-5">
-              <p className="font-display text-lg font-bold text-ink-900">{c.fullName || 'Guest'}</p>
-              <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-700">
-                <PhoneIcon className="h-4 w-4 shrink-0 text-ink-500" />
-                {c.phone}
-              </p>
+        <div className="card mt-6 overflow-hidden">
+          <table className="hidden w-full text-sm md:table">
+            <thead className="border-b border-line bg-sand-50">
+              <tr>
+                <th className="th pl-6">Guest</th>
+                <th className="th">Phone</th>
+                <th className="th text-right">Bookings</th>
+                <th className="th">Last booking</th>
+                <th className="th pr-6" aria-label="Open" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {filtered.map((c) => (
+                <tr key={c.guestId} className="group transition-colors hover:bg-sand-50">
+                  <td className="py-3 pl-6 pr-4">
+                    <Link to={`/customers/${encodeURIComponent(c.guestId)}`} className="font-medium text-ink-900 hover:underline">
+                      {c.fullName || 'Guest'}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-ink-700">{formatPhone(c.phone)}</td>
+                  <td className="px-4 py-3 text-right text-ink-900">{c.totalBookings}</td>
+                  <td className="px-4 py-3 text-ink-700">{formatDate(c.lastBookingAt)}</td>
+                  <td className="py-3 pl-4 pr-6 text-right">
+                    <Link
+                      to={`/customers/${encodeURIComponent(c.guestId)}`}
+                      className="link text-sm"
+                      aria-label={`Booking history for ${c.fullName || 'guest'}`}
+                    >
+                      History
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-              <div className="mt-4 flex justify-between border-t border-ink-500/10 pt-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Total Bookings</p>
-                  <p className="mt-0.5 font-display text-lg font-bold text-ink-900">{c.totalBookings}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Last Booking</p>
-                  <p className="mt-0.5 text-sm font-medium text-ink-900">{formatDate(c.lastBookingAt)}</p>
-                </div>
-              </div>
-            </div>
-          ))}
+          <ul className="divide-y divide-line md:hidden">
+            {filtered.map((c) => (
+              <li key={c.guestId}>
+                <Link to={`/customers/${encodeURIComponent(c.guestId)}`} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink-900">{c.fullName || 'Guest'}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-500">
+                      <span className="font-mono">{formatPhone(c.phone)}</span> · {c.totalBookings}{' '}
+                      {c.totalBookings === 1 ? 'booking' : 'bookings'} · last {formatDate(c.lastBookingAt)}
+                    </p>
+                  </div>
+                  <Icon name="chevron_right" className="text-ink-300" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
-  );
-}
-
-function SearchIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-function PhoneIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <path
-        d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

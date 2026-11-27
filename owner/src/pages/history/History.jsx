@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom';
 import useHistoryData from './useHistoryData';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
-import { formatDate, bookingStatusStyles, bookingStatusLabel } from '../bookings/bookingDisplay';
+import PageHeader from '../../components/common/PageHeader';
+import SearchField from '../../components/common/SearchField';
+import Status from '../../components/common/Status';
+import Icon from '../../components/common/Icon';
+import { BookingSlotDot } from '../../components/common/SlotDot';
+import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
 
 const TABS = [
   { key: 'completed', label: 'Completed' },
@@ -28,98 +33,71 @@ export default function History() {
     });
   }, [bookings, tab, search]);
 
-  return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <h1 className="font-display text-2xl font-bold text-ink-900 md:text-3xl">Booking History</h1>
-      <p className="mt-1 text-sm text-ink-500 md:text-base">View your completed and cancelled bookings.</p>
+  const counts = useMemo(
+    () => Object.fromEntries(TABS.map((t) => [t.key, bookings.filter((b) => b.status === t.key).length])),
+    [bookings]
+  );
 
-      <div className="card mt-5 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1 rounded-full bg-sand-100 p-1">
+  return (
+    <div className="page">
+      <PageHeader title="Booking history" description="Completed and cancelled bookings" />
+
+      <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="segmented self-start" role="tablist" aria-label="Booking status">
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
+              role="tab"
+              aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                tab === t.key ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500'
-              }`}
+              className={`segmented-item gap-2 ${tab === t.key ? 'segmented-item-active' : ''}`}
             >
               {t.label}
+              {!loading && <span className="font-mono text-xs text-ink-500">{counts[t.key]}</span>}
             </button>
           ))}
         </div>
-
-        <div className="relative sm:w-72">
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search guest or booking ID"
-            className="w-full rounded-xl border-none bg-sand-100 py-3 pl-10 pr-4 text-sm text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-lake-400/40"
-          />
-        </div>
+        <SearchField value={search} onChange={setSearch} placeholder="Search guest or booking ID" className="md:w-80" />
       </div>
 
-      {loading && (
-        <div className="mt-6">
-          <Loader label="Loading history..." />
-        </div>
-      )}
+      {loading && <Loader label="Loading history" />}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {!loading && !error && filtered.length === 0 && (
         <div className="mt-6">
-          <EmptyState
-            title={`No ${tab} bookings`}
-            subtitle="Completed and cancelled bookings will show up here."
-          />
+          <EmptyState title={`No ${tab} bookings`} subtitle={search.trim() ? 'Try a different search' : undefined} />
         </div>
       )}
 
       {!loading && filtered.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="card mt-6 divide-y divide-line overflow-hidden">
           {filtered.map((b) => (
-            <Link key={b._id} to={`/bookings/${b._id}`} className="card flex flex-col p-5 transition hover:shadow-md">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-semibold text-lake-700">#{b.bookingId}</p>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${bookingStatusStyles[b.status]}`}>
-                  {bookingStatusLabel[b.status]}
-                </span>
-              </div>
-              <p className="mt-2 font-display text-lg font-bold text-ink-900">
-                {b.guest?.fullName || b.guest?.phone}
-              </p>
-              <p className="mt-1 text-sm text-ink-700">{b.homestay?.title || '—'}</p>
-              <p className="mt-1 text-sm text-ink-500">
-                {formatDate(b.slots[0]?.date)}
-                {b.slots.length > 1 ? ` +${b.slots.length - 1} more` : ''}
-              </p>
-              <div className="mt-4 flex gap-5 border-t border-ink-500/10 pt-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Type</p>
-                  <p className="mt-0.5 text-sm font-medium capitalize text-ink-900">
-                    {b.slots[0]?.period ? `${b.slots[0].period} Stay` : '—'}
-                  </p>
+            <li key={b._id}>
+              <Link
+                to={`/bookings/${b._id}`}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-sand-50 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,2fr)_auto_auto] md:px-5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink-900">{b.guest?.fullName || b.guest?.phone}</p>
+                  <p className="meta mt-0.5">{b.bookingId}</p>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Guests</p>
-                  <p className="mt-0.5 text-sm font-medium text-ink-900">{b.guestCount} Guests</p>
+                <p className="hidden truncate text-sm text-ink-700 md:block">{b.homestay?.title || '—'}</p>
+                <p className="col-span-2 flex items-center gap-2 text-sm text-ink-700 md:col-span-1">
+                  <BookingSlotDot slots={b.slots} />
+                  {slotRange(b.slots)}
+                  <span className="text-ink-500">· {slotSummary(b.slots)}</span>
+                </p>
+                <p className="hidden text-right text-sm text-ink-700 md:block">{b.guestCount} guests</p>
+                <div className="row-start-1 flex items-center gap-2 md:row-auto">
+                  <Status tone={bookingStatusTone[b.status]}>{bookingStatusLabel[b.status]}</Status>
+                  <Icon name="chevron_right" className="hidden text-ink-300 md:inline-block" />
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
-  );
-}
-
-function SearchIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" strokeLinecap="round" />
-    </svg>
   );
 }

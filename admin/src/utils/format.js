@@ -1,4 +1,4 @@
-export const inr = (n) => `\u20B9${Number(n || 0).toLocaleString('en-IN')}`;
+export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 export const timeAgo = (iso) => {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -7,3 +7,51 @@ export const timeAgo = (iso) => {
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
+
+// 'YYYY-MM-DD' → '15 December 2026' (or '15 Dec 2026' when short)
+export const fmtDate = (d, short = false) =>
+  d
+    ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: short ? 'short' : 'long',
+        year: 'numeric',
+      })
+    : '';
+
+// ISO timestamp → '21 Nov 2026, 6:30 pm'
+export const fmtDateTime = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : '';
+
+// '+919876543210' → '+91 98765 43210'
+export const formatPhone = (phone) => {
+  const local = String(phone || '').replace(/\D/g, '').slice(-10);
+  return local.length === 10 ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : phone || '';
+};
+
+// '2026-11-22T10:00:00Z' → '22 Nov 2026'
+export const fmtShortDate = (iso) =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+// For <input type="datetime-local">: ISO → 'YYYY-MM-DDTHH:mm' in local time.
+export const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+// Money with paise when needed: 70.8 → ₹70.80, 500 → ₹500
+export const inr2 = (n) => {
+  const v = Number(n || 0);
+  return `₹${v.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+};
+
+export const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());

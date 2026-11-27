@@ -1,77 +1,52 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { sendOtp, verifyOtp } from '../../api/authApi';
+import { login as loginRequest, googleLogin } from '../../api/authApi';
 import { useAuth } from '../../context/AuthContext';
-import { toApiPhone, sanitizeLocalPhone, isValidLocalPhone } from '../../utils/phone';
 
+// Admins sign in with the email seeded by `npm run seed:admin` (password or
+// "Sign in with Google" on that email). Everyone else is turned away.
 export default function useLoginFlow() {
-  const [step, setStep] = useState('phone');
-  const [phone, setPhoneRaw] = useState('');
-  const [otp, setOtp] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [devOtpHint, setDevOtpHint] = useState(null);
 
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const setPhone = (value) => setPhoneRaw(sanitizeLocalPhone(value));
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    if (!isValidLocalPhone(phone)) {
-      setError('Enter a valid 10-digit mobile number.');
-      return;
+  const finish = ({ token, user }) => {
+    login(token, user);
+    if (user.role === 'admin') {
+      const redirectTo = location.state?.from?.pathname || '/dashboard';
+      navigate(redirectTo, { replace: true });
+    } else {
+      navigate('/not-authorized', { replace: true });
     }
+  };
+
+  const run = async (request) => {
+    setError('');
     setLoading(true);
     try {
-      const res = await sendOtp(toApiPhone(phone));
-      setDevOtpHint(res.data?.devOtp || null);
-      setStep('otp');
+      const res = await request();
+      finish(res.data);
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   };
 
-  const handleVerifyOtp = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setError('');
-    if (otp.trim().length < 4) {
-      setError('Enter the OTP you received.');
+    if (!email.trim() || !password) {
+      setError('Enter your email and password.');
       return;
     }
-    setLoading(true);
-    try {
-      const res = await verifyOtp(toApiPhone(phone), otp.trim());
-      login(res.data.token, res.data.user);
-      if (res.data.user.role === 'admin') {
-        const redirectTo = location.state?.from?.pathname || '/dashboard';
-        navigate(redirectTo, { replace: true });
-      } else {
-        navigate('/not-authorized', { replace: true });
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    run(() => loginRequest(email.trim(), password));
   };
 
-  return {
-    step,
-    phone,
-    setPhone,
-    otp,
-    setOtp,
-    loading,
-    error,
-    devOtpHint,
-    handleSendOtp,
-    handleVerifyOtp,
-    goBackToPhone: () => setStep('phone'),
-  };
+  const handleGoogle = (credential) => run(() => googleLogin(credential));
+
+  return { email, setEmail, password, setPassword, loading, error, handleSubmit, handleGoogle };
 }

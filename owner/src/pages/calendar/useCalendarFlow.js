@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { getMyHomestays, getOwnerCalendar, updateOwnerSlot } from '../../api/ownerApi';
-
-const toDateStr = (d) => d.toISOString().slice(0, 10);
+import { getMyHomestays, getOwnerCalendar, updateOwnerSlot, createOfflineBooking } from '../../api/ownerApi';
+import { localDateStr as toDateStr } from '../../utils/format';
 
 export default function useCalendarFlow() {
   const [homestays, setHomestays] = useState([]);
@@ -89,10 +88,15 @@ export default function useCalendarFlow() {
     const key = `${date}`;
     setSavingKey(key);
     try {
+      let cancelledOffline = false;
       for (const period of periods) {
         // eslint-disable-next-line no-await-in-loop
-        await updateOwnerSlot(homestayId, { date, period, status });
+        const res = await updateOwnerSlot(homestayId, { date, period, status });
+        if (/cancelled/i.test(res.message || '')) cancelledOffline = true;
       }
+      // Reopening a slot of an offline booking cancels that whole booking,
+      // which may free other dates too — reload to show them.
+      if (cancelledOffline) loadCalendar(homestayId, rangeDates);
       setSlotsByDate((prev) => {
         const next = { ...prev, [date]: { ...prev[date] } };
         periods.forEach((period) => {
@@ -103,7 +107,36 @@ export default function useCalendarFlow() {
       return true;
     } catch (err) {
       setActionError(err.message);
+      // An earlier period may already have been saved before this one
+      // failed — reload so the calendar matches the server.
+      loadCalendar(homestayId, rangeDates);
       return false;
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  // Records an offline booking for the given periods of one date. Returns
+  // the saved booking, or null on error (message in actionError).
+  const addOfflineBooking = async (date, periods, details) => {
+    setActionError('');
+    setSavingKey(date);
+    try {
+      const res = await createOfflineBooking(homestayId, {
+        slots: periods.map((period) => ({ date, period })),
+        ...details,
+      });
+      setSlotsByDate((prev) => {
+        const next = { ...prev };
+        res.data.slots.forEach((s) => {
+          next[s.date] = s;
+        });
+        return next;
+      });
+      return res.data.booking;
+    } catch (err) {
+      setActionError(err.message);
+      return null;
     } finally {
       setSavingKey(null);
     }
@@ -124,5 +157,7 @@ export default function useCalendarFlow() {
     goToNextRange,
     canGoPrev: toDateStr(rangeStart) > toDateStr(new Date()),
     applyStatus,
+    addOfflineBooking,
+    clearActionError: () => setActionError(''),
   };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { smsLink, whatsappLink } from '../../utils/messageTemplates';
+import { smsLink, whatsappLink } from '../../utils/messageLinks';
 
 // Shows an editable, pre-filled message. Nothing is sent until the admin clicks a button,
 // which only opens WhatsApp / the SMS app with the message ready to send.

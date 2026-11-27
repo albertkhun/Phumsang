@@ -1,23 +1,22 @@
 const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
-const qs = require('querystring');
 const { success, failure } = require('../utils/apiResponse');
-const Booking = require('../models/Booking');
-const Homestay = require('../models/Homestay');
+const { sequelize, Booking, Homestay } = require('../models');
 const payuConfig = require('../config/payu');
 const env = require('../config/env');
-const generateBookingId = require('../utils/generateBookingId');
 const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
-
-const ADVANCE_PER_SLOT = Booking.ADVANCE_PER_SLOT;
+const { applyPayUResult } = require('../services/paymentService');
+const { normalizeSlots, include, idsWithSlotDate, createBooking, tokenMatches } = require('../services/bookingService');
+const { normalizePhone } = require('../utils/phone');
+const { quoteOnlineBooking, assertBookableDates } = require('../services/quoteService');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /**
  * Generate a unique PayU txnid that is also stored on the booking.
- * Format: PHX-<bookingId>-<timestamp>
- * Max 25 chars enforced by PayU; bookingId is ~18 chars, we truncate safely.
+ * Format: PHX-<random>-<timestamp>
+ * Max 25 chars enforced by PayU.
  */
 const generatePayUTxnId = () => {
   const rand = crypto.randomBytes(4).toString('hex');
@@ -25,172 +24,195 @@ const generatePayUTxnId = () => {
   return `PHX-${rand}-${ts}`.slice(0, 25);
 };
 
-/**
- * Generate SHA-512 PayU request hash.
- * Official formula: sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT)
- */
-const generatePayUHash = ({
-  key,
-  txnid,
-  amount,
-  productinfo,
-  firstname,
-  email,
-  udf1 = '',
-  udf2 = '',
-  udf3 = '',
-  udf4 = '',
-  udf5 = '',
-  salt,
-}) => {
-  const hashString = [
-    key,
-    txnid,
-    amount,
-    productinfo,
-    firstname,
-    email,
-    udf1,
-    udf2,
-    udf3,
-    udf4,
-    udf5,
-    '',
-    '',
-    '',
-    '',
-    '',
-    salt,
-  ].join('|');
+// PayU's firstname field: letters only, first word of the name.
+const payuFirstName = (name) => (String(name || '').trim().split(/\s+/)[0] || '').replace(/[^A-Za-z]/g, '') || 'Guest';
 
-  return crypto.createHash('sha512').update(hashString).digest('hex');
-};
+// Where the browser lands after a verified payment. The access token lets
+// guests who booked without an account open their confirmation.
+const successUrl = (booking) =>
+  `${env.frontendUrl}/booking/success/${encodeURIComponent(booking.bookingId)}?access=${booking.accessToken}`;
 
-/**
- * Verify PayU reverse hash from callback response.
- * Official formula: sha512(SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key)
- * Note the reversed field order and SALT at front, status right after SALT.
- */
-const verifyPayUReverseHash = ({
-  salt,
-  status,
-  udf5 = '',
-  udf4 = '',
-  udf3 = '',
-  udf2 = '',
-  udf1 = '',
-  email,
-  firstname,
-  productinfo,
-  amount,
-  txnid,
-  key,
-  receivedHash,
-}) => {
-  const hashString = [
-    salt,
-    status,
-    '',
-    '',
-    '',
-    '',
-    '',
-    udf5,
-    udf4,
-    udf3,
-    udf2,
-    udf1,
-    email,
-    firstname,
-    productinfo,
-    amount,
-    txnid,
-    key,
-  ].join('|');
+const failureUrl = (bookingId, reason) =>
+  `${env.frontendUrl}/booking/failure${bookingId ? `/${encodeURIComponent(bookingId)}` : ''}?reason=${encodeURIComponent(reason || 'failed')}`;
 
-  const computed = crypto.createHash('sha512').update(hashString).digest('hex');
+// The fields applyPayUResult needs from a (hash-verified) PayU POST body.
+const payuResultFromBody = (body) => ({
+  bookingId: body.udf1 || null,
+  txnid: body.txnid,
+  status: body.status,
+  amount: body.amount,
+  mihpayid: body.mihpayid,
+  mode: body.mode,
+  unmappedStatus: body.unmappedstatus,
+});
 
-  return computed === receivedHash;
+// Browser redirect for an applyPayUResult outcome.
+const redirectFor = (res, { outcome, booking, reason }, bookingId) => {
+  if (outcome === 'confirmed' || outcome === 'already') return res.redirect(successUrl(booking));
+  return res.redirect(failureUrl(booking ? booking.bookingId : bookingId, reason));
 };
 
 // ─── Controllers ────────────────────────────────────────────────────────────
 
+// Who is booking: the logged-in user's profile, or the details typed at checkout.
+// Returns { guestName, contactPhone } or sends a 400 and returns null.
+const resolveBooker = (req, res) => {
+  if (req.user) {
+    if (!req.user.phone) {
+      failure(res, 400, 'Please add your phone number to your profile before booking.');
+      return null;
+    }
+    return { guestName: req.user.fullName || 'Guest', contactPhone: req.user.phone };
+  }
+  const guestName = String(req.body.guestName || '').trim();
+  const contactPhone = normalizePhone(req.body.contactPhone);
+  if (!guestName) {
+    failure(res, 400, 'Please enter your name.');
+    return null;
+  }
+  if (!contactPhone) {
+    failure(res, 400, 'Enter a valid 10-digit mobile number.');
+    return null;
+  }
+  return { guestName, contactPhone };
+};
+
+// Shared validation for checkout and coupon preview.
+// Returns { homestay, slots, guestCount } or sends an error and returns null.
+const loadBookingRequest = async (req, res) => {
+  const { homestayId } = req.body;
+  const guestCount = Number(req.body.guestCount);
+  const slots = normalizeSlots(req.body.slots);
+
+  if (!homestayId || !slots) {
+    failure(res, 400, 'homestayId and at least one valid slot ({ date: YYYY-MM-DD, period: day|night }) are required.');
+    return null;
+  }
+  if (!Number.isInteger(guestCount) || guestCount < 1) {
+    failure(res, 400, 'guestCount must be at least 1.');
+    return null;
+  }
+  const homestay = await Homestay.findByPk(homestayId);
+  if (!homestay || homestay.status !== 'active') {
+    failure(res, 404, 'Homestay not found.');
+    return null;
+  }
+  if (homestay.maxGuests && guestCount > homestay.maxGuests) {
+    failure(res, 400, `This homestay allows at most ${homestay.maxGuests} guests.`);
+    return null;
+  }
+  await assertBookableDates(slots);
+  return { homestay, slots, guestCount };
+};
+
+/**
+ * POST /api/coupons/validate
+ * body: { couponCode, homestayId, slots, guestCount, contactPhone? }
+ * Access: Public (optional auth). Previews a coupon without booking.
+ */
+const previewCoupon = asyncHandler(async (req, res) => {
+  const loaded = await loadBookingRequest(req, res);
+  if (!loaded) return undefined;
+  if (!String(req.body.couponCode || '').trim()) return failure(res, 400, 'Enter a coupon code.');
+
+  const quote = await quoteOnlineBooking({
+    ...loaded,
+    couponCode: req.body.couponCode,
+    userId: req.user ? req.user.id : null,
+    contactPhone: req.user ? req.user.phone : normalizePhone(req.body.contactPhone),
+  });
+
+  return success(res, 200, 'Coupon applied.', {
+    couponCode: quote.couponCode,
+    description: quote.coupon.description,
+    totalAmount: quote.totalAmount,
+    discountAmount: quote.discountAmount,
+    advanceAmount: quote.advanceAmount,
+    remainingAmount: quote.remainingAmount,
+  });
+});
+
 /**
  * POST /api/bookings/initiate
- * body: { homestayId, slots: [{date, period}], guestCount, contactPhone }
- * Access: Private (guest)
+ * Logged in:  body { homestayId, slots: [{date, period}], guestCount, couponCode? }
+ *             (name and phone come from the user's profile)
+ * Guest:      body { homestayId, slots, guestCount, guestName, contactPhone, couponCode? }
+ * Access: Public (optional auth)
  *
- * Step 1: Validate availability, create a pending_payment Booking record,
- * compute a server-side PayU hash, and return the form parameters the
- * frontend will POST to PayU's hosted checkout endpoint.
+ * Validates availability, creates a pending_payment booking, computes a
+ * server-side PayU hash, and returns the form parameters the frontend POSTs
+ * to PayU's hosted checkout.
  *
  * Slots are NOT locked yet — they lock only on confirmed payment, to avoid
  * holding inventory hostage on abandoned checkouts.
  */
 const initiateBooking = asyncHandler(async (req, res) => {
-  const { homestayId, slots, guestCount, contactPhone } = req.body;
+  const booker = resolveBooker(req, res);
+  if (!booker) return undefined;
+  const { guestName, contactPhone } = booker;
 
-  if (!homestayId || !Array.isArray(slots) || slots.length === 0) {
-    return failure(res, 400, 'homestayId and at least one slot are required.');
-  }
-  if (!guestCount || guestCount < 1) {
-    return failure(res, 400, 'guestCount must be at least 1.');
-  }
-  if (!contactPhone) {
-    return failure(res, 400, 'contactPhone is required.');
-  }
-
-  const homestay = await Homestay.findById(homestayId);
-  if (!homestay || homestay.status !== 'active') {
-    return failure(res, 404, 'Homestay not found.');
-  }
+  const loaded = await loadBookingRequest(req, res);
+  if (!loaded) return undefined;
+  const { homestay, slots, guestCount } = loaded;
 
   // Will throw 409 if any requested slot is already taken.
-  await slotService.assertSlotsAvailable(homestayId, slots);
-
-  // Server is authoritative for the advance amount — never trust client-sent amounts.
-  const advanceAmount = slots.length * ADVANCE_PER_SLOT;
-  const bookingId = generateBookingId();
-  const payuTxnId = generatePayUTxnId();
+  await slotService.assertSlotsAvailable(homestay.id, slots);
 
   // Validate PayU credentials before creating the booking record.
   payuConfig.assertPayUConfigured();
 
-  const booking = await Booking.create({
-    bookingId,
-    guest: req.user._id,
-    homestay: homestayId,
+  // Server is authoritative for all amounts — never trust client-sent amounts.
+  const quote = await quoteOnlineBooking({
+    homestay,
     slots,
     guestCount,
-    advanceAmount,
+    couponCode: req.body.couponCode || null,
+    userId: req.user ? req.user.id : null,
     contactPhone,
-    status: 'pending_payment',
-    payment: {
-      payuTxnId,
-      status: 'pending',
-    },
   });
+  const { advanceAmount, totalAmount } = quote;
+  const payuTxnId = generatePayUTxnId();
 
-  // Build surl/furl — these must be publicly reachable backend endpoints.
+  const booking = await createBooking(
+    {
+      guestId: req.user ? req.user.id : null,
+      guestName,
+      contactPhone,
+      homestayId: homestay.id,
+      guestCount,
+      source: 'online',
+      totalAmount,
+      advanceAmount,
+      couponId: quote.coupon ? quote.coupon.id : null,
+      couponCode: quote.couponCode,
+      discountAmount: quote.discountAmount,
+      discountFundedBy: quote.discountFundedBy,
+      platformFee: quote.platformFee,
+      platformFeeGst: quote.platformFeeGst,
+      ownerPayoutAmount: quote.ownerPayoutAmount,
+      payoutStatus: 'not_applicable', // becomes 'pending' once paid
+      payuTxnId,
+      paymentStatus: 'pending',
+      status: 'pending_payment',
+    },
+    slots
+  );
+
+  // surl/furl must be publicly reachable backend endpoints.
   const surl = `${env.backendUrl}/api/payment/payu/callback/success`;
   const furl = `${env.backendUrl}/api/payment/payu/callback/failure`;
-
-  // Guest user details for PayU form fields.
-  const firstname = req.user.name ? req.user.name.split(' ')[0] : 'Guest';
-  const email = req.user.email || `${req.user.phone || 'guest'}@phumdhix.in`;
-  const phone = contactPhone;
 
   const payuParams = {
     key: env.payu.key,
     txnid: payuTxnId,
-    amount: advanceAmount.toFixed(2),         // e.g. "500.00"
+    amount: advanceAmount.toFixed(2), // e.g. "500.00"
     productinfo: `Advance booking - ${homestay.title}`,
-    firstname,
-    email,
-    phone,
+    firstname: payuFirstName(guestName),
+    email: (req.user && req.user.email) || `${contactPhone.replace(/\D/g, '')}@phumdhix.in`,
+    phone: contactPhone,
     surl,
     furl,
-    udf1: bookingId,   // Store our bookingId in udf1 for easy retrieval in callback
+    udf1: booking.bookingId, // our bookingId, read back in the callback
     udf2: '',
     udf3: '',
     udf4: '',
@@ -198,15 +220,16 @@ const initiateBooking = asyncHandler(async (req, res) => {
   };
 
   // Generate the request hash SERVER-SIDE. Salt NEVER leaves the server.
-  payuParams.hash = generatePayUHash({
-    ...payuParams,
-    salt: env.payu.salt,
-  });
+  payuParams.hash = payuConfig.requestHash(payuParams);
 
   return success(res, 201, 'Booking initiated. Proceed to PayU payment.', {
     booking: {
       bookingId: booking.bookingId,
       advanceAmount: booking.advanceAmount,
+      totalAmount: booking.totalAmount,
+      discountAmount: quote.discountAmount,
+      couponCode: quote.couponCode,
+      remainingAmount: quote.remainingAmount,
       status: booking.status,
     },
     payuParams,
@@ -219,290 +242,143 @@ const initiateBooking = asyncHandler(async (req, res) => {
  * Called by PayU via POST redirect after a successful payment.
  * Access: Public (PayU callback) — no auth middleware.
  *
- * Flow:
- *   1. Verify reverse hash (cryptographic integrity check)
- *   2. Check status === 'success'
- *   3. Match txnid/bookingId to DB record
- *   4. Validate amount matches expected advance
- *   5. Idempotency — do not re-process if already confirmed
- *   6. Re-check slot availability before locking
- *   7. Lock slots
- *   8. Confirm booking
- *   9. Redirect browser to frontend success page
+ * 1. Verify the reverse hash — nothing in the body is trusted before this.
+ * 2. applyPayUResult: match txnid, check amount, re-check + lock slots and
+ *    confirm in one transaction (idempotent), or flag a refund.
+ * 3. Redirect the browser to the frontend success / failure page.
  */
 const handlePayUSuccess = asyncHandler(async (req, res) => {
-  const body = req.body;
-
-  const {
-    status,
-    txnid,
-    mihpayid,
-    amount,
-    productinfo,
-    firstname,
-    email,
-    udf1: bookingId,
-    udf2 = '',
-    udf3 = '',
-    udf4 = '',
-    udf5 = '',
-    hash: receivedHash,
-    mode,
-  } = body;
-
-  // ── 1. Cryptographic verification (reverse hash) ──────────────────────────
-  const hashValid = verifyPayUReverseHash({
-    salt: env.payu.salt,
-    status,
-    udf5, udf4, udf3, udf2, udf1: bookingId || '',
-    email: email || '',
-    firstname: firstname || '',
-    productinfo: productinfo || '',
-    amount: amount || '',
-    txnid: txnid || '',
-    key: env.payu.key,
-    receivedHash: (receivedHash || '').toLowerCase(),
-  });
-
-  if (!hashValid) {
-    console.error('[PayU] Hash verification FAILED for txnid:', txnid);
-    return res.redirect(`${env.frontendUrl}/booking/failure?reason=hash_mismatch`);
+  const body = req.body || {};
+  if (!payuConfig.isValidResponseHash(body)) {
+    console.error('[PayU] Hash verification FAILED on success callback, txnid:', body.txnid);
+    return res.redirect(failureUrl(null, 'hash_mismatch'));
   }
-
-  // ── 2. Status check ────────────────────────────────────────────────────────
-  if (status !== 'success') {
-    console.warn('[PayU] Callback at success URL but status is:', status, 'txnid:', txnid);
-    const failureBookingId = bookingId || '';
-    // Update payment status to failed if we can find the booking
-    if (failureBookingId) {
-      await Booking.findOneAndUpdate(
-        { bookingId: failureBookingId, status: 'pending_payment' },
-        { 'payment.status': 'failed' }
-      );
-    }
-    return res.redirect(
-      `${env.frontendUrl}/booking/failure/${encodeURIComponent(failureBookingId)}?reason=${encodeURIComponent(status)}`
-    );
-  }
-
-  // ── 3. Find booking by bookingId stored in udf1 ───────────────────────────
-  if (!bookingId) {
-    console.error('[PayU] No bookingId in callback (udf1 is empty), txnid:', txnid);
-    return res.redirect(`${env.frontendUrl}/booking/failure?reason=missing_booking`);
-  }
-
-  const booking = await Booking.findOne({ bookingId }).populate('homestay');
-  if (!booking) {
-    console.error('[PayU] Booking not found for bookingId:', bookingId);
-    return res.redirect(`${env.frontendUrl}/booking/failure?reason=booking_not_found`);
-  }
-
-  // ── 4. Validate txnid matches what we stored ──────────────────────────────
-  if (booking.payment.payuTxnId !== txnid) {
-    console.error('[PayU] txnid mismatch! Expected:', booking.payment.payuTxnId, 'Got:', txnid);
-    return res.redirect(
-      `${env.frontendUrl}/booking/failure/${encodeURIComponent(bookingId)}?reason=txnid_mismatch`
-    );
-  }
-
-  // ── 5. Idempotency — already processed? ──────────────────────────────────
-  if (booking.status === 'confirmed' || booking.payment.status === 'paid') {
-    console.log('[PayU] Duplicate callback for already-confirmed booking:', bookingId);
-    return res.redirect(`${env.frontendUrl}/booking/success/${encodeURIComponent(bookingId)}`);
-  }
-
-  if (booking.status !== 'pending_payment') {
-    console.warn('[PayU] Unexpected booking status:', booking.status, 'for bookingId:', bookingId);
-    return res.redirect(
-      `${env.frontendUrl}/booking/failure/${encodeURIComponent(bookingId)}?reason=invalid_status`
-    );
-  }
-
-  // ── 6. Validate amount (server-side) ──────────────────────────────────────
-  const expectedAmount = booking.advanceAmount.toFixed(2);
-  const receivedAmount = parseFloat(amount || '0').toFixed(2);
-  if (expectedAmount !== receivedAmount) {
-    console.error('[PayU] Amount mismatch! Expected:', expectedAmount, 'Got:', receivedAmount);
-    booking.payment.status = 'failed';
-    await booking.save();
-    return res.redirect(
-      `${env.frontendUrl}/booking/failure/${encodeURIComponent(bookingId)}?reason=amount_mismatch`
-    );
-  }
-
-  // ── 7. Re-check slot availability before locking ─────────────────────────
-  try {
-    await slotService.assertSlotsAvailable(booking.homestay._id, booking.slots);
-  } catch (err) {
-    booking.payment.status = 'refunded';
-    booking.status = 'cancelled';
-    await booking.save();
-    console.error('[PayU] Slots became unavailable during payment for:', bookingId, err.message);
-    return res.redirect(
-      `${env.frontendUrl}/booking/failure/${encodeURIComponent(bookingId)}?reason=slots_taken`
-    );
-  }
-
-  // ── 8. Lock slots and confirm booking ─────────────────────────────────────
-  await slotService.lockSlots(booking.homestay._id, booking.slots, booking._id, false);
-
-  booking.payment.payuMihpayid = mihpayid;
-  booking.payment.payuMode = mode;
-  booking.payment.status = 'paid';
-  booking.status = 'confirmed';
-  await booking.save();
-
-  console.log('[PayU] Booking confirmed successfully:', bookingId, 'mihpayid:', mihpayid);
-
-  // Notify admins in real time. Never blocks or fails the payment flow;
-  // duplicates are prevented by the notification's unique dedupeKey.
-  // Promise.resolve().then(...) also catches synchronous errors (e.g. a missing export).
-  Promise.resolve()
-    .then(() => notificationService.notifyBookingConfirmed(booking))
-    .catch((err) => console.error('[Notify] booking.confirmed failed:', err));
-
-  // ── 9. Redirect browser to frontend success page ──────────────────────────
-  return res.redirect(`${env.frontendUrl}/booking/success/${encodeURIComponent(bookingId)}`);
+  const result = await applyPayUResult(payuResultFromBody(body));
+  return redirectFor(res, result, body.udf1);
 });
 
 /**
  * POST /api/payment/payu/callback/failure
- * Called by PayU via POST redirect after a failed or cancelled payment.
+ * Called by PayU via POST redirect after a failed, cancelled or pending payment.
  * Access: Public (PayU callback) — no auth middleware.
+ * Only a hash-verified body may change a booking; anything else just redirects.
  */
 const handlePayUFailure = asyncHandler(async (req, res) => {
-  const body = req.body;
-  const {
-    status,
-    txnid,
-    udf1: bookingId,
-    hash: receivedHash,
-    amount,
-    productinfo,
-    firstname,
-    email,
-    udf2 = '',
-    udf3 = '',
-    udf4 = '',
-    udf5 = '',
-  } = body;
+  const body = req.body || {};
+  console.log('[PayU] Failure callback. status:', body.status, 'txnid:', body.txnid, 'bookingId:', body.udf1);
 
-  console.log('[PayU] Failure callback received. status:', status, 'txnid:', txnid, 'bookingId:', bookingId);
-
-  // Verify hash integrity even for failures.
-  if (receivedHash && env.payu.salt) {
-    const hashValid = verifyPayUReverseHash({
-      salt: env.payu.salt,
-      status: status || '',
-      udf5, udf4, udf3, udf2, udf1: bookingId || '',
-      email: email || '',
-      firstname: firstname || '',
-      productinfo: productinfo || '',
-      amount: amount || '',
-      txnid: txnid || '',
-      key: env.payu.key,
-      receivedHash: (receivedHash || '').toLowerCase(),
-    });
-    if (!hashValid) {
-      console.warn('[PayU] Hash verification failed on failure callback for txnid:', txnid);
-    }
+  if (!payuConfig.isValidResponseHash(body)) {
+    console.warn('[PayU] Hash verification failed on failure callback, txnid:', body.txnid, '— booking left unchanged.');
+    return res.redirect(failureUrl(body.udf1, 'failed'));
   }
-
-  // Mark payment as failed/cancelled in the DB (best-effort, non-blocking on redirect).
-  if (bookingId) {
-    try {
-      await Booking.findOneAndUpdate(
-        { bookingId, status: 'pending_payment' },
-        {
-          'payment.status': status === 'userCancelled' ? 'cancelled' : 'failed',
-        }
-      );
-    } catch (err) {
-      console.error('[PayU] Failed to update booking status on failure callback:', err);
-    }
-  }
-
-  const failurePath = bookingId
-    ? `/booking/failure/${encodeURIComponent(bookingId)}`
-    : '/booking/failure';
-
-  return res.redirect(
-    `${env.frontendUrl}${failurePath}?reason=${encodeURIComponent(status || 'failed')}`
-  );
+  const result = await applyPayUResult(payuResultFromBody(body));
+  return redirectFor(res, result, body.udf1);
 });
 
 /**
- * GET /api/bookings/:bookingId
- * Fetch a single booking by bookingId (for the success/details page).
- * Access: Private (guest)
- *
- * This is the route that was MISSING — causing the "Route not found" error.
- * The frontend BookingSuccess page fetches this to display booking details.
+ * POST /api/payment/payu/webhook
+ * Server-to-server notification from PayU (configure it in the PayU
+ * dashboard for payment success and failure). Confirms bookings even when the
+ * guest's browser never came back from PayU.
+ * Access: Public (PayU) — authenticated by the reverse hash.
+ */
+const handlePayUWebhook = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  if (!payuConfig.isValidResponseHash(body)) {
+    console.warn('[PayU] Webhook hash verification failed, txnid:', body.txnid);
+    return res.status(401).json({ ok: false });
+  }
+  const { outcome, reason } = await applyPayUResult(payuResultFromBody(body));
+  return res.status(200).json({ ok: true, outcome, reason });
+});
+
+/**
+ * GET /api/bookings/:bookingId?access=<token>
+ * Fetch a single booking (success page / booking details page).
+ * Access: the logged-in guest who made it, or anyone holding its access
+ * token (how guests without an account see their confirmation).
  */
 const getBookingById = asyncHandler(async (req, res) => {
-  const booking = await Booking.findOne({ bookingId: req.params.bookingId })
-    .populate('homestay', 'title address images coverImage nightPrice dayPrice kitchenCharge boatPickupCharge');
+  const booking = await Booking.findOne({
+    where: { bookingId: req.params.bookingId },
+    include: [
+      include.slots,
+      include.homestay([
+        'id', 'title', 'address', 'images', 'coverImage',
+        'nightPrice', 'dayPrice', 'kitchenCharge', 'boatPickupCharge',
+      ]),
+    ],
+  });
 
   if (!booking) return failure(res, 404, 'Booking not found.');
 
-  // Security: guest can only see their own booking.
-  if (String(booking.guest) !== String(req.user._id)) {
-    return failure(res, 403, 'This booking does not belong to you.');
+  const ownsIt = !!(req.user && booking.guestId && booking.guestId === req.user.id);
+  if (!ownsIt && !tokenMatches(req.query.access, booking.accessToken)) {
+    return failure(res, 403, 'You do not have access to this booking.');
   }
 
   return success(res, 200, 'Booking fetched.', booking);
 });
 
-// ─── Existing booking management controllers ─────────────────────────────────
+// ─── Logged-in guest booking management ──────────────────────────────────────
+
+const listHomestayAttrs = ['id', 'title', 'address', 'images'];
 
 // GET /api/bookings/my/upcoming
 const getMyUpcomingBookings = asyncHandler(async (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
-  const bookings = await Booking.find({
-    guest: req.user._id,
-    status: 'confirmed',
-    'slots.date': { $gte: today },
-  })
-    .populate('homestay', 'title address images')
-    .sort({ createdAt: -1 });
+  const bookings = await Booking.findAll({
+    where: { guestId: req.user.id, status: 'confirmed', id: idsWithSlotDate('>=', today) },
+    include: [include.slots, include.homestay(listHomestayAttrs)],
+    order: [['createdAt', 'DESC']],
+  });
 
   return success(res, 200, 'Upcoming bookings fetched.', bookings);
 });
 
 // GET /api/bookings/my/history
 const getMyBookingHistory = asyncHandler(async (req, res) => {
-  const bookings = await Booking.find({
-    guest: req.user._id,
-    status: { $in: ['completed', 'cancelled'] },
-  })
-    .populate('homestay', 'title address images')
-    .sort({ createdAt: -1 });
+  const bookings = await Booking.findAll({
+    where: { guestId: req.user.id, status: ['completed', 'cancelled'] },
+    include: [include.slots, include.homestay(listHomestayAttrs)],
+    order: [['createdAt', 'DESC']],
+  });
 
   return success(res, 200, 'Booking history fetched.', bookings);
 });
 
 // PATCH /api/bookings/:bookingId/cancel
 const cancelBooking = asyncHandler(async (req, res) => {
-  const booking = await Booking.findOne({ bookingId: req.params.bookingId });
+  const booking = await Booking.findOne({
+    where: { bookingId: req.params.bookingId },
+    include: [include.slots],
+  });
   if (!booking) return failure(res, 404, 'Booking not found.');
-  if (String(booking.guest) !== String(req.user._id)) {
+  if (booking.guestId !== req.user.id) {
     return failure(res, 403, 'This booking does not belong to you.');
   }
   if (booking.status !== 'confirmed') {
     return failure(res, 409, `Cannot cancel a booking with status ${booking.status}.`);
   }
 
-  await slotService.releaseSlots(booking.homestay, booking.slots);
-  booking.status = 'cancelled';
-  await booking.save();
+  await sequelize.transaction(async (t) => {
+    await slotService.releaseSlots(booking.homestayId, booking.slots, booking.id, { transaction: t });
+    await booking.update({ status: 'cancelled' }, { transaction: t });
+  });
+
+  Promise.resolve()
+    .then(() => notificationService.notifyBookingCancelled(booking, 'guest'))
+    .catch((err) => console.error('[Notify] booking.cancelled failed:', err));
 
   return success(res, 200, 'Booking cancelled.', booking);
 });
 
 module.exports = {
+  previewCoupon,
   initiateBooking,
   handlePayUSuccess,
   handlePayUFailure,
+  handlePayUWebhook,
   getBookingById,
   getMyUpcomingBookings,
   getMyBookingHistory,

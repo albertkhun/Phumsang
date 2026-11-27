@@ -1,31 +1,48 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import useOwnerBookingById from './useOwnerBookingById';
 import Loader from '../../components/common/Loader';
-import { formatDate, bookingStatusStyles, bookingStatusLabel, paymentStatusStyles } from './bookingDisplay';
+import PageHeader, { BackLink } from '../../components/common/PageHeader';
+import Status from '../../components/common/Status';
+import SlotDot from '../../components/common/SlotDot';
+import {
+  formatDate,
+  bookingStatusTone,
+  bookingStatusLabel,
+  paymentStatusTone,
+  paymentStatusLabel,
+  inr,
+} from './bookingDisplay';
+import { inr2, fmtDateTime, titleCase } from '../../utils/format';
 
 function Field({ label, children }) {
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</p>
-      <div className="mt-1 text-sm font-medium text-ink-900">{children}</div>
+    <div className="min-w-0">
+      <dt className="text-xs text-ink-500">{label}</dt>
+      <dd className="mt-1 text-sm text-ink-900">{children}</dd>
+    </div>
+  );
+}
+
+function Row({ label, children, strong = false }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2">
+      <span className="text-sm text-ink-700">{label}</span>
+      <span className={`text-right text-sm ${strong ? 'font-medium text-ink-900' : 'text-ink-900'}`}>{children}</span>
     </div>
   );
 }
 
 export default function BookingDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { booking, loading, error } = useOwnerBookingById(id);
 
-  if (loading) return <Loader label="Loading booking..." />;
+  if (loading) return <Loader label="Loading booking" />;
 
   if (!booking) {
     return (
-      <div className="p-6 text-center md:p-10">
-        <p className="text-ink-700">{error || 'Booking not found.'}</p>
-        <Link to="/bookings" className="mt-3 inline-block text-sm font-semibold text-lake-700 hover:underline">
-          &larr; Back to Bookings
-        </Link>
+      <div className="page">
+        <BackLink to="/bookings">Bookings</BackLink>
+        <p className="mt-4 text-sm text-ink-700">{error || 'Booking not found.'}</p>
       </div>
     );
   }
@@ -34,140 +51,156 @@ export default function BookingDetailPage() {
   const hasKitchenCharge = homestay.kitchenCharge > 0;
   const hasBoatCharge = homestay.boatPickupCharge > 0;
   const initials = (booking.guest?.fullName || booking.guest?.phone || '?').charAt(0).toUpperCase();
+  const toCollect =
+    booking.totalAmount != null
+      ? Math.max(booking.totalAmount - (booking.discountAmount || 0) - booking.advanceAmount, 0)
+      : null;
+  const periods = Array.from(new Set(booking.slots.map((s) => s.period)));
 
   return (
-    <div className="px-4 py-6 pb-24 md:px-10 md:py-8 md:pb-8">
-      <button
-        type="button"
-        onClick={() => navigate('/bookings')}
-        className="flex items-center gap-1.5 text-sm font-medium text-ink-700 hover:text-lake-700"
-      >
-        <BackIcon className="h-4 w-4" />
-        Back to Bookings
-      </button>
+    <div className="page">
+      <PageHeader
+        back={{ to: '/bookings', label: 'Bookings' }}
+        title={booking.guest?.fullName || booking.guest?.phone || 'Booking'}
+        aside={<Status tone={bookingStatusTone[booking.status]}>{bookingStatusLabel[booking.status]}</Status>}
+        description={
+          <span className="font-mono">
+            {booking.bookingId} · booked{' '}
+            {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </span>
+        }
+      />
 
-      <h1 className="mt-3 font-display text-2xl font-bold text-ink-900 md:text-3xl">Booking Details</h1>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          <section className="card p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-ink-900">Booking Information</h2>
-              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${bookingStatusStyles[booking.status]}`}>
-                {bookingStatusLabel[booking.status]}
-              </span>
-            </div>
+          <section className="card p-5 md:p-6">
+            <h2 className="text-base font-medium text-ink-900">Stay</h2>
 
-            <div className="mt-5 grid grid-cols-2 gap-5">
-              <Field label="Booking ID">#{booking.bookingId}</Field>
-              <Field label="Date">
-                {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </Field>
-            </div>
-
-            <div className="mt-5 border-t border-ink-500/10 pt-5">
-              <Field label="Homestay Name">
-                <Link to={`/homestays/${homestay._id}`} className="text-lake-700 hover:underline">
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
+              <Field label="Homestay">
+                <Link to={`/homestays/${homestay._id}`} className="link font-normal">
                   {homestay.title || '—'}
                 </Link>
               </Field>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-5">
-              <Field label="Stay Type">
-                {booking.slots[0]?.period ? `${booking.slots[0].period} Stay` : '—'}
+              <Field label="Stay type">
+                <span className="capitalize">{periods.length ? periods.join(' + ') : '—'}</span>
               </Field>
-              <Field label="Guests">{booking.guestCount} Guests</Field>
-            </div>
+              <Field label="Guests">{booking.guestCount}</Field>
+            </dl>
 
-            <div className="mt-5 border-t border-ink-500/10 pt-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Dates Booked</p>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="text-xs text-ink-500">Dates booked</p>
+              <ul className="mt-2 divide-y divide-line">
                 {booking.slots.map((s) => (
-                  <span key={`${s.date}-${s.period}`} className="rounded-full bg-lake-50 px-3 py-1.5 text-sm text-lake-700">
-                    {formatDate(s.date)} &middot; <span className="capitalize">{s.period}</span>
-                  </span>
+                  <li key={`${s.date}-${s.period}`} className="flex items-center gap-3 py-2 text-sm text-ink-900">
+                    <SlotDot
+                      day={s.period === 'day' ? 'booked' : 'available'}
+                      night={s.period === 'night' ? 'booked' : 'available'}
+                      label={`${s.period} slot`}
+                    />
+                    <span className="flex-1">{formatDate(s.date)}</span>
+                    <span className="text-ink-500 capitalize">{s.period}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           </section>
 
-          <section className="card p-5 sm:p-6">
-            <h2 className="font-display text-lg font-bold text-ink-900">Guest Information</h2>
+          <section className="card p-5 md:p-6">
+            <h2 className="text-base font-medium text-ink-900">Guest</h2>
             <div className="mt-4 flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lake-100 text-sm font-semibold text-lake-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lake-50 text-sm font-medium text-lake-800">
                 {initials}
               </span>
               <div>
-                <p className="text-sm font-semibold text-ink-900">{booking.guest?.fullName || 'Guest'}</p>
-                <p className="text-xs text-ink-500">Primary Guest</p>
+                <p className="text-sm font-medium text-ink-900">{booking.guest?.fullName || 'Guest'}</p>
+                <p className="text-xs text-ink-500">Primary guest</p>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-5 border-t border-ink-500/10 pt-5">
-              <Field label="Phone">{booking.contactPhone || booking.guest?.phone}</Field>
-            </div>
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5">
+              <Field label="Phone">
+                <a href={`tel:${booking.contactPhone || booking.guest?.phone}`} className="link font-mono font-normal">
+                  {booking.contactPhone || booking.guest?.phone}
+                </a>
+              </Field>
+              <Field label="Booked via">
+                {booking.source === 'offline' ? `Offline · ${titleCase(booking.channel || 'phone')}` : 'PhumdhiX (online)'}
+              </Field>
+            </dl>
           </section>
 
           {(hasKitchenCharge || hasBoatCharge) && (
-            <section className="card p-5 sm:p-6">
-              <h2 className="font-display text-lg font-bold text-ink-900">Additional Charges</h2>
-              <p className="mt-1 text-xs text-ink-500">Payable directly at the homestay, not part of the advance.</p>
-              <div className="mt-4 space-y-2.5 text-sm">
-                {hasKitchenCharge && (
-                  <div className="flex justify-between text-ink-700">
-                    <span>Kitchen use charge</span>
-                    <span className="font-medium text-ink-900">₹{homestay.kitchenCharge}.00</span>
-                  </div>
-                )}
-                {hasBoatCharge && (
-                  <div className="flex justify-between text-ink-700">
-                    <span>Boat pickup &amp; drop charge</span>
-                    <span className="font-medium text-ink-900">₹{homestay.boatPickupCharge}.00</span>
-                  </div>
-                )}
+            <section className="card p-5 md:p-6">
+              <h2 className="text-base font-medium text-ink-900">Additional charges</h2>
+              <p className="mt-1 text-sm text-ink-500">Paid directly at the homestay, not part of the advance</p>
+              <div className="mt-3 divide-y divide-line">
+                {hasKitchenCharge && <Row label="Kitchen use">{inr2(homestay.kitchenCharge)}</Row>}
+                {hasBoatCharge && <Row label="Boat pickup and drop">{inr2(homestay.boatPickupCharge)}</Row>}
               </div>
             </section>
           )}
         </div>
 
-        <aside className="card h-fit p-5 sm:p-6">
-          <h2 className="font-display text-lg font-bold text-ink-900">Payment Summary</h2>
-
-          <div className="mt-4 flex items-center justify-between border-t border-ink-500/10 pt-4">
-            <span className="text-sm text-ink-700">Advance Paid</span>
-            <span className="font-display text-lg font-bold text-ink-900">₹{booking.advanceAmount}.00</span>
+        <aside className="card h-fit p-5 md:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-medium text-ink-900">Payment</h2>
+            <Status tone={paymentStatusTone[booking.payment?.status] || 'amber'}>
+              {paymentStatusLabel(booking.payment?.status || 'pending')}
+            </Status>
           </div>
 
-          <div className="mt-4 rounded-xl bg-sand-100 p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Advance Paid</span>
-              <span className="text-sm font-semibold text-ink-900">₹{booking.advanceAmount}.00</span>
-            </div>
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wide text-ink-500">Payment Status</span>
-              <span
-                className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
-                  paymentStatusStyles[booking.payment?.status] || 'bg-sand-200 text-ink-700'
-                }`}
+          {booking.source === 'offline' && <p className="mt-1 text-sm text-ink-500">Offline booking entered by you</p>}
+
+          <div className="mt-4 divide-y divide-line border-t border-line">
+            {booking.totalAmount != null && <Row label="Total booking amount">{inr(booking.totalAmount)}</Row>}
+            <Row label={booking.source === 'offline' ? 'Advance received' : 'Advance paid online'}>
+              {inr(booking.advanceAmount)}
+            </Row>
+            {booking.discountAmount > 0 && (
+              <Row
+                label={`Coupon ${booking.coupon?.code || ''} (${booking.coupon?.fundedBy === 'platform' ? 'PhumdhiX funded' : 'you fund'})`}
               >
-                {booking.payment?.status || 'pending'}
-              </span>
-            </div>
+                −{inr(booking.discountAmount)}
+              </Row>
+            )}
           </div>
 
-          {booking.payment?.razorpayPaymentId && (
-            <p className="mt-3 break-all text-xs text-ink-500">Payment ref: {booking.payment.razorpayPaymentId}</p>
+          {toCollect != null && (
+            <div className="mt-4 rounded-lg bg-sand-100 px-4 py-3">
+              <p className="text-xs text-ink-500">To collect from guest</p>
+              <p className="mt-1 text-2xl font-medium leading-none text-ink-900">{inr(toCollect)}</p>
+            </div>
+          )}
+
+          {booking.payout && booking.payout.status !== 'not_applicable' && (
+            <div className="mt-4 rounded-lg border border-line px-4 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm text-ink-700">Payout from PhumdhiX</span>
+                <span className="text-sm font-medium text-ink-900">{inr2(booking.payout.amount)}</span>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-ink-500">
+                Advance {inr(booking.advanceAmount)} − platform fee {inr2((booking.platformFee || 0) + (booking.platformFeeGst || 0))}
+                {booking.coupon?.fundedBy === 'platform' && booking.discountAmount > 0
+                  ? ` + coupon ${inr(booking.discountAmount)} (PhumdhiX funded)`
+                  : ''}
+              </p>
+              <div className="mt-2">
+                <Status wrap tone={booking.payout.status === 'paid' ? 'teal' : 'amber'}>
+                  {booking.payout.status === 'paid'
+                    ? `Sent ${fmtDateTime(booking.payout.paidAt)} · ${titleCase(booking.payout.method)}${
+                        booking.payout.reference ? ` · ${booking.payout.reference}` : ''
+                      }`
+                    : 'Pending, PhumdhiX will transfer this to you'}
+                </Status>
+              </div>
+            </div>
+          )}
+
+          {booking.payment?.payuMihpayid && (
+            <p className="meta mt-4 break-all">PayU ref {booking.payment.payuMihpayid}</p>
           )}
         </aside>
       </div>
     </div>
-  );
-}
-
-function BackIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
-      <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
