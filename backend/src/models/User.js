@@ -16,6 +16,7 @@ class User extends Model {
       role: v.role,
       isApprovedOwner: v.isApprovedOwner,
       plan: v.plan,
+      planEndsAt: v.planEndsAt,
       planUpdatedAt: v.planUpdatedAt,
       isActive: v.isActive,
       createdAt: v.createdAt,
@@ -84,14 +85,17 @@ User.init(
       allowNull: false,
       defaultValue: false,
     },
-    // Owner subscription tier, switched manually by an admin after payment
-    // outside the app. Every feature is available on both; the plan only
-    // decides who funds "depends on plan" coupons (Pro → PhumdhiX).
+    // Owner subscription plan, kept in sync by subscriptionService from the
+    // owner_subscriptions rows (online PayU payments or admin grants). Pro
+    // lasts until planEndsAt plus the grace period, then drops to Basic.
+    // Pro unlocks several listed homestays, Customers, Reports, featured
+    // placement and the Pro badge on the guest site.
     plan: {
       type: DataTypes.ENUM('basic', 'pro'),
       allowNull: false,
       defaultValue: 'basic',
     },
+    planEndsAt: { type: DataTypes.DATE, allowNull: true },
     planUpdatedAt: { type: DataTypes.DATE, allowNull: true },
     isActive: {
       type: DataTypes.BOOLEAN,

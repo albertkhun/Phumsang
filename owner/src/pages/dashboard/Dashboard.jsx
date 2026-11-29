@@ -6,6 +6,7 @@ import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import Status from '../../components/common/Status';
+import PlanBanner from '../../components/common/PlanBanner';
 import { BookingSlotDot } from '../../components/common/SlotDot';
 import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
 
@@ -58,6 +59,7 @@ export default function Dashboard() {
           </>
         }
       />
+      <PlanBanner className="mt-6" />
 
       {inactiveHomestays.length > 0 && (
         <div className="mt-6 flex flex-col gap-2 rounded-xl border border-accent-400/40 bg-accent-50 px-4 py-3">

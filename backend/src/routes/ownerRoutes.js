@@ -24,6 +24,8 @@ const {
 } = require('../controllers/ownerController');
 const { getOwnerReport } = require('../controllers/reportController');
 const { getMyApprovedApplication } = require('../controllers/partnerApplicationController');
+const { getMySubscription, checkout, setListedHomestay } = require('../controllers/subscriptionController');
+const { requirePro, requireCanAddHomestay } = require('../middleware/planMiddleware');
 
 const router = express.Router();
 
@@ -45,6 +47,7 @@ router.get('/dashboard', getOwnerDashboard);
 router.get('/homestays', getMyHomestays);
 router.post(
   '/homestays',
+  requireCanAddHomestay, // Basic: first homestay only
   uploadHomestayImages,
   [
     body('title').notEmpty().withMessage('Homestay name is required.'),
@@ -98,11 +101,18 @@ router.post(
 router.get('/bookings', getOwnerBookings);
 router.get('/bookings/history', getOwnerBookingHistory);
 router.get('/bookings/:id', getOwnerBookingById); // after /bookings/history
-router.get('/customers', getOwnerCustomerHistory);
-router.get('/customers/:key/bookings', getOwnerCustomerBookings);
+// Customers and Reports are Pro features (view-only after Pro ends).
+router.get('/customers', requirePro, getOwnerCustomerHistory);
+router.get('/customers/:key/bookings', requirePro, getOwnerCustomerBookings);
 
 // Reports (JSON, or ?format=xlsx|pdf)
-router.get('/reports', getOwnerReport);
+router.get('/reports', requirePro, getOwnerReport);
+
+// Plan & billing: current plan, PayU checkout for 1/3/6/12 months, and the
+// Basic plan's one listed homestay.
+router.get('/subscription', getMySubscription);
+router.post('/subscription/checkout', [body('months').isIn([1, 3, 6, 12, '1', '3', '6', '12'])], validate, checkout);
+router.patch('/homestays/:id/listed', setListedHomestay);
 
 // The approved partner application (prefills "Add homestay")
 router.get('/application', getMyApprovedApplication);

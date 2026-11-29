@@ -203,7 +203,7 @@ function Slide({ banner: b, framed }) {
         {b.mobileImage?.url && <source media="(max-width: 767px)" srcSet={b.mobileImage.url} />}
         <img src={b.image?.url} alt="" className="absolute inset-0 h-full w-full object-cover" draggable="false" />
       </picture>
-      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(16,38,44,0.9)] via-[rgba(16,38,44,0.45)] to-[rgba(16,38,44,0.1)] md:bg-gradient-to-r md:from-[rgba(16,38,44,0.85)] md:via-[rgba(16,38,44,0.45)] md:to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(17,24,39,0.9)] via-[rgba(17,24,39,0.45)] to-[rgba(17,24,39,0.1)] md:bg-gradient-to-r md:from-[rgba(17,24,39,0.85)] md:via-[rgba(17,24,39,0.45)] md:to-transparent" />
       <div
         className={`relative mx-auto flex h-full max-w-container-max flex-col justify-end text-on-primary md:justify-center ${
           framed ? 'px-6 pb-14 md:px-16 md:pb-6' : 'px-margin-mobile pb-24 md:px-gutter md:pb-16'

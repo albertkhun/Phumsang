@@ -1,11 +1,14 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Icon from '../common/Icon';
+import ProTag from '../common/ProTag';
+import usePlan from '../../hooks/usePlan';
 import { NAV_GROUPS, ACCOUNT_ITEMS } from './navItems';
 import { GUEST_SITE_URL } from '../../utils/format';
 
 export default function MobileMoreDrawer({ open, onClose }) {
   const { user, logout } = useAuth();
+  const { canAddHomestay } = usePlan();
 
   if (!open) return null;
 
@@ -26,6 +29,7 @@ export default function MobileMoreDrawer({ open, onClose }) {
         <Link to="/homestays/new" onClick={onClose} className="btn-secondary mb-4 w-full">
           <Icon name="add" />
           Add homestay
+          {!canAddHomestay && <ProTag />}
         </Link>
 
         {[...NAV_GROUPS, { label: 'Account', items: ACCOUNT_ITEMS }].map((group, i) => (
@@ -45,6 +49,7 @@ export default function MobileMoreDrawer({ open, onClose }) {
                   <>
                     <Icon name={item.icon} className={isActive ? 'text-lake-800' : 'text-ink-500'} />
                     {item.label}
+                    {item.pro && user?.plan !== 'pro' && <ProTag />}
                   </>
                 )}
               </NavLink>

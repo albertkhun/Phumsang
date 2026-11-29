@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "PhumdhiX shared backend API (Guest, Owner, Admin) — Express + MySQL",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",

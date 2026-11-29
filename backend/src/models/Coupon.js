@@ -5,8 +5,8 @@ const { compact, plain } = require('./serialize');
 // Promotional discount codes, created by admins and applied at checkout.
 // The discount always comes off the balance the guest pays at the homestay
 // (never the online advance). `fundedBy` decides who bears it in the owner
-// payout: 'platform' (PhumdhiX), 'owner', or 'plan' (Pro owner → PhumdhiX,
-// Basic owner → owner).
+// payout: 'platform' (PhumdhiX) or 'owner'. (The old 'plan' option is gone;
+// existing rows are moved to 'owner' at startup by subscriptionService.)
 class Coupon extends Model {
   toJSON() {
     const v = this.get();
@@ -63,7 +63,7 @@ Coupon.init(
     // Only valid for a homestay's first N confirmed online bookings
     // (e.g. the launch offer: first 3 bookings ₹200 off). null = no limit.
     firstBookingsPerHomestay: { type: DataTypes.INTEGER, allowNull: true },
-    fundedBy: { type: DataTypes.ENUM('platform', 'owner', 'plan'), allowNull: false, defaultValue: 'platform' },
+    fundedBy: { type: DataTypes.ENUM('platform', 'owner'), allowNull: false, defaultValue: 'platform' },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   },
   { sequelize, modelName: 'Coupon', tableName: 'coupons' }

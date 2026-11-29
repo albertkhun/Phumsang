@@ -119,7 +119,7 @@ export default function BookingDetails() {
             {booking.homestay?.coverImage?.url && (
               <img src={booking.homestay.coverImage.url} alt={booking.homestay?.title} className="h-full w-full object-cover" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#10262c]/85 via-[#10262c]/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/25 to-transparent" />
             <div className="absolute left-5 top-5">
               <StatusChip status={booking.status} label={upcoming ? 'Upcoming' : STATUS_LABEL[booking.status]} />
             </div>
@@ -238,7 +238,7 @@ export default function BookingDetails() {
       <BottomNav />
 
       {showContactHost && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#10262c]/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => setShowContactHost(false)}>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#111827]/60 p-4 backdrop-blur-sm sm:items-center" onClick={() => setShowContactHost(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="contact-host-title" className="card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
             <p className="eyebrow mb-3">Your host</p>
             <h3 id="contact-host-title" className="mb-4 font-headline-md text-[24px] font-bold text-on-surface">

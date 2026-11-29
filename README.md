@@ -521,7 +521,7 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
 ### 8. Set up email (Resend)
 1. Create a free Resend account and add your domain.
 2. Add the DNS records Resend shows at your domain registrar and wait for it to verify.
-3. Create an API key and set `RESEND_API_KEY`, and `MAIL_FROM` to an address on that domain (e.g. `PhumdhiX <noreply@phumdhix.in>`).
+3. Create an API key and set `RESEND_API_KEY`, and `MAIL_FROM` to an address on that domain (e.g. `PhumdhiX <noreply@phumdix.in>`).
 
 ### 9. First walk-through
 1. Apply under *Become a Partner* on the guest website (no account needed).

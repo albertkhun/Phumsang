@@ -199,11 +199,11 @@ export default function ExploreMap() {
 
   return (
     <LazyMotion features={domMax}>
-      <div className="fixed inset-0 overflow-hidden bg-[#10282d] text-on-background antialiased" style={{ '--nav-space': NAV_SPACE }}>
+      <div className="fixed inset-0 overflow-hidden bg-[#111827] text-on-background antialiased" style={{ '--nav-space': NAV_SPACE }}>
         <div ref={elRef} className="absolute inset-x-0 top-0 bottom-[var(--nav-space)] md:bottom-0" />
 
         {status === 'loading' && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#10282d]" aria-live="polite">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#111827]" aria-live="polite">
             <div className="flex items-center gap-2 rounded-full bg-surface-bright/95 px-4 py-2 font-body-md text-[14px] text-on-surface shadow-pill">
               <span className="material-symbols-outlined animate-spin text-[18px] text-primary">progress_activity</span>
               Loading map

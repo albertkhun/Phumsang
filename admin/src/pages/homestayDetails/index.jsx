@@ -159,7 +159,10 @@ export default function HomestayDetails() {
               <Link to={`/owners/${h.owner._id}`} className="mt-1 block">
                 <p className="font-medium text-ink-900">{h.owner.fullName}</p>
                 <p className="text-ink-500">{h.owner.phone} · {h.owner.email}</p>
-                <p className="mt-1"><Badge tone={h.owner.plan === 'pro' ? 'violet' : 'ink'}>{h.owner.plan === 'pro' ? 'Pro' : 'Basic'}</Badge></p>
+                <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <Badge tone={h.owner.plan === 'pro' ? 'violet' : 'ink'}>{h.owner.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>
+                  {h.pausedForPlan && <Badge tone="amber">Not listed — owner on Basic</Badge>}
+                </p>
               </Link>
             ) : (
               <p className="mt-1 text-ink-500">—</p>

@@ -1,5 +1,10 @@
 const express = require('express');
-const { handlePayUSuccess, handlePayUFailure, handlePayUWebhook } = require('../controllers/bookingController');
+const {
+  handlePayUSuccess,
+  handlePayUFailure,
+  handlePayUWebhook,
+  handleSubscriptionCallback,
+} = require('../controllers/bookingController');
 
 const router = express.Router();
 
@@ -25,5 +30,13 @@ router.post('/payu/callback/failure', handlePayUFailure);
  * Confirms bookings whose browser redirect never arrived.
  */
 router.post('/payu/webhook', handlePayUWebhook);
+
+/**
+ * Owner Pro plan checkout (surl / furl of the subscription payment request).
+ * The webhook above also handles plan payments (udf2 = 'subscription').
+ * After verification the browser goes to {OWNER_PORTAL_URL}/plan?result=…
+ */
+router.post('/payu/subscription/success', handleSubscriptionCallback);
+router.post('/payu/subscription/failure', handleSubscriptionCallback);
 
 module.exports = router;

@@ -4,8 +4,8 @@
 // halves stay empty.
 
 const FILL = {
-  booked: '#006a62',
-  closed: '#bfc9c4',
+  booked: '#f97316',
+  closed: '#d1d5db',
   available: '#ffffff',
 };
 

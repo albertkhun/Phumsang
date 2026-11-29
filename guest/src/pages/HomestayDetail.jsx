@@ -11,6 +11,7 @@ import {
 } from '../api/favoriteApi';
 import { getAmenityIcon } from '../utils/amenityIcons';
 import { EmptyState } from '../components/common/PageBits';
+import ProBadge from '../components/common/ProBadge';
 import AreaMap from '../components/common/AreaMap';
 import { useAuth } from '../context/AuthContext';
 
@@ -548,7 +549,10 @@ export default function HomestayDetail() {
 
           <section className="relative -mt-5 rounded-t-[28px] bg-background px-margin-mobile pb-36 pt-7">
             {/* Title */}
-            <p className="eyebrow mb-3">Floating homestay</p>
+            <p className="eyebrow mb-3 flex items-center gap-2">
+              Floating homestay
+              {homestay.isPro && <ProBadge />}
+            </p>
             <h1 className="break-words font-display-lg-mobile text-[32px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface">
               {homestay.title}
             </h1>
@@ -675,7 +679,10 @@ export default function HomestayDetail() {
           {/* Title block */}
           <div className="mb-8 flex items-end justify-between gap-6">
             <div className="min-w-0">
-              <p className="eyebrow mb-4">Floating homestay · Loktak Lake</p>
+              <p className="eyebrow mb-4 flex items-center gap-2">
+                Floating homestay · Loktak Lake
+                {homestay.isPro && <ProBadge />}
+              </p>
               <h1 className="break-words font-display-lg text-[44px] font-bold leading-[1.05] tracking-[-0.025em] text-on-surface lg:text-[56px]">
                 {homestay.title}
               </h1>
@@ -885,7 +892,7 @@ export default function HomestayDetail() {
           PHOTO VIEWER
           ======================================================== */}
       {showAllPhotos && allPhotos.length > 0 && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#10262c]/95 backdrop-blur-sm" onClick={() => setShowAllPhotos(false)}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#111827]/95 backdrop-blur-sm" onClick={() => setShowAllPhotos(false)}>
           <button
             type="button"
             aria-label="Close photo viewer"

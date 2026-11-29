@@ -45,7 +45,7 @@ export default function BookingSuccess() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-margin-mobile">
         <div className="flex flex-col items-center gap-4 text-center">
-          <Logo className="animate-pulse text-[32px]" />
+          <Logo size="lg" className="animate-pulse" />
           <p className="text-[20px] text-on-surface-variant font-bold">Loading your booking…</p>
         </div>
       </div>
@@ -83,7 +83,7 @@ export default function BookingSuccess() {
       {/* Photo band */}
       <div className="relative h-[220px] overflow-hidden md:h-[280px]">
         <img src={booking.homestay?.coverImage?.url || '/loktak-lake-hero.jpg'} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#10262c]/40 via-[#10262c]/30 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#111827]/40 via-[#111827]/30 to-background" />
         <div className="absolute left-1/2 top-6 -translate-x-1/2">
           <Logo tone="light" />
         </div>

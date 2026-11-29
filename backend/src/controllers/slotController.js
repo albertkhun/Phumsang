@@ -5,7 +5,26 @@ const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
 const { include } = require('../services/bookingService');
 
-const isValidDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+// A real calendar date in YYYY-MM-DD form (rejects e.g. 2026-13-45).
+const isValidDate = (d) => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const parsed = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+};
+
+// Longest from→to span a calendar request may ask for. Each day becomes a
+// row in an IN (...) list, so an unbounded range could exhaust memory.
+const MAX_RANGE_DAYS = 400;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Returns an error message for a bad from/to pair, or null when it is fine.
+const rangeError = (from, to) => {
+  if (!isValidDate(from) || !isValidDate(to)) return 'from and to must be valid YYYY-MM-DD dates.';
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
+  if (days < 0) return 'from must be on or before to.';
+  if (days >= MAX_RANGE_DAYS) return `The date range can be at most ${MAX_RANGE_DAYS} days.`;
+  return null;
+};
 
 // Loads the homestay and checks the logged-in owner owns it.
 const findOwnedHomestay = async (req, res) => {
@@ -29,9 +48,8 @@ const getAvailability = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { from, to } = req.query;
 
-  if (!isValidDate(from) || !isValidDate(to)) {
-    return failure(res, 400, 'from and to must be valid YYYY-MM-DD dates.');
-  }
+  const badRange = rangeError(from, to);
+  if (badRange) return failure(res, 400, badRange);
 
   const homestay = await Homestay.findByPk(id, { attributes: ['id'] });
   if (!homestay) return failure(res, 404, 'Homestay not found.');
@@ -45,9 +63,8 @@ const getAvailability = asyncHandler(async (req, res) => {
 const getOwnerCalendar = asyncHandler(async (req, res) => {
   const { from, to } = req.query;
 
-  if (!isValidDate(from) || !isValidDate(to)) {
-    return failure(res, 400, 'from and to must be valid YYYY-MM-DD dates.');
-  }
+  const badRange = rangeError(from, to);
+  if (badRange) return failure(res, 400, badRange);
 
   const homestay = await findOwnedHomestay(req, res);
   if (!homestay) return undefined;

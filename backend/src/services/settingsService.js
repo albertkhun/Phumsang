@@ -15,6 +15,13 @@ const DEFAULTS = {
   contactPhone: process.env.PLATFORM_CONTACT_PHONE || '',
   contactEmail: process.env.PLATFORM_CONTACT_EMAIL || '',
   contactWhatsapp: process.env.PLATFORM_CONTACT_WHATSAPP || '',
+  // Owner Pro plan: monthly price (₹, GST included) and the discount for
+  // longer terms; Pro stays on for planGraceDays after it ends.
+  proMonthlyPrice: 499,
+  proDiscount3m: 5,
+  proDiscount6m: 10,
+  proDiscount12m: 20,
+  planGraceDays: 7,
 };
 
 const NUMERIC = {
@@ -23,6 +30,11 @@ const NUMERIC = {
   platformFeePercent: { min: 0, max: 100 },
   gstPercent: { min: 0, max: 100 },
   bookingWindowDays: { min: 1, max: 1095, integer: true },
+  proMonthlyPrice: { min: 0, max: 1000000 },
+  proDiscount3m: { min: 0, max: 90 },
+  proDiscount6m: { min: 0, max: 90 },
+  proDiscount12m: { min: 0, max: 90 },
+  planGraceDays: { min: 0, max: 60, integer: true },
 };
 const TEXT = ['contactPhone', 'contactEmail', 'contactWhatsapp'];
 
@@ -78,6 +90,11 @@ const publicSettings = async () => {
     contactPhone: s.contactPhone,
     contactEmail: s.contactEmail,
     contactWhatsapp: s.contactWhatsapp,
+    proMonthlyPrice: s.proMonthlyPrice,
+    proDiscount3m: s.proDiscount3m,
+    proDiscount6m: s.proDiscount6m,
+    proDiscount12m: s.proDiscount12m,
+    planGraceDays: s.planGraceDays,
   };
 };
 

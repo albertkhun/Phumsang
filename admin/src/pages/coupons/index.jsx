@@ -4,10 +4,11 @@ import { listCoupons, getCoupon, createCoupon, updateCoupon, setCouponStatus, li
 import { Page, DataList, Badge, Modal, Field, Toggle, Notice, FilterPills } from '../../components/ui';
 import { inr, fmtShortDate, toLocalInput } from '../../utils/format';
 
+// Who bears the discount in the owner payout. (The old "depends on plan"
+// option is gone; plans no longer affect coupons.)
 const FUNDING = {
   platform: 'PhumdhiX-funded',
   owner: 'Owner-funded',
-  plan: 'Depends on plan (Pro → PhumdhiX, Basic → owner)',
 };
 
 const discountText = (c) =>
@@ -68,7 +69,7 @@ export default function Coupons() {
           columns={[
             { key: 'code', header: 'Code', render: (c) => <><p className="font-mono font-semibold text-ink-900">{c.code}</p><p className="text-xs text-ink-500">{c.description}</p></> },
             { key: 'discount', header: 'Discount', render: (c) => <><p>{discountText(c)}</p>{c.minBookingAmount > 0 && <p className="text-xs text-ink-500">min {inr(c.minBookingAmount)}</p>}</> },
-            { key: 'funded', header: 'Funded by', render: (c) => (c.fundedBy === 'plan' ? 'By plan' : c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner') },
+            { key: 'funded', header: 'Funded by', render: (c) => (c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner') },
             { key: 'valid', header: 'Valid', render: (c) => <span className="text-xs">{c.startsAt ? fmtShortDate(c.startsAt) : 'Now'} → {c.endsAt ? fmtShortDate(c.endsAt) : 'No expiry'}</span> },
             {
               key: 'usage',
@@ -99,7 +100,7 @@ export default function Coupons() {
                   <p className="font-mono font-semibold text-ink-900">{c.code}</p>
                   <Badge tone={v.tone}>{v.label}</Badge>
                 </div>
-                <p className="text-sm text-ink-700">{discountText(c)} · {c.fundedBy === 'plan' ? 'By plan' : c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner'}</p>
+                <p className="text-sm text-ink-700">{discountText(c)} · {c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner'}</p>
                 <div className="mt-2 flex items-center justify-between">
                   <button className="text-xs text-lake-700" onClick={(e) => { e.stopPropagation(); setUsageId(c._id); }}>
                     Used {c.usageCount}{c.totalUsageLimit ? ` / ${c.totalUsageLimit}` : ''} times

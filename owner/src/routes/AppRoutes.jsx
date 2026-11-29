@@ -23,6 +23,12 @@ import Pricing from '../pages/pricing/Pricing';
 import Share from '../pages/share/Share';
 import Reports from '../pages/reports/Reports';
 import Notifications from '../pages/notifications/Notifications';
+import Plan from '../pages/plan/Plan';
+import ProGate, { AddHomestayGate } from '../components/common/ProGate';
+
+const CUSTOMERS_PITCH =
+  'See every guest who has stayed with you, how often they come back and what they spent.';
+const REPORTS_PITCH = 'Monthly bookings, revenue, payouts and offline bookings — with Excel and PDF export.';
 
 export default function AppRoutes() {
   return (
@@ -45,7 +51,14 @@ export default function AppRoutes() {
 
         {/* My Homestays -> Homestay Detail -> Edit Homestay flow */}
         <Route path="/homestays" element={<HomestaysList />} />
-        <Route path="/homestays/new" element={<HomestayWizard />} />
+        <Route
+          path="/homestays/new"
+          element={
+            <AddHomestayGate>
+              <HomestayWizard />
+            </AddHomestayGate>
+          }
+        />
         <Route path="/homestays/:id" element={<HomestayDetailPage />} />
         <Route path="/homestays/:id/edit" element={<HomestayWizard />} />
         {/* Back-compat redirect for the old single-homestay route */}
@@ -56,11 +69,34 @@ export default function AppRoutes() {
         <Route path="/bookings/new" element={<NewBooking />} />
         <Route path="/bookings/:id" element={<BookingDetailPage />} />
         <Route path="/history" element={<History />} />
-        <Route path="/customers" element={<Customers />} />
-        <Route path="/customers/:key" element={<CustomerDetails />} />
+        {/* Pro features (view-only after Pro ends) */}
+        <Route
+          path="/customers"
+          element={
+            <ProGate feature="Customers" description={CUSTOMERS_PITCH}>
+              <Customers />
+            </ProGate>
+          }
+        />
+        <Route
+          path="/customers/:key"
+          element={
+            <ProGate feature="Customers" description={CUSTOMERS_PITCH}>
+              <CustomerDetails />
+            </ProGate>
+          }
+        />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/share" element={<Share />} />
-        <Route path="/reports" element={<Reports />} />
+        <Route
+          path="/reports"
+          element={
+            <ProGate feature="Reports" description={REPORTS_PITCH}>
+              <Reports />
+            </ProGate>
+          }
+        />
+        <Route path="/plan" element={<Plan />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/support" element={<Support />} />

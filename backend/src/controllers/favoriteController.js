@@ -13,7 +13,8 @@ const listFavorites = asyncHandler(async (req, res) => {
     order: [['createdAt', 'DESC']],
   });
 
-  const homestays = favorites.filter((f) => f.homestay).map((f) => f.homestay.toPublicJSON());
+  // Paused homestays (owner on Basic, not their listed one) are left out.
+  const homestays = favorites.filter((f) => f.homestay && !f.homestay.pausedForPlan).map((f) => f.homestay.toPublicJSON());
 
   return success(res, 200, 'Favorites fetched.', homestays);
 });

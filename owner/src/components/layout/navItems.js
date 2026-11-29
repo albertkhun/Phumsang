@@ -13,7 +13,7 @@ export const NAV_GROUPS = [
   {
     label: 'Listing',
     items: [
-      { to: '/homestays', label: 'My homestay', icon: 'cottage' },
+      { to: '/homestays', label: 'My homestays', icon: 'cottage' },
       { to: '/pricing', label: 'Pricing & capacity', icon: 'sell' },
       { to: '/share', label: 'Share link & QR', icon: 'qr_code_2' },
     ],
@@ -21,14 +21,16 @@ export const NAV_GROUPS = [
   {
     label: 'Records',
     items: [
-      { to: '/customers', label: 'Customers', icon: 'group' },
+      { to: '/customers', label: 'Customers', icon: 'group', pro: true },
       { to: '/history', label: 'Booking history', icon: 'history' },
-      { to: '/reports', label: 'Reports', icon: 'bar_chart' },
+      { to: '/reports', label: 'Reports', icon: 'bar_chart', pro: true },
     ],
   },
 ];
 
+// `pro: true` items show a small PRO tag for owners on Basic.
 export const ACCOUNT_ITEMS = [
+  { to: '/plan', label: 'Plan & billing', icon: 'workspace_premium' },
   { to: '/notifications', label: 'Notifications', icon: 'notifications' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
   { to: '/support', label: 'Help & support', icon: 'help' },

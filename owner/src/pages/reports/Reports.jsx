@@ -5,6 +5,7 @@ import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import { SummaryCards, MonthlyChart, ReportTable, PRESETS } from '../../components/reports/ReportView';
 import { downloadFile } from '../../utils/download';
+import { usePlanReadOnly } from '../../components/common/ProGate';
 
 const OPTIONS = [
   { value: 'month', label: 'This month' },
@@ -15,6 +16,8 @@ const OPTIONS = [
 
 // Reports: bookings, monthly, customers, payments & payouts, offline bookings.
 export default function Reports() {
+  // View-only after Pro ends: exports are a Pro feature.
+  const readOnly = usePlanReadOnly();
   const [preset, setPreset] = useState('year');
   const [range, setRange] = useState(PRESETS.year());
   const [report, setReport] = useState(null);
@@ -54,11 +57,11 @@ export default function Reports() {
         description="Bookings confirmed in the selected period, including payouts from PhumdhiX"
         actions={
           <>
-            <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('xlsx')}>
+            <button className="btn-secondary" disabled={!!exporting || readOnly} onClick={() => exportAs('xlsx')}>
               <Icon name="download" />
               {exporting === 'xlsx' ? 'Exporting' : 'Export Excel'}
             </button>
-            <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('pdf')}>
+            <button className="btn-secondary" disabled={!!exporting || readOnly} onClick={() => exportAs('pdf')}>
               <Icon name="download" />
               {exporting === 'pdf' ? 'Exporting' : 'Export PDF'}
             </button>

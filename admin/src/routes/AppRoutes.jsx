@@ -20,6 +20,7 @@ import Owners from '../pages/owners';
 import OwnerDetails from '../pages/owners/Details';
 import Notifications from '../pages/notifications';
 import Reports from '../pages/reports';
+import Subscriptions from '../pages/subscriptions';
 import Settings from '../pages/settings';
 
 export default function AppRoutes() {
@@ -52,6 +53,7 @@ export default function AppRoutes() {
         <Route path="/owners/:id" element={<OwnerDetails />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/subscriptions" element={<Subscriptions />} />
         <Route path="/settings" element={<Settings />} />
         {/* Old URL */}
         <Route path="/users" element={<Navigate to="/customers" replace />} />

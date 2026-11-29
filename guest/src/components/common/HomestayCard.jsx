@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom';
 import { inr, placeOf } from '../../utils/homestay';
+import ProBadge from './ProBadge';
 
+// Listing card in the YumVR style (github.com/albertkhun/Yum, .lc-card): white
+// card with an 18px radius and a hairline border that lifts and turns brand
+// orange on hover, a 4:3 photo that zooms gently, Sora title, brand pin and
+// brand-orange prices.
 export default function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
   const id = homestay._id || homestay.id;
   const place = placeOf(homestay);
@@ -13,22 +18,20 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
   ].filter(Boolean);
 
   return (
-    <article className="group relative flex h-full flex-col">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border-[1.5px] border-[#f0f0f0] bg-white transition-[transform,box-shadow,border-color] duration-150 ease-out hover:-translate-y-[3px] hover:border-brand hover:shadow-lift">
       {/* Image */}
-      <Link
-        to={`/homestays/${id}`}
-        className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-container md:aspect-[5/4]"
-      >
+      <Link to={`/homestays/${id}`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100">
         <img
           alt={homestay.title}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
           src={homestay.coverImage?.url}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
+        {homestay.isPro && <ProBadge className="absolute left-2.5 top-2.5" />}
         {from > 0 && (
-          <span className="absolute bottom-3 left-3 inline-flex items-baseline gap-1 rounded-full bg-surface-bright/95 px-3 py-1.5 font-body-md text-[12px] text-on-surface-variant shadow-sm backdrop-blur-sm">
-            from <strong className="text-[16px] font-semibold text-on-surface">₹{inr(from)}</strong>
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-baseline gap-1 rounded-[20px] bg-[rgba(17,17,17,0.72)] px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-[8px]">
+            from <strong className="text-[13px] font-bold">₹{inr(from)}</strong>
           </span>
         )}
       </Link>
@@ -42,51 +45,57 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
           e.preventDefault();
           onToggleFavorite?.(id);
         }}
-        className={`absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full shadow-sm backdrop-blur-md transition-all active:scale-90 ${
-          isFavorite ? 'bg-surface-bright text-tertiary' : 'bg-black/25 text-white hover:bg-black/40'
+        className={`absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full shadow-sm backdrop-blur-[8px] transition-all active:scale-90 ${
+          isFavorite ? 'bg-white text-brand' : 'bg-[rgba(17,17,17,0.45)] text-white hover:bg-[rgba(17,17,17,0.65)]'
         }`}
       >
-        <span className={`material-symbols-outlined text-[20px] ${isFavorite ? 'filled' : ''}`}>favorite</span>
+        <span className={`material-symbols-outlined text-[19px] ${isFavorite ? 'filled' : ''}`}>favorite</span>
       </button>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col px-1 pt-4">
+      <div className="flex flex-1 flex-col gap-[5px] px-3.5 pb-[13px] pt-3.5">
         <Link to={`/homestays/${id}`} className="rounded-sm">
-          <h3 className="truncate font-headline-md text-[20px] font-bold leading-tight text-on-surface transition-colors group-hover:text-primary md:text-[22px]">
+          <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-[1.35] tracking-normal text-[#111] transition-colors duration-150 group-hover:text-brand md:text-[16px]">
             {homestay.title}
           </h3>
         </Link>
 
         {place && (
-          <p className="mt-1 flex items-center gap-1 truncate font-body-md text-[13px] text-on-surface-variant">
-            <span className="material-symbols-outlined text-[15px]">location_on</span>
-            <span className="truncate">{place}</span>
+          <p className="flex items-center gap-1 truncate">
+            <span className="material-symbols-outlined text-[15px] text-brand">location_on</span>
+            <span className="truncate text-[12.5px] leading-snug text-gray-500">{place}</span>
           </p>
         )}
 
         {meta.length > 0 && (
-          <p className="mt-1 font-body-md text-[13px] text-on-surface-variant">{meta.join(' · ')}</p>
+          <div className="flex flex-wrap gap-1">
+            {meta.map((m) => (
+              <span key={m} className="rounded-[20px] bg-[#fef3e2] px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-[#92400e]">
+                {m}
+              </span>
+            ))}
+          </div>
         )}
 
-        <dl className="mt-4 grid grid-cols-2 divide-x divide-outline-variant/70 border-t border-outline-variant/70 pt-3">
+        <dl className="mt-auto grid grid-cols-2 divide-x divide-gray-100 border-t border-gray-100 pt-[9px]">
           <div className="pr-3">
-            <dt className="flex items-center gap-1 font-label-sm text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
-              <span className="material-symbols-outlined text-[14px] text-tertiary">light_mode</span>
+            <dt className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-gray-400">
+              <span className="material-symbols-outlined text-[14px] text-amber-500">light_mode</span>
               Day stay
             </dt>
-            <dd className="mt-1.5 font-body-md text-[15px] font-semibold text-on-surface">
-              ₹{inr(homestay.dayPrice)}
-              <span className="text-[12px] font-normal text-on-surface-variant"> /person</span>
+            <dd className="mt-1 flex items-baseline">
+              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(homestay.dayPrice)}</span>
+              <span className="ml-0.5 text-[10.5px] text-gray-400">/person</span>
             </dd>
           </div>
           <div className="pl-3">
-            <dt className="flex items-center gap-1 font-label-sm text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
-              <span className="material-symbols-outlined text-[14px] text-primary">dark_mode</span>
+            <dt className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-gray-400">
+              <span className="material-symbols-outlined text-[14px] text-indigo-500">dark_mode</span>
               Night stay
             </dt>
-            <dd className="mt-1.5 font-body-md text-[15px] font-semibold text-on-surface">
-              ₹{inr(homestay.nightPrice)}
-              <span className="text-[12px] font-normal text-on-surface-variant"> /person</span>
+            <dd className="mt-1 flex items-baseline">
+              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(homestay.nightPrice)}</span>
+              <span className="ml-0.5 text-[10.5px] text-gray-400">/person</span>
             </dd>
           </div>
         </dl>

@@ -58,14 +58,14 @@ export default function HeroSearch() {
   const fieldValue = 'font-bold text-[15px] md:text-[17px] text-on-surface truncate';
 
   return (
-    <div className="relative z-10 flex w-full max-w-3xl flex-row items-center gap-1 rounded-[22px] bg-surface-bright p-2 text-left shadow-pill ring-1 ring-white/50 md:gap-2 md:rounded-full md:p-2.5">
+    <div className="relative z-10 flex w-full max-w-3xl flex-row items-center gap-1 rounded-2xl bg-white p-3 text-left shadow-2xl shadow-orange-900/20 sm:p-4 md:gap-2">
       {/* DATE */}
       <div ref={datePickerRef} className="relative min-w-0 flex-1">
         <button
           type="button"
           onClick={() => setShowDatePicker((v) => !v)}
           aria-expanded={showDatePicker}
-          className="flex w-full items-center rounded-2xl px-3 py-2 text-left transition-colors hover:bg-surface-container-low md:rounded-full md:px-6 md:py-2.5"
+          className="flex w-full items-center rounded-2xl px-3 py-2 text-left transition-colors hover:bg-gray-50 md:rounded-md md:px-6 md:py-2.5"
         >
           <div className="flex min-w-0 flex-col">
             <span className={fieldLabel}>Select Date</span>
@@ -92,7 +92,7 @@ export default function HeroSearch() {
       {/* STAY TYPE (opens on hover, tap or keyboard focus) */}
       <div
         tabIndex={0}
-        className="group relative flex min-w-0 flex-1 cursor-pointer items-center rounded-2xl px-3 py-2 text-left outline-none transition-colors before:absolute before:-left-1 before:top-1/4 before:hidden before:h-1/2 before:w-px before:bg-outline-variant hover:bg-surface-container-low focus-visible:ring-2 focus-visible:ring-primary/40 md:rounded-full md:px-6 md:py-2.5 md:before:block"
+        className="group relative flex min-w-0 flex-1 cursor-pointer items-center rounded-2xl px-3 py-2 text-left outline-none transition-colors before:absolute before:-left-1 before:top-1/4 before:hidden before:h-1/2 before:w-px before:bg-outline-variant hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary/40 md:rounded-md md:px-6 md:py-2.5 md:before:block"
       >
         <div className="flex w-full min-w-0 flex-col">
           <span className={fieldLabel}>Type of Stay</span>
@@ -113,7 +113,7 @@ export default function HeroSearch() {
             ].map(([key, text]) => (
               <label key={key} className="flex cursor-pointer items-center gap-3 rounded-md p-3 hover:bg-surface-container-low">
                 <input
-                  className="h-5 w-5 rounded border-outline-variant accent-[#1F4E5A]"
+                  className="h-5 w-5 rounded border-outline-variant accent-brand"
                   type="checkbox"
                   checked={stayTypes[key]}
                   onChange={() => setStayTypes((prev) => ({ ...prev, [key]: !prev[key] }))}
@@ -130,7 +130,7 @@ export default function HeroSearch() {
         type="button"
         onClick={handleSearch}
         aria-label="Search"
-        className="flex h-12 w-12 flex-shrink-0 items-center justify-center gap-2 rounded-full bg-accent font-body-md text-[15px] font-semibold text-on-tertiary shadow-soft transition-colors hover:bg-accent-hover md:h-14 md:w-auto md:px-8"
+        className="flex h-12 w-12 flex-shrink-0 items-center justify-center gap-2 rounded-md bg-brand font-body-md text-[15px] font-semibold text-white transition-all hover:bg-brand-dark active:scale-95 md:h-14 md:w-auto md:px-8"
       >
         <span className="material-symbols-outlined text-[22px]">search</span>
         <span className="hidden md:inline">Search</span>

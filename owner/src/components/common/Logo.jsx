@@ -1,5 +1,5 @@
-// Flat PhumdhiX mark for the owner portal: a house on a phumdi over the
-// water line, drawn in one solid color. The guest app keeps its own logo.
+// PhumdhiX mark for the owner portal: a house on a phumdi over the water
+// line, drawn in one solid color (currentColor).
 export function LogoMark({ className = '' }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
@@ -25,12 +25,24 @@ export function LogoMark({ className = '' }) {
   );
 }
 
+// Wordmark in the YumVR brand style (github.com/albertkhun/Yum,
+// .yumvr-logo-wrap / .yumvr-name): a white 38px tile with an orange border and
+// glow holding the mark, then "Phumdhi" in Outfit 800 with "X" as gradient
+// text, and an optional suffix ("Owner").
 export default function Logo({ className = '', suffix }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <LogoMark className="h-7 w-7 shrink-0 text-lake-800" />
-      <span className="text-base font-semibold leading-none text-ink-900">PhumdhiX</span>
-      {suffix && <span className="text-sm leading-none text-ink-500">{suffix}</span>}
+    <span className={`group/logo inline-flex items-center gap-2.5 ${className}`}>
+      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-[rgba(232,93,4,0.15)] bg-white shadow-brand transition-[box-shadow,transform] duration-200 group-hover/logo:scale-105 group-hover/logo:shadow-[0_4px_16px_rgba(232,93,4,0.35)]">
+        <LogoMark className="h-6 w-6 text-brand" />
+      </span>
+      <span className="flex flex-col gap-[3px]">
+        <span className="font-brand text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] text-[#1a1a1a]">
+          Phumdhi<span className="text-brand-gradient font-black tracking-[-0.01em]">X</span>
+        </span>
+        {suffix && (
+          <span className="text-[9px] font-medium uppercase leading-none tracking-[0.06em] text-gray-400">{suffix} portal</span>
+        )}
+      </span>
     </span>
   );
 }

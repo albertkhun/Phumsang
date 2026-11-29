@@ -17,7 +17,7 @@ const options = {
     decimalNumbers: true,
     ...(env.db.ssl ? { ssl: { rejectUnauthorized: true } } : {}),
   },
-  pool: { max: 10, min: 0, acquire: 30000, idle: 10000 },
+  pool: { max: env.db.poolMax, min: 0, acquire: 30000, idle: 10000 },
 };
 
 const sequelize = env.db.url
@@ -96,9 +96,28 @@ const addMissingColumns = async () => {
   };
 };
 
+// Waits for MySQL at boot (it can be slow to come up on a shared host)
+// instead of crashing at once, which would make PM2 give up restarting.
+const RETRY_DELAYS_MS = [2000, 5000, 10000, 20000, 30000];
+const authenticateWithRetry = async () => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await sequelize.authenticate();
+      return;
+    } catch (err) {
+      if (attempt >= RETRY_DELAYS_MS.length) throw err;
+      const wait = RETRY_DELAYS_MS[attempt];
+      const why = err.message || (err.parent && err.parent.code) || err.name;
+      // eslint-disable-next-line no-console
+      console.warn(`[db] MySQL not reachable (${why}); retrying in ${wait / 1000}s…`);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+};
+
 const connectDB = async () => {
   try {
-    await sequelize.authenticate();
+    await authenticateWithRetry();
     // Registers every model and its associations.
     require('../models');
     if (env.db.sync) {

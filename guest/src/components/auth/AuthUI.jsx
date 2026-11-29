@@ -41,7 +41,7 @@ export function AuthLayout({ headerLink, children }) {
       {/* Photo panel (desktop) */}
       <aside className="relative hidden w-[44%] max-w-[640px] overflow-hidden lg:block">
         <img src="/loktak-lake-hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#10262c]/90 via-[#10262c]/35 to-[#10262c]/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/90 via-[#111827]/35 to-[#111827]/20" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link to="/" aria-label="phumdix.in home" className="self-start rounded-md">
             <Logo tone="light" />

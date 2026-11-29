@@ -10,6 +10,7 @@ const { applyPayUResult } = require('../services/paymentService');
 const { normalizeSlots, include, idsWithSlotDate, createBooking, tokenMatches } = require('../services/bookingService');
 const { normalizePhone } = require('../utils/phone');
 const { quoteOnlineBooking, assertBookableDates } = require('../services/quoteService');
+const subscriptionService = require('../services/subscriptionService');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -93,7 +94,7 @@ const loadBookingRequest = async (req, res) => {
     return null;
   }
   const homestay = await Homestay.findByPk(homestayId);
-  if (!homestay || homestay.status !== 'active') {
+  if (!homestay || homestay.status !== 'active' || homestay.pausedForPlan) {
     failure(res, 404, 'Homestay not found.');
     return null;
   }
@@ -208,7 +209,7 @@ const initiateBooking = asyncHandler(async (req, res) => {
     amount: advanceAmount.toFixed(2), // e.g. "500.00"
     productinfo: `Advance booking - ${homestay.title}`,
     firstname: payuFirstName(guestName),
-    email: (req.user && req.user.email) || `${contactPhone.replace(/\D/g, '')}@phumdhix.in`,
+    email: (req.user && req.user.email) || `${contactPhone.replace(/\D/g, '')}@phumdix.in`,
     phone: contactPhone,
     surl,
     furl,
@@ -288,8 +289,41 @@ const handlePayUWebhook = asyncHandler(async (req, res) => {
     console.warn('[PayU] Webhook hash verification failed, txnid:', body.txnid);
     return res.status(401).json({ ok: false });
   }
+  if (subscriptionService.isSubscriptionPayment(body)) {
+    const r = await subscriptionService.applyPayUResult(subscriptionResultFromBody(body));
+    return res.status(200).json({ ok: true, outcome: r.outcome, reason: r.reason });
+  }
   const { outcome, reason } = await applyPayUResult(payuResultFromBody(body));
   return res.status(200).json({ ok: true, outcome, reason });
+});
+
+// ─── Owner Pro plan payments ────────────────────────────────────────────────
+
+const subscriptionResultFromBody = (body) => ({
+  subscriptionId: body.udf1 || null,
+  txnid: body.txnid,
+  status: body.status,
+  amount: body.amount,
+  mihpayid: body.mihpayid,
+  mode: body.mode,
+});
+
+const planResultUrl = (result) => `${env.ownerPortalUrl}/plan?result=${encodeURIComponent(result)}`;
+
+/**
+ * POST /api/payment/payu/subscription/success | /failure
+ * PayU's browser redirect after an owner pays (or doesn't) for Pro.
+ * Only a hash-verified body may change a subscription; then the owner lands
+ * back on the Plan & billing page.
+ */
+const handleSubscriptionCallback = asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  if (!payuConfig.isValidResponseHash(body)) {
+    console.warn('[PayU] Hash verification failed on subscription callback, txnid:', body.txnid);
+    return res.redirect(planResultUrl('failed'));
+  }
+  const { outcome } = await subscriptionService.applyPayUResult(subscriptionResultFromBody(body));
+  return res.redirect(planResultUrl(outcome === 'activated' || outcome === 'already' ? 'success' : 'failed'));
 });
 
 /**
@@ -379,6 +413,7 @@ module.exports = {
   handlePayUSuccess,
   handlePayUFailure,
   handlePayUWebhook,
+  handleSubscriptionCallback,
   getBookingById,
   getMyUpcomingBookings,
   getMyBookingHistory,

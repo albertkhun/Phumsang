@@ -22,6 +22,7 @@ export default function Settings() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <PlatformForm initial={s} />
           <div className="flex flex-col gap-6">
+            <ProPlanForm initial={s} />
             <ProfileForm />
             <PasswordForm />
           </div>
@@ -92,6 +93,68 @@ function PlatformForm({ initial }) {
       </div>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <div><button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button></div>
+    </form>
+  );
+}
+
+// Owner Pro plan prices: monthly price (GST included) and discounts for
+// 3 / 6 / 12 months, plus the grace period after a plan ends.
+function ProPlanForm({ initial }) {
+  const keys = ['proMonthlyPrice', 'proDiscount3m', 'proDiscount6m', 'proDiscount12m', 'planGraceDays'];
+  const [form, setForm] = useState(Object.fromEntries(keys.map((k) => [k, initial[k] ?? ''])));
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const price = Number(form.proMonthlyPrice) || 0;
+  const rows = [
+    { months: 1, d: 0 },
+    { months: 3, d: Number(form.proDiscount3m) || 0 },
+    { months: 6, d: Number(form.proDiscount6m) || 0 },
+    { months: 12, d: Number(form.proDiscount12m) || 0 },
+  ].map((r) => ({ ...r, amount: Math.round(price * r.months * (1 - r.d / 100)) }));
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      await updateSettings(form);
+      setMsg({ tone: 'green', text: 'Pro plan prices saved. The owner portal shows them right away.' });
+    } catch (err) {
+      setMsg({ tone: 'red', text: err.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="card flex flex-col gap-4 p-5">
+      <h2 className="font-display text-lg text-ink-900">Owner Pro plan</h2>
+      <p className="-mt-2 text-sm text-ink-500">Prices include GST. Pro lists every homestay and adds customers, reports and featured placement.</p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label="Monthly price (₹, GST incl.)">
+          <input className="input" type="number" min="0" step="1" value={form.proMonthlyPrice} onChange={set('proMonthlyPrice')} />
+        </Field>
+        <Field label="Grace period (days)" hint="Pro stays on this long after it ends.">
+          <input className="input" type="number" min="0" max="60" step="1" value={form.planGraceDays} onChange={set('planGraceDays')} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="3 months, % off"><input className="input" type="number" min="0" max="90" step="any" value={form.proDiscount3m} onChange={set('proDiscount3m')} /></Field>
+        <Field label="6 months, % off"><input className="input" type="number" min="0" max="90" step="any" value={form.proDiscount6m} onChange={set('proDiscount6m')} /></Field>
+        <Field label="1 year, % off"><input className="input" type="number" min="0" max="90" step="any" value={form.proDiscount12m} onChange={set('proDiscount12m')} /></Field>
+      </div>
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-sand-100 p-3 text-sm md:grid-cols-4">
+        {rows.map((r) => (
+          <div key={r.months} className="rounded-lg bg-white p-3">
+            <p className="text-xs text-ink-500">{r.months === 12 ? '1 year' : `${r.months} month${r.months > 1 ? 's' : ''}`}</p>
+            <p className="font-semibold text-ink-900">₹{r.amount.toLocaleString('en-IN')}</p>
+            <p className="text-xs text-ink-500">{r.d ? `${r.d}% off` : 'full price'}</p>
+          </div>
+        ))}
+      </div>
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <div><button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save Pro prices'}</button></div>
     </form>
   );
 }

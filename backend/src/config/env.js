@@ -18,6 +18,8 @@ const env = {
     // Create any missing tables/indexes on boot (never drops or alters columns).
     sync: process.env.DB_SYNC !== 'false',
     logging: process.env.DB_LOGGING === 'true',
+    // Shared MySQL plans often cap connections per user; keep this small.
+    poolMax: Number(process.env.DB_POOL_MAX) || 5,
   },
 
   jwtSecret: process.env.JWT_SECRET,
@@ -80,7 +82,15 @@ const env = {
 
   // Number of proxies in front of the API (e.g. 1 behind Render/Nginx), so
   // rate limits see the real client IP. Unset = no proxy.
-  trustProxy: process.env.TRUST_PROXY ? (Number.isNaN(Number(process.env.TRUST_PROXY)) ? process.env.TRUST_PROXY === 'true' : Number(process.env.TRUST_PROXY)) : false,
+  // Accepts a hop count ("1"), "true"/"false", or an Express trust value such
+  // as "loopback" or a subnet list. Use 1 behind a single proxy: "true" trusts
+  // every X-Forwarded-For entry, which lets clients fake their IP.
+  trustProxy: (() => {
+    const raw = (process.env.TRUST_PROXY || '').trim();
+    if (!raw || raw === 'false') return false;
+    if (raw === 'true') return true;
+    return Number.isNaN(Number(raw)) ? raw : Number(raw);
+  })(),
 
   corsOrigins: (process.env.CORS_ORIGINS || '')
     .split(',')
@@ -100,5 +110,49 @@ Object.entries(required).forEach(([key, value]) => {
     console.warn(`[config] Warning: ${key} is not set in the environment.`);
   }
 });
+
+// In production, refuse to start on settings that would silently break
+// payments, sign-in or redirects (missing values, localhost URLs, the sample
+// JWT secret). Every problem is listed at once so they can be fixed together.
+if (env.nodeEnv === 'production') {
+  const problems = [];
+  const isLocal = (url) => /localhost|127\.0\.0\.1|ngrok/i.test(url || '');
+  const publicUrls = {
+    BACKEND_URL: process.env.BACKEND_URL,
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    OWNER_PORTAL_URL: process.env.OWNER_PORTAL_URL,
+  };
+  Object.entries(publicUrls).forEach(([key, value]) => {
+    if (!value) problems.push(`${key} is not set`);
+    else if (isLocal(value)) problems.push(`${key} points to a local/dev address (${value})`);
+    else if (!/^https:\/\//.test(value)) problems.push(`${key} must start with https://`);
+    else if (value.endsWith('/')) problems.push(`${key} must not end with a slash`);
+  });
+  if (env.corsOrigins.length === 0) problems.push('CORS_ORIGINS is not set');
+  else if (env.corsOrigins.some(isLocal)) problems.push('CORS_ORIGINS contains a local/dev address');
+
+  const secret = env.jwtSecret || '';
+  if (!secret) problems.push('JWT_SECRET is not set');
+  else if (secret === 'replace_with_a_long_random_secret') problems.push('JWT_SECRET is still the sample value');
+  else if (secret.length < 32) problems.push('JWT_SECRET must be at least 32 characters');
+
+  if (!env.payu.key || !env.payu.salt) problems.push('PAYU_KEY and PAYU_SALT must be set');
+  if (!['test', 'production'].includes(env.payu.env)) {
+    problems.push(`PAYU_ENV must be "test" or "production" (got "${env.payu.env}")`);
+  }
+  if (!env.cloudinary.cloudName || !env.cloudinary.apiKey || !env.cloudinary.apiSecret) {
+    problems.push('CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET must be set');
+  }
+
+  if (problems.length > 0) {
+    // eslint-disable-next-line no-console
+    console.error(`[config] Refusing to start in production:\n  - ${problems.join('\n  - ')}`);
+    process.exit(1);
+  }
+  if (env.payu.env === 'test') {
+    // eslint-disable-next-line no-console
+    console.warn('[config] PAYU_ENV=test: payments go to the PayU test gateway.');
+  }
+}
 
 module.exports = env;

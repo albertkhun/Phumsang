@@ -25,6 +25,7 @@ const authUser = (user) => ({
   role: user.role,
   isApprovedOwner: user.isApprovedOwner,
   plan: user.plan,
+  planEndsAt: user.planEndsAt || null,
   hasPassword: !!user.passwordHash,
   googleLinked: !!user.googleId,
 });

@@ -29,24 +29,25 @@ const COLUMNS = [
   },
 ];
 
-const linkClass = 'font-body-md text-[14px] text-inverse-on-surface/70 transition-colors hover:text-inverse-on-surface';
+// YumVR footer: gray-900, gray-300/400 text, white headings, brand hover.
+const linkClass = 'font-body-md text-[14px] text-gray-400 transition-colors duration-150 hover:text-brand';
 
 export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="hidden w-full bg-inverse-surface text-inverse-on-surface md:block">
+    <footer className="hidden w-full bg-gray-900 text-gray-300 md:block">
       <div className="mx-auto max-w-container-max px-gutter pb-10 pt-20">
-        <div className="grid grid-cols-12 gap-10 border-b border-inverse-on-surface/10 pb-14">
+        <div className="grid grid-cols-12 gap-10 border-b border-gray-800 pb-14">
           <div className="col-span-5">
             <Logo tone="light" />
-            <p className="mt-6 max-w-sm text-[26px] font-display font-bold leading-snug text-inverse-on-surface">
-              Slow mornings on the <span className="text-primary-fixed">phumdis</span> of Loktak Lake.
+            <p className="mt-6 max-w-sm text-[26px] font-display font-bold leading-snug text-white">
+              Slow mornings on the <span className="text-brand-gradient-light">phumdis</span> of Loktak Lake.
             </p>
           </div>
           {COLUMNS.map((col, i) => (
             <div key={col.title} className={`col-span-2 ${i === 0 ? 'col-start-7' : ''}`}>
-              <p className="mb-5 font-label-sm text-[11px] uppercase tracking-[0.18em] text-inverse-on-surface/50">{col.title}</p>
+              <p className="mb-5 text-sm font-semibold text-white">{col.title}</p>
               <ul className="space-y-3">
                 {col.links.map((l) => (
                   <li key={l.label}>
@@ -65,7 +66,7 @@ export default function Footer() {
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between pt-8 font-body-md text-[13px] text-inverse-on-surface/50">
+        <div className="flex items-center justify-between pt-8 font-body-md text-xs text-gray-500">
           <span>© {year} phumdix.in. All rights reserved.</span>
           <span>Loktak Lake · Manipur, India</span>
         </div>

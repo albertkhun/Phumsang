@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { Coupon, Booking, Homestay, User } = require('../models');
+const { Coupon, Booking, Homestay } = require('../models');
 const { round2 } = require('../utils/bookingAmounts');
 
 const COUNTED = ['confirmed', 'completed']; // bookings that "use" a coupon
@@ -87,12 +87,8 @@ const evaluateCoupon = async ({ code, homestay, totalAmount, advanceAmount, user
   discount = round2(Math.min(discount, balance));
   if (discount <= 0) fail('This coupon gives no discount on this booking.');
 
-  // Who funds it in the owner payout.
-  let fundedBy = coupon.fundedBy;
-  if (fundedBy === 'plan') {
-    const owner = await User.findByPk(homestay.ownerId, { attributes: ['plan'] });
-    fundedBy = owner && owner.plan === 'pro' ? 'platform' : 'owner';
-  }
+  // Who funds it in the owner payout. ('plan' only on rows not yet migrated.)
+  const fundedBy = coupon.fundedBy === 'platform' ? 'platform' : 'owner';
 
   return { coupon, discountAmount: discount, fundedBy };
 };

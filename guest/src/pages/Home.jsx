@@ -44,22 +44,22 @@ function PartnerCta() {
   return (
     <section className="mx-auto max-w-container-max px-margin-mobile pb-12 md:px-gutter md:pb-section-padding">
       <Reveal y={40} amount={0.3}>
-        <div ref={ref} className="relative grid overflow-hidden rounded-lg bg-primary md:grid-cols-2">
+        <div ref={ref} className="relative grid overflow-hidden rounded-3xl bg-gradient-to-r from-orange-500 to-amber-400 text-white md:grid-cols-2">
           <div className="relative overflow-hidden px-6 py-12 md:px-14 md:py-20">
             <m.div style={{ y: ringsY }} className="absolute inset-[-80px_0]" aria-hidden="true">
               <PhumdiRings variant="subtle" />
             </m.div>
             <div className="relative">
-              <p className="eyebrow mb-5 text-primary-fixed">For homestay owners</p>
-              <h2 className="mb-4 font-display-lg-mobile text-[36px] font-bold leading-[1.05] text-on-primary md:text-[52px]">
-                Partner with <span className="text-primary-fixed">phumdix.in</span>
+              <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-xs font-medium text-white sm:text-sm">For homestay owners</p>
+              <h2 className="mb-4 font-display-lg-mobile text-[36px] font-bold leading-[1.05] text-white md:text-[52px]">
+                Partner with <span className="font-brand font-extrabold">phumdix.in</span>
               </h2>
-              <p className="mb-8 max-w-md font-body-lg text-[16px] text-on-primary/80 md:text-body-lg">
+              <p className="mb-8 max-w-md font-body-lg text-[16px] text-white/90 md:text-body-lg">
                 List your floating homestay on phumdix.in and welcome guests to Loktak Lake.
               </p>
               <Link
                 to="/become-partner"
-                className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-3.5 font-body-md text-[15px] font-semibold text-on-tertiary shadow-lg transition-colors hover:bg-accent-hover"
+                className="group inline-flex items-center gap-2 rounded-md bg-white px-8 py-3.5 font-body-md text-sm font-bold text-brand transition-colors hover:bg-orange-50 sm:text-base"
               >
               Apply to Become a Partner
                 <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
@@ -68,7 +68,7 @@ function PartnerCta() {
           </div>
           <div className="relative hidden min-h-[360px] md:block">
             <img src="/loktak-lake-hero.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-orange-500 via-orange-500/10 to-transparent" />
           </div>
         </div>
       </Reveal>

@@ -12,6 +12,7 @@ const PartnerApplication = require('./PartnerApplication');
 const Setting = require('./Setting');
 const { Coupon, CouponHomestay } = require('./Coupon');
 const Banner = require('./Banner');
+const OwnerSubscription = require('./OwnerSubscription');
 
 // Homestay → owner
 Homestay.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'RESTRICT' });
@@ -68,6 +69,15 @@ Booking.belongsTo(Coupon, { as: 'couponRecord', foreignKey: { name: 'couponId', 
 Banner.belongsTo(Homestay, { as: 'homestay', foreignKey: { name: 'homestayId', allowNull: true }, onDelete: 'SET NULL' });
 Banner.belongsTo(Coupon, { as: 'coupon', foreignKey: { name: 'couponId', allowNull: true }, onDelete: 'SET NULL' });
 
+// Owner Pro subscriptions
+OwnerSubscription.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'CASCADE' });
+OwnerSubscription.belongsTo(User, {
+  as: 'createdByUser',
+  foreignKey: { name: 'createdById', allowNull: true },
+  onDelete: 'SET NULL',
+});
+User.hasMany(OwnerSubscription, { as: 'subscriptions', foreignKey: 'ownerId' });
+
 module.exports = {
   sequelize,
   User,
@@ -82,4 +92,5 @@ module.exports = {
   Coupon,
   CouponHomestay,
   Banner,
+  OwnerSubscription,
 };

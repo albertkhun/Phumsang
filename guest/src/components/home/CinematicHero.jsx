@@ -81,38 +81,39 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
 
   return (
     // z-20 keeps the search dropdowns above the sections below the hero.
-    <section ref={ref} className="relative z-20 flex min-h-[100svh] items-center pt-[72px] md:min-h-[max(700px,100vh)]">
+    // Mobile: content-sized like the YumVR hero (py-16, 30px title); desktop: full-screen.
+    <section ref={ref} className="relative z-20 flex items-center pt-[72px] md:min-h-[max(700px,100vh)]">
       {/* Backdrop */}
       <div className="absolute inset-0 overflow-hidden bg-inverse-surface" aria-hidden="true">
         <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%]">
           <img src="/loktak-lake-hero.jpg" alt="" fetchpriority="high" className="animate-kenburns h-full w-full object-cover" />
         </m.div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[rgba(16,38,44,0.55)] via-[rgba(16,38,44,0.3)] to-[rgba(16,38,44,0.9)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.55)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(181,80,42,0.35),transparent_65%)]" />
         <div className="animate-mist absolute -left-1/4 top-[18%] h-[45%] w-[90%] rounded-full bg-[radial-gradient(closest-side,rgba(251,247,240,0.18),transparent)] blur-2xl" />
         <div className="animate-mist absolute -right-1/4 bottom-[12%] h-[40%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(246,207,181,0.14),transparent)] blur-2xl [animation-delay:-9s] [animation-direction:alternate-reverse]" />
         <PhumdiRings variant="hero" />
-        <m.div style={{ opacity: shade }} className="absolute inset-0 bg-[#10262c]" />
+        <m.div style={{ opacity: shade }} className="absolute inset-0 bg-[#111827]" />
       </div>
 
       {/* Content */}
       <m.div
         style={{ y: contentY, opacity: contentOpacity }}
-        className="relative mx-auto flex w-full max-w-container-max flex-col items-center px-margin-mobile py-10 text-center text-on-primary md:px-gutter md:py-16"
+        className="relative mx-auto flex w-full max-w-container-max flex-col items-center px-4 py-16 text-center text-on-primary md:px-gutter md:py-16"
       >
         <m.span
           {...fadeIn(0.05)}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-label-sm text-[11px] uppercase tracking-[0.2em] backdrop-blur-md md:mb-8"
+          className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 font-label-sm text-xs font-medium uppercase tracking-[0.12em] backdrop-blur-md md:mb-8 md:text-[11px] md:tracking-[0.2em]"
         >
-          <span className="material-symbols-outlined text-[16px] text-primary-fixed">location_on</span>
+          <span className="material-symbols-outlined text-[14px] text-primary-fixed md:text-[16px]">location_on</span>
           Loktak Lake · Manipur
         </m.span>
 
         <m.h1 variants={headline} initial="hidden" animate="show" className="max-w-4xl">
-          <span className="block font-display-lg text-[48px] font-bold leading-[1] tracking-[-0.035em] sm:text-[60px] md:text-[80px]">
-            <Words words={LINE_ONE} /> <Words words={LINE_ONE_ACCENT} className="text-primary-fixed" />
+          <span className="block font-display-lg text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl md:text-[80px] md:leading-[1] md:tracking-[-0.035em]">
+            <Words words={LINE_ONE} /> <Words words={LINE_ONE_ACCENT} className="text-brand-gradient" />
           </span>
-          <span className="mt-4 block font-body-lg text-[16px] font-medium uppercase leading-tight tracking-[0.22em] text-white/85 md:mt-6 md:text-[15px]">
+          <span className="mt-2 block font-body-lg text-[11px] font-medium uppercase leading-tight tracking-[0.2em] text-white/85 md:mt-6 md:text-[15px] md:tracking-[0.22em]">
             <Words words={LINE_TWO} />{' '}
             <span className="whitespace-nowrap">
               <Words words={['Loktak', 'Lake']} />
@@ -120,17 +121,17 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           </span>
         </m.h1>
 
-        <m.p {...fadeIn(0.9)} className="mx-auto mt-5 max-w-xl font-body-lg text-[15px] leading-relaxed text-white/75 md:mt-6 md:text-[17px]">
+        <m.p {...fadeIn(0.9)} className="mx-auto mt-4 max-w-lg font-body-lg text-sm leading-relaxed text-white/80 md:mt-6 md:max-w-xl md:text-[17px]">
           Sleep among the phumdis on the world&apos;s only floating lake. Pick a date, choose a day or night stay, and reserve
           with a small advance.
         </m.p>
 
-        <m.div {...fadeIn(1.1)} className="mt-7 flex w-full justify-center md:mt-10">
+        <m.div {...fadeIn(1.1)} className="mt-8 flex w-full justify-center md:mt-10">
           <HeroSearch />
         </m.div>
 
         {chips.length > 0 && (
-          <m.ul {...fadeIn(1.3)} className="mt-5 flex flex-wrap justify-center gap-1.5 md:mt-8 md:gap-3" aria-label="phumdix.in at a glance">
+          <m.ul {...fadeIn(1.3)} className="mt-8 hidden flex-wrap justify-center gap-3 md:flex" aria-label="phumdix.in at a glance">
             {chips.map((chip) => (
               <li
                 key={chip.icon}
@@ -143,6 +144,16 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           </m.ul>
         )}
       </m.div>
+
+      {/* YumVR's wave into the page (mobile) */}
+      <svg
+        viewBox="0 0 1440 60"
+        fill="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-[-1px] w-full md:hidden"
+      >
+        <path d="M0 60L1440 60L1440 30C1200 60 900 0 720 20C540 40 240 0 0 30L0 60Z" fill="#f9fafb" />
+      </svg>
 
       {/* Scroll cue */}
       <m.div style={{ opacity: contentOpacity }} className="absolute inset-x-0 bottom-5 hidden justify-center md:flex">

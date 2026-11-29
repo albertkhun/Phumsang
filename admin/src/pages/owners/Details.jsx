@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getOwner, setUserStatus, setOwnerPlan } from '../../api/adminApi';
+import { getOwner, setUserStatus, listSubscriptions, cancelSubscription } from '../../api/adminApi';
 import Loader from '../../components/common/Loader';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { Badge, StatCard, Notice, FilterPills } from '../../components/ui';
 import BookingHistory from '../people/BookingHistory';
-import { inr, fmtDateTime, formatPhone } from '../../utils/format';
+import GivePlanModal from '../../components/subscriptions/GivePlanModal';
+import { inr, fmtDateTime, fmtShortDate, formatPhone } from '../../utils/format';
 
 export default function OwnerDetails() {
   const { id } = useParams();
@@ -27,11 +28,21 @@ export default function OwnerDetails() {
       setError(err.message);
     }
   };
-  const changePlan = async (plan) => {
+  const [subs, setSubs] = useState([]);
+  const [giving, setGiving] = useState(false);
+  const loadSubs = useCallback(() => {
+    listSubscriptions({ ownerId: id })
+      .then((res) => setSubs(res.data.subscriptions))
+      .catch(() => setSubs([]));
+  }, [id]);
+  useEffect(loadSubs, [loadSubs]);
+  const cancelSub = async (s) => {
+    if (!window.confirm('Cancel this subscription? The Pro end date is recalculated.')) return;
     try {
-      const res = await setOwnerPlan(id, plan);
+      const res = await cancelSubscription(s._id);
       setNotice(res.message);
       load();
+      loadSubs();
     } catch (err) {
       setError(err.message);
     }
@@ -81,7 +92,11 @@ export default function OwnerDetails() {
                       <p className="text-xs text-ink-500">{h.address}</p>
                     </div>
                   </div>
-                  <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge>
+                  {h.pausedForPlan ? (
+                    <Badge tone="amber">Not listed (Basic)</Badge>
+                  ) : (
+                    <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge>
+                  )}
                 </Link>
               ))}
             </div>
@@ -96,14 +111,45 @@ export default function OwnerDetails() {
 
         <aside className="flex flex-col gap-4">
           <section className="card p-5">
-            <h2 className="font-display text-lg text-ink-900">Plan</h2>
-            <p className="mt-1 text-xs text-ink-500">
-              All features are open to every owner. Pro changes "depends on plan" coupons to PhumdhiX-funded. Switch after payment is received.
-            </p>
-            <div className="mt-3">
-              <FilterPills value={o.plan} onChange={changePlan} options={[{ value: 'basic', label: 'Basic' }, { value: 'pro', label: 'Pro' }]} />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg text-ink-900">Plan</h2>
+              <Badge tone={o.plan === 'pro' ? 'violet' : 'ink'}>{o.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>
             </div>
-            {o.planUpdatedAt && <p className="mt-2 text-xs text-ink-500">Changed {fmtDateTime(o.planUpdatedAt)}</p>}
+            <p className="mt-1 text-xs text-ink-500">
+              {o.plan === 'pro' && o.planEndsAt
+                ? new Date(o.planEndsAt) > new Date()
+                  ? `Pro until ${fmtDateTime(o.planEndsAt)}.`
+                  : `Pro ended ${fmtDateTime(o.planEndsAt)} — in the grace period.`
+                : 'Basic: one homestay listed, no Customers or Reports.'}
+            </p>
+            <button className="btn-primary mt-3 w-full !py-2" onClick={() => setGiving(true)}>
+              {o.plan === 'pro' ? 'Extend Pro' : 'Give Pro'}
+            </button>
+            {subs.length > 0 && (
+              <ul className="mt-4 divide-y divide-ink-500/10 text-xs">
+                {subs.map((s) => (
+                  <li key={s._id} className="flex items-start justify-between gap-2 py-2">
+                    <div>
+                      <p className="font-medium text-ink-900">
+                        {s.months === 12 ? '1 year' : `${s.months} mo`} · {inr(s.amount)} · {s.source === 'online' ? 'PayU' : 'Admin'}
+                      </p>
+                      <p className="text-ink-500">
+                        {s.status === 'active' && s.startsAt ? `${fmtShortDate(s.startsAt)} – ${fmtShortDate(s.endsAt)}` : fmtDateTime(s.createdAt)}
+                        {s.note ? ` · ${s.note}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <Badge tone={{ active: 'green', pending_payment: 'amber', failed: 'red', cancelled: 'ink' }[s.status]}>
+                        {s.status === 'pending_payment' ? 'Pending' : s.status}
+                      </Badge>
+                      {s.status === 'active' && (
+                        <button className="text-red-600 hover:underline" onClick={() => cancelSub(s)}>Cancel</button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
           {o.application && (
             <section className="card p-5 text-sm">
@@ -116,6 +162,17 @@ export default function OwnerDetails() {
           <MessageComposer title="Welcome message → owner" name={o.fullName} phone={o.welcomeMessage.phone} template={o.welcomeMessage.text} />
         </aside>
       </div>
+      <GivePlanModal
+        open={giving}
+        owner={o}
+        onClose={() => setGiving(false)}
+        onDone={(res) => {
+          setGiving(false);
+          setNotice(res.message);
+          load();
+          loadSubs();
+        }}
+      />
     </div>
   );
 }

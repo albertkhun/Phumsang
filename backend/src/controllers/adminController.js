@@ -104,7 +104,7 @@ const listAllHomestays = asyncHandler(async (req, res) => {
 // @access Private (admin)
 const getHomestayDetails = asyncHandler(async (req, res) => {
   const homestay = await Homestay.findByPk(req.params.id, {
-    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'isActive'] }],
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'planEndsAt', 'isActive'] }],
   });
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
@@ -178,7 +178,7 @@ const bookingDetailsJson = async (where) => {
       include.guest(['id', 'fullName', 'phone', 'email']),
       include.homestay(
         ['id', 'title', 'address', 'dayPrice', 'nightPrice', 'ownerId'],
-        [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan'] }]
+        [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'planEndsAt'] }]
       ),
     ],
   });
@@ -289,18 +289,6 @@ const getOwner = asyncHandler(async (req, res) => {
   });
 });
 
-// @route PATCH /api/admin/owners/:id/plan
-// body: { plan: 'basic' | 'pro' } — set manually after payment outside the app
-// @access Private (admin)
-const setOwnerPlan = asyncHandler(async (req, res) => {
-  const { plan } = req.body;
-  if (!['basic', 'pro'].includes(plan)) return failure(res, 400, 'plan must be basic or pro.');
-  const owner = await User.findOne({ where: { id: req.params.id, role: 'owner' } });
-  if (!owner) return failure(res, 404, 'Owner not found.');
-  await owner.update({ plan, planUpdatedAt: new Date() });
-  return success(res, 200, `Owner moved to ${plan === 'pro' ? 'Pro' : 'Basic'}.`, owner);
-});
-
 // @route GET /api/admin/users?role=
 // @access Private (admin)
 const listUsers = asyncHandler(async (req, res) => {
@@ -336,7 +324,6 @@ module.exports = {
   getCustomer,
   listOwners,
   getOwner,
-  setOwnerPlan,
   listUsers,
   setUserStatus,
 };

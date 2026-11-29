@@ -2,12 +2,15 @@ import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../common/Logo';
 import Icon from '../common/Icon';
+import ProTag from '../common/ProTag';
+import usePlan from '../../hooks/usePlan';
 import { NAV_GROUPS, ACCOUNT_ITEMS } from './navItems';
 import { GUEST_SITE_URL } from '../../utils/format';
 
 const rowBase = 'flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors';
 
 function NavRow({ item }) {
+  const { user } = useAuth();
   return (
     <NavLink
       to={item.to}
@@ -24,6 +27,7 @@ function NavRow({ item }) {
         <>
           <Icon name={item.icon} className={isActive ? 'text-lake-800' : 'text-ink-500'} />
           <span className="truncate">{item.label}</span>
+          {item.pro && user?.plan !== 'pro' && <ProTag />}
         </>
       )}
     </NavLink>
@@ -31,14 +35,15 @@ function NavRow({ item }) {
 }
 
 export default function DesktopSidebar({ children }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const { canAddHomestay } = usePlan();
 
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-line bg-white">
         <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
           <Link to="/dashboard" aria-label="PhumdhiX owner portal">
-            <Logo suffix="Owner" />
+            <Logo suffix={user?.plan === 'pro' ? 'Pro owner' : 'Owner'} />
           </Link>
         </div>
 
@@ -59,6 +64,7 @@ export default function DesktopSidebar({ children }) {
           <Link to="/homestays/new" className="btn-secondary mb-4 w-full">
             <Icon name="add" />
             Add homestay
+            {!canAddHomestay && <ProTag />}
           </Link>
           <div className="flex flex-col gap-0.5">
             {ACCOUNT_ITEMS.filter((item) => item.to !== '/notifications').map((item) => (

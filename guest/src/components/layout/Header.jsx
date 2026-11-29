@@ -36,27 +36,27 @@ export default function Header({ overlay = false }) {
   const light = overlay && !scrolled;
 
   const navLinkClass = ({ isActive }) =>
-    `rounded-full px-4 py-2 font-body-md text-[14px] font-medium transition-colors ${
+    `rounded-md px-4 py-2 font-body-md text-[14px] font-medium transition-colors ${
       light
         ? isActive
           ? 'bg-white/15 text-white'
           : 'text-white/80 hover:bg-white/10 hover:text-white'
         : isActive
-          ? 'bg-surface-container text-on-surface'
-          : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+          ? 'bg-orange-50 font-semibold text-brand'
+          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
     }`;
 
   return (
     <header
-      className={`fixed left-0 right-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 ${
+      className={`fixed left-0 right-0 top-0 z-50 transition-[background-color,border-color] duration-300 ${
         light
           ? 'border-b border-transparent bg-transparent'
-          : 'border-b border-outline-variant/60 bg-background/85 backdrop-blur-xl'
+          : 'border-b border-gray-100 bg-white'
       }`}
     >
       <div className="mx-auto flex h-[72px] max-w-container-max items-center justify-between px-margin-mobile md:px-gutter">
         <Link to="/" aria-label="phumdix.in home" className="rounded-md">
-          <Logo tone={light ? 'light' : 'dark'} />
+          <Logo tone={light ? 'light' : 'dark'} tagline />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
@@ -70,8 +70,8 @@ export default function Header({ overlay = false }) {
         <div className="flex items-center gap-2">
           <Link
             to="/become-partner"
-            className={`hidden rounded-full px-4 py-2 font-body-md text-[14px] font-medium transition-colors lg:inline-flex ${
-              light ? 'text-white/80 hover:text-white' : 'text-on-surface-variant hover:text-on-surface'
+            className={`hidden rounded-md px-4 py-2 font-body-md text-[14px] font-medium transition-colors lg:inline-flex ${
+              light ? 'text-white/80 hover:text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
             }`}
           >
             List your homestay
@@ -83,7 +83,7 @@ export default function Header({ overlay = false }) {
               className={`flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold transition-colors ${
                 light
                   ? 'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25'
-                  : 'bg-primary text-on-primary hover:bg-primary-container'
+                  : 'bg-brand text-white hover:bg-brand-dark'
               }`}
             >
               {initials(user?.fullName) || <span className="material-symbols-outlined text-[20px]">person</span>}
@@ -91,10 +91,10 @@ export default function Header({ overlay = false }) {
           ) : (
             <Link
               to="/login"
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-body-md text-[14px] font-semibold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-4 py-2 font-body-md text-[14px] font-semibold transition-all active:scale-95 ${
                 light
                   ? 'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25'
-                  : 'bg-on-surface text-background hover:bg-on-surface/85'
+                  : 'bg-brand text-white hover:bg-brand-dark'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">person</span>

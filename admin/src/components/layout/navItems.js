@@ -9,6 +9,7 @@ export const NAV_ITEMS = [
   { to: '/banners', label: 'Banner Management', short: 'Banners' },
   { to: '/customers', label: 'Customer Management', short: 'Customers' },
   { to: '/owners', label: 'Owner Management', short: 'Owners' },
+  { to: '/subscriptions', label: 'Owner Plans (Pro)', short: 'Plans' },
   { to: '/notifications', label: 'Notifications', short: 'Alerts' },
   { to: '/reports', label: 'Reports & Analytics', short: 'Reports' },
   { to: '/settings', label: 'Platform Settings', short: 'Settings' },

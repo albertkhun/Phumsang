@@ -1,0 +1,15 @@
+# Editor / AI tool settings (local to each developer)
+.claude/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+dist/

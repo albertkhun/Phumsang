@@ -12,6 +12,8 @@ const banners = require('../controllers/bannerController');
 const settings = require('../controllers/settingsController');
 const { getAdminReport } = require('../controllers/reportController');
 
+const subs = require('../controllers/subscriptionController');
+
 const router = express.Router();
 
 const uploadHomestayImages = makeUploader('homestays').fields([
@@ -71,7 +73,16 @@ router.get('/customers', admin.listCustomers);
 router.get('/customers/:id', admin.getCustomer);
 router.get('/owners', admin.listOwners);
 router.get('/owners/:id', admin.getOwner);
-router.patch('/owners/:id/plan', [body('plan').isIn(['basic', 'pro'])], validate, admin.setOwnerPlan);
+// Owner Pro plan: list, grant (offline payment or free) and cancel.
+router.get('/subscriptions', subs.listSubscriptions);
+router.get('/subscriptions/quote', subs.adminQuotes);
+router.post(
+  '/subscriptions',
+  [body('ownerId').isString().notEmpty(), body('months').isIn([1, 3, 6, 12, '1', '3', '6', '12'])],
+  validate,
+  subs.grantSubscription
+);
+router.patch('/subscriptions/:id/cancel', subs.cancelSubscription);
 router.get('/users', admin.listUsers);
 router.patch('/users/:id/status', [body('isActive').isBoolean()], validate, admin.setUserStatus);
 

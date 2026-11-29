@@ -4,6 +4,10 @@ const { success, failure } = require('../utils/apiResponse');
 const { Homestay, User } = require('../models');
 const { cloudinary } = require('../config/cloudinary');
 const { AMENITIES } = require('../constants/amenities');
+const subscriptionService = require('../services/subscriptionService');
+
+// The owner's plan only, for the Pro badge and featured ordering.
+const proOwner = { model: User, as: 'owner', attributes: ['id', 'plan'] };
 
 // Escapes LIKE wildcards so user input is matched literally.
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -23,7 +27,7 @@ const listHomestays = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
 
-  const where = { status: 'active' };
+  const where = Homestay.publicWhere();
 
   const terms = String(search || '').trim().split(/\s+/).filter(Boolean).slice(0, 10);
   if (terms.length) {
@@ -43,7 +47,10 @@ const listHomestays = asyncHandler(async (req, res) => {
 
   const { rows: homestays, count: total } = await Homestay.findAndCountAll({
     where,
-    order: [['createdAt', 'DESC']],
+    include: [proOwner],
+    distinct: true,
+    // Featured placement: Pro owners' homestays first.
+    order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
     offset: (page - 1) * limit,
     limit,
   });
@@ -61,9 +68,10 @@ const listHomestays = asyncHandler(async (req, res) => {
 const MAP_LIMIT = 500;
 const listMapHomestays = asyncHandler(async (req, res) => {
   const homestays = await Homestay.findAll({
-    where: { status: 'active', lat: { [Op.ne]: null }, lng: { [Op.ne]: null } },
+    where: Homestay.publicWhere({ lat: { [Op.ne]: null }, lng: { [Op.ne]: null } }),
     attributes: ['id', 'title', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'lat', 'lng'],
-    order: [['createdAt', 'DESC']],
+    include: [proOwner],
+    order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
     limit: MAP_LIMIT,
   });
   return success(res, 200, 'Map homestays fetched.', { homestays: homestays.map((h) => h.toPublicJSON()) });
@@ -73,9 +81,10 @@ const listMapHomestays = asyncHandler(async (req, res) => {
 // @access Public
 const getHomestayById = asyncHandler(async (req, res) => {
   const homestay = await Homestay.findByPk(req.params.id, {
-    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone'] }],
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'plan'] }],
   });
-  if (!homestay) return failure(res, 404, 'Homestay not found.');
+  // Paused homestays (owner on Basic, not their listed one) are hidden.
+  if (!homestay || homestay.pausedForPlan) return failure(res, 404, 'Homestay not found.');
   return success(res, 200, 'Homestay fetched.', homestay.toPublicJSON());
 });
 
@@ -134,8 +143,13 @@ const createHomestay = asyncHandler(async (req, res) => {
     return failure(res, err.statusCode || 400, err.message);
   }
 
+  // Basic owners can only add their first homestay (requireCanAddHomestay);
+  // this is a safety net so a Basic owner never has two listed at once.
+  const pausedForPlan = await subscriptionService.newHomestayPaused(req.user);
+
   const homestay = await Homestay.create({
     ownerId: req.user.id,
+    pausedForPlan,
     title: String(title).trim(),
     description,
     address,
@@ -149,7 +163,14 @@ const createHomestay = asyncHandler(async (req, res) => {
     contactPhone: String(contactPhone).trim(),
   });
 
-  return success(res, 201, 'Homestay created.', homestay);
+  return success(
+    res,
+    201,
+    pausedForPlan
+      ? 'Homestay saved. It is not listed on phumdix.in yet — the Basic plan lists one homestay. Upgrade to Pro to list them all.'
+      : 'Homestay created.',
+    homestay
+  );
 });
 
 const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });

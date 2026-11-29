@@ -57,7 +57,7 @@ const parseCoupon = (body) => {
   }
 
   const fundedBy = body.fundedBy || 'platform';
-  if (!['platform', 'owner', 'plan'].includes(fundedBy)) errors.push('Choose who funds the discount.');
+  if (!['platform', 'owner'].includes(fundedBy)) errors.push('Choose who funds the discount: phumdix.in or the owner.');
 
   if (errors.length) {
     const err = new Error(errors.join(' '));

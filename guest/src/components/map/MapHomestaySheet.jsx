@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import HomestayCard from '../common/HomestayCard';
 import { inr, placeOf } from '../../utils/homestay';
+import ProBadge from '../common/ProBadge';
 
 // Space the mobile BottomNav takes at the bottom of the screen.
 export const NAV_SPACE = 'calc(max(10px, env(safe-area-inset-bottom)) + 72px)';
@@ -43,15 +44,16 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
           onClick={() => onToggleFavorite?.(id)}
           className="absolute right-1.5 top-1.5 h-8 w-8"
         />
+        {homestay.isPro && <ProBadge className="absolute bottom-1.5 left-1.5" />}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Link to={`/homestays/${id}`} className="rounded-sm">
-          <h3 className="truncate font-headline-md text-[17px] font-bold leading-tight text-on-surface">{homestay.title}</h3>
+          <h3 className="truncate font-display text-[16px] font-bold leading-tight text-[#111]">{homestay.title}</h3>
         </Link>
         {place && (
           <p className="mt-1 flex items-center gap-1 truncate font-body-md text-[12.5px] text-on-surface-variant">
-            <span className="material-symbols-outlined text-[14px]">location_on</span>
+            <span className="material-symbols-outlined text-[14px] text-brand">location_on</span>
             <span className="truncate">{place}</span>
           </p>
         )}
@@ -62,20 +64,20 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
         <dl className="mt-auto grid grid-cols-2 divide-x divide-outline-variant/70 border-t border-outline-variant/70 pt-2">
           <div className="pr-2">
             <dt className="flex items-center gap-0.5 font-label-sm text-[9.5px] uppercase tracking-[0.1em] text-on-surface-variant">
-              <span className="material-symbols-outlined text-[13px] text-tertiary">light_mode</span>
+              <span className="material-symbols-outlined text-[13px] text-amber-500">light_mode</span>
               Day stay
             </dt>
-            <dd className="mt-0.5 font-body-md text-[14px] font-semibold text-on-surface">
+            <dd className="mt-0.5 font-display text-[15px] font-extrabold leading-none tracking-[-0.02em] text-brand">
               ₹{inr(homestay.dayPrice)}
               <span className="text-[11px] font-normal text-on-surface-variant"> /person</span>
             </dd>
           </div>
           <div className="pl-2">
             <dt className="flex items-center gap-0.5 font-label-sm text-[9.5px] uppercase tracking-[0.1em] text-on-surface-variant">
-              <span className="material-symbols-outlined text-[13px] text-primary">dark_mode</span>
+              <span className="material-symbols-outlined text-[13px] text-indigo-500">dark_mode</span>
               Night stay
             </dt>
-            <dd className="mt-0.5 font-body-md text-[14px] font-semibold text-on-surface">
+            <dd className="mt-0.5 font-display text-[15px] font-extrabold leading-none tracking-[-0.02em] text-brand">
               ₹{inr(homestay.nightPrice)}
               <span className="text-[11px] font-normal text-on-surface-variant"> /person</span>
             </dd>

@@ -21,7 +21,7 @@ const SUBTLE_RINGS = [
 
 export default function PhumdiRings({ variant = 'hero', className = '' }) {
   const rings = variant === 'hero' ? HERO_RINGS : SUBTLE_RINGS;
-  const stroke = variant === 'hero' ? 'rgba(251, 247, 240, 0.35)' : 'rgba(246, 207, 181, 0.3)';
+  const stroke = variant === 'hero' ? 'rgba(251, 247, 240, 0.35)' : 'rgba(255, 255, 255, 0.28)';
 
   return (
     <svg

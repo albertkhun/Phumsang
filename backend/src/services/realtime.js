@@ -39,4 +39,13 @@ const emitToUser = (userId, event, payload) => {
   if (io) io.to(`user:${String(userId)}`).emit(event, payload);
 };
 
-module.exports = { init, emitToUser };
+// Disconnects every socket so the HTTP server can close (open WebSockets
+// would otherwise keep it alive forever during shutdown).
+const close = () =>
+  new Promise((resolve) => {
+    if (!io) return resolve();
+    io.close(() => resolve());
+    return undefined;
+  });
+
+module.exports = { init, emitToUser, close };

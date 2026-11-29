@@ -96,7 +96,7 @@ export default function BecomePartnerForm() {
             </p>
             <div className="relative mt-8 hidden aspect-[4/3] overflow-hidden rounded-lg lg:block">
               <img src="/loktak-lake-hero.jpg" alt="" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#10262c]/70 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/70 to-transparent" />
               <ul className="absolute bottom-5 left-5 right-5 space-y-2 font-body-md text-[14px] text-white">
                 {['Free to list', 'Verified by our local team', 'Guests pay an advance online'].map((t) => (
                   <li key={t} className="flex items-center gap-2">

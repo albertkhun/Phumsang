@@ -46,3 +46,13 @@ export const getReport = (params) => apiClient.get('/owner/reports', { params })
 
 // The approved partner application (prefills "Add homestay").
 export const getApprovedApplication = () => apiClient.get('/owner/application');
+
+// Plan & billing (Pro subscription)
+// Returns { plan, isPro, endsAt, graceEndsAt, inGrace, daysLeft, hadPro, quotes, history, homestays }
+export const getSubscription = () => apiClient.get('/owner/subscription');
+
+// Returns { subscription, payuParams, payuEndpoint } to POST to PayU.
+export const startSubscriptionCheckout = (months) => apiClient.post('/owner/subscription/checkout', { months });
+
+// Basic plan: choose which homestay is listed on phumdix.in.
+export const setListedHomestay = (homestayId) => apiClient.patch(`/owner/homestays/${homestayId}/listed`);

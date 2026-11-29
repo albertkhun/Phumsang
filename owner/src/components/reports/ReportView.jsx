@@ -6,8 +6,8 @@ import { inr2, localDateStr as iso } from '../../utils/format';
 
 const SERIES = [
   // Online (PhumdhiX) bookings carry the accent; offline ones sit in a neutral step.
-  { key: 'online', label: 'Online', color: '#006a62' },
-  { key: 'offline', label: 'Offline', color: '#bfc9c4' },
+  { key: 'online', label: 'Online', color: '#f97316' },
+  { key: 'offline', label: 'Offline', color: '#d1d5db' },
 ];
 
 export const formatCell = (value, type) => {
@@ -72,8 +72,8 @@ export function MonthlyChart({ rows }) {
             const v = step * i;
             return (
               <g key={i}>
-                <line x1={pad.left} x2={W - pad.right} y1={y(v)} y2={y(v)} stroke="#eceeee" strokeWidth="1" />
-                <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6b7471" fontFamily="IBM Plex Mono, monospace">{v}</text>
+                <line x1={pad.left} x2={W - pad.right} y1={y(v)} y2={y(v)} stroke="#e5e7eb" strokeWidth="1" />
+                <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6b7280" fontFamily="IBM Plex Mono, monospace">{v}</text>
               </g>
             );
           })}
@@ -86,7 +86,7 @@ export function MonthlyChart({ rows }) {
             const offlineTop = y(online + offline);
             return (
               <g key={r.month} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-                <rect x={pad.left + slot * i} y={pad.top} width={slot} height={innerH} fill={hover === i ? '#f2f4f4' : 'transparent'} />
+                <rect x={pad.left + slot * i} y={pad.top} width={slot} height={innerH} fill={hover === i ? '#f3f4f6' : 'transparent'} />
                 {online > 0 && (
                   <path
                     d={roundedTop(x, onlineTop, barW, y(0) - onlineTop, offline ? 0 : 4)}
@@ -97,12 +97,12 @@ export function MonthlyChart({ rows }) {
                   <path d={roundedTop(x, offlineTop, barW, y(online) - offlineTop - gap, 4)} fill={SERIES[1].color} />
                 )}
                 {i % labelEvery === 0 && (
-                  <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#6b7471" fontFamily="IBM Plex Mono, monospace">{monthLabel(r.month)}</text>
+                  <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#6b7280" fontFamily="IBM Plex Mono, monospace">{monthLabel(r.month)}</text>
                 )}
               </g>
             );
           })}
-          <line x1={pad.left} x2={W - pad.right} y1={y(0)} y2={y(0)} stroke="#bfc9c4" strokeWidth="1" />
+          <line x1={pad.left} x2={W - pad.right} y1={y(0)} y2={y(0)} stroke="#d1d5db" strokeWidth="1" />
         </svg>
         {hover !== null && rows[hover] && (
           <div

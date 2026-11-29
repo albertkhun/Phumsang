@@ -1,7 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
-  plugins: [react()],
-  server: { port: 8080 },
+export default defineConfig(({ mode }) => {
+  // A production build must talk to the live API. Vite bakes VITE_* values
+  // into the bundle, so a missing or localhost VITE_API_URL would ship a site
+  // that calls the visitor's own computer. Fail the build instead.
+  if (mode === 'production') {
+    const { VITE_API_URL: apiUrl = '' } = loadEnv(mode, process.cwd(), 'VITE_');
+    if (!/^https:\/\//.test(apiUrl) || /localhost|127\.0\.0\.1/.test(apiUrl)) {
+      throw new Error(
+        `VITE_API_URL must be the public https API URL for a production build (got "${apiUrl}"). `
+          + 'Set it in .env.production or in the Vercel project settings.'
+      );
+    }
+  }
+
+  return {
+    plugins: [react()],
+    server: { port: 8080 },
+  };
 });

@@ -38,6 +38,14 @@ export function AuthProvider({ children }) {
     setUser(userData);
   }, []);
 
+  // Re-reads the account (e.g. the plan after a payment or admin grant).
+  const refreshUser = useCallback(async () => {
+    const res = await getMe();
+    setUser(res.data);
+    localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+    return res.data;
+  }, []);
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -50,7 +58,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isAuthenticated: !!user, isApprovedOwner, loading, login, logout }}
+      value={{ user, isAuthenticated: !!user, isApprovedOwner, loading, login, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>
