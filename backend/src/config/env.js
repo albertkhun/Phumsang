@@ -1,9 +1,10 @@
 require('dotenv').config();
 
 const env = {
-  // PORT, or SERVER_PORT on Pterodactyl-based hosts (HostStack), which give
-  // the container one assigned port.
-  port: process.env.PORT || process.env.SERVER_PORT || 5001,
+  // SERVER_PORT is the one port Pterodactyl-based hosts (HostStack) open for
+  // the container. It wins over PORT so a PORT line copied from .env.example
+  // can't make the API listen on a port the panel never forwards.
+  port: process.env.SERVER_PORT || process.env.PORT || 5001,
   nodeEnv: process.env.NODE_ENV || 'development',
 
   // MySQL. Either set DATABASE_URL (mysql://user:pass@host:3306/dbname)
@@ -66,7 +67,7 @@ const env = {
 
   // Public backend base URL used to build PayU surl/furl callback URLs.
   // e.g. https://your-backend.vercel.app  (no trailing slash)
-  backendUrl: process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5001}`,
+  backendUrl: process.env.BACKEND_URL || `http://localhost:${process.env.SERVER_PORT || process.env.PORT || 5001}`,
 
   // Public frontend base URL used to redirect the browser after payment.
   // e.g. https://your-frontend.vercel.app  (no trailing slash)
