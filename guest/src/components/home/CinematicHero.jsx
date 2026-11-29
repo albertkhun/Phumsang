@@ -62,11 +62,31 @@ const fadeIn = (delay) => ({
   transition: { duration: 0.8, ease: EASE_OUT, delay },
 });
 
+// Tailwind's md breakpoint: from here up the hero photo is pinned to the screen.
+const DESKTOP_QUERY = '(min-width: 768px)';
+
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const onChange = (e) => setDesktop(e.matches);
+    setDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return desktop;
+}
+
 export default function CinematicHero({ homestayCount, advance, nextId }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
+  const desktop = useIsDesktop();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', reduce ? '0%' : '20%']);
+  // Mobile: the photo drifts slower than the page (parallax). Desktop: the
+  // photo is fixed to the screen and the content scrolls over it.
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', reduce || desktop ? '0%' : '20%']);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -90]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, reduce ? 1 : 0]);
   const shade = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 0.5]);
@@ -83,9 +103,11 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
     // z-20 keeps the search dropdowns above the sections below the hero.
     // Mobile: content-sized like the YumVR hero (py-16, 30px title); desktop: full-screen.
     <section ref={ref} className="relative z-20 flex items-center pt-[72px] md:min-h-[max(700px,100vh)]">
-      {/* Backdrop */}
-      <div className="absolute inset-0 overflow-hidden bg-inverse-surface" aria-hidden="true">
-        <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%]">
+      {/* Backdrop. On desktop the photo layer is position:fixed (pinned to the
+          screen); clip-path, unlike overflow, also clips fixed children, so the
+          photo only shows behind the hero and is gone once it scrolls away. */}
+      <div className="absolute inset-0 overflow-hidden bg-inverse-surface md:[clip-path:inset(0)]" aria-hidden="true">
+        <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%] md:fixed md:inset-0 md:h-screen">
           <img src="/loktak-lake-hero.jpg" alt="" fetchpriority="high" className="animate-kenburns h-full w-full object-cover" />
         </m.div>
         <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.55)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />

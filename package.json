@@ -1,0 +1,12 @@
+{
+  "name": "phumdhix",
+  "private": true,
+  "description": "Root launcher so hosts that clone the whole repo (HostStack/Pterodactyl) can install and run the backend in backend/.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix backend ci --omit=dev",
+    "start": "node backend/src/server.js"
+  }
+}

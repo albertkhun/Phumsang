@@ -1,7 +1,9 @@
 require('dotenv').config();
 
 const env = {
-  port: process.env.PORT || 5001,
+  // PORT, or SERVER_PORT on Pterodactyl-based hosts (HostStack), which give
+  // the container one assigned port.
+  port: process.env.PORT || process.env.SERVER_PORT || 5001,
   nodeEnv: process.env.NODE_ENV || 'development',
 
   // MySQL. Either set DATABASE_URL (mysql://user:pass@host:3306/dbname)
