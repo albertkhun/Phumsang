@@ -3,6 +3,8 @@ import { animate, m, useReducedMotion, useScroll, useTransform } from 'motion/re
 import PhumdiRings from './PhumdiRings';
 import HeroSearch from './HeroSearch';
 import { EASE_OUT } from './Reveal';
+import HeroModeToggle from './HeroModeToggle';
+import useHeroMode from './useHeroMode';
 
 // Full-screen opening section of the guest homepage.
 // Layers (back to front): drifting lake photo with scroll parallax → colour
@@ -90,6 +92,9 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -90]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, reduce ? 1 : 0]);
   const shade = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 0.5]);
+  const [mode, setMode] = useHeroMode();
+  const night = mode === 'night';
+  const fade = { duration: reduce ? 0 : 1.2, ease: EASE_OUT };
 
   const chips = [
     homestayCount > 0 && { icon: 'cottage', node: <><CountUp value={homestayCount} /> floating {homestayCount === 1 ? 'homestay' : 'homestays'}</> },
@@ -107,11 +112,39 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           screen); clip-path, unlike overflow, also clips fixed children, so the
           photo only shows behind the hero and is gone once it scrolls away. */}
       <div className="absolute inset-0 overflow-hidden bg-inverse-surface md:[clip-path:inset(0)]" aria-hidden="true">
+        {/* Sunrise and moonlight photos stacked; the toggle crossfades them. */}
         <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%] md:fixed md:inset-0 md:h-screen">
-          <img src="/loktak-lake-hero.jpg" alt="" fetchpriority="high" className="animate-kenburns h-full w-full object-cover" />
+          <m.img
+            src="/hero-loktak-day.jpg"
+            alt=""
+            fetchpriority="high"
+            initial={false}
+            animate={{ opacity: night ? 0 : 1 }}
+            transition={fade}
+            className="animate-kenburns absolute inset-0 h-full w-full object-cover object-[68%_50%] md:object-center"
+          />
+          {/* Low priority so it doesn't compete with the day photo, but loaded
+              up front so switching to night is instant. */}
+          <m.img
+            src="/hero-loktak-night.jpg"
+            alt=""
+            fetchpriority="low"
+            initial={false}
+            animate={{ opacity: night ? 1 : 0 }}
+            transition={fade}
+            className="animate-kenburns absolute inset-0 h-full w-full object-cover object-[68%_50%] md:object-center"
+          />
         </m.div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.55)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(181,80,42,0.35),transparent_65%)]" />
+        {/* Day: darker top so white text reads over the bright sky, plus a warm sunrise glow. */}
+        <m.div initial={false} animate={{ opacity: night ? 0 : 1 }} transition={fade} className="absolute inset-0">
+          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.6)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(181,80,42,0.35),transparent_65%)]" />
+        </m.div>
+        {/* Night: the photo is already dark, so a lighter wash and a cool moonlight glow. */}
+        <m.div initial={false} animate={{ opacity: night ? 1 : 0 }} transition={fade} className="absolute inset-0">
+          <div className="absolute inset-0 bg-gradient-to-b from-[rgba(10,15,30,0.35)] via-transparent to-[rgba(10,15,30,0.85)]" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(120,150,210,0.18),transparent_65%)]" />
+        </m.div>
         <div className="animate-mist absolute -left-1/4 top-[18%] h-[45%] w-[90%] rounded-full bg-[radial-gradient(closest-side,rgba(251,247,240,0.18),transparent)] blur-2xl" />
         <div className="animate-mist absolute -right-1/4 bottom-[12%] h-[40%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(246,207,181,0.14),transparent)] blur-2xl [animation-delay:-9s] [animation-direction:alternate-reverse]" />
         <PhumdiRings variant="hero" />
@@ -189,6 +222,13 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           <span className="font-label-sm text-[11px] uppercase tracking-[0.2em]">Explore</span>
           <span className="material-symbols-outlined animate-scroll-cue text-[22px]">keyboard_arrow_down</span>
         </m.button>
+      </m.div>
+
+      {/* Day / night switch (glass pill), fades out with the content on scroll */}
+      <m.div style={{ opacity: contentOpacity }} className="absolute right-4 top-[84px] z-10 md:bottom-6 md:right-6 md:top-auto">
+        <m.div {...fadeIn(1.4)}>
+          <HeroModeToggle mode={mode} onChange={setMode} />
+        </m.div>
       </m.div>
     </section>
   );
