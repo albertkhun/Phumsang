@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
           + 'Set it in .env.production or in the Vercel project settings.'
       );
     }
+    // A bare IP has no TLS certificate, so https://<ip>:<port> fails in every
+    // browser. Point at the Vercel proxy (or the tunnel hostname) instead.
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(new URL(apiUrl).hostname)) {
+      throw new Error(
+        `VITE_API_URL must not be an IP address (got "${apiUrl}"). Use https://<this-app>.vercel.app/api; `
+          + "vercel.json forwards /api to the HostStack backend."
+      );
+    }
     // The axios client uses this as its base, so it must include the /api
     // prefix (https://host/api, not https://host).
     if (!/\/api\/?$/.test(new URL(apiUrl).pathname)) {
