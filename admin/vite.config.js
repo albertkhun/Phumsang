@@ -13,6 +13,13 @@ export default defineConfig(({ mode }) => {
           + 'Set it in .env.production or in the Vercel project settings.'
       );
     }
+    // The axios client uses this as its base, so it must include the /api
+    // prefix (https://host/api, not https://host).
+    if (!/\/api\/?$/.test(new URL(apiUrl).pathname)) {
+      throw new Error(
+        `VITE_API_URL must end in /api (got "${apiUrl}"), e.g. https://<this-app>.vercel.app/api.`
+      );
+    }
   }
 
   return {

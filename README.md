@@ -546,6 +546,20 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
   - With `DB_SYNC=true`, missing tables and indexes are created on start; existing columns are never altered. Set it to `false` if you manage the schema with migrations.
 - **Refunds** (slot taken during payment, cancellations) are **not automated**; issue them from the PayU dashboard.
 
+### HTTPS for the API (HostStack backend, Vercel frontends)
+
+The HostStack container serves plain HTTP on its one allocated port, so the API reaches browsers over HTTPS in one of two ways. Each frontend's build fails unless `VITE_API_URL` is an `https://` URL ending in `/api`.
+
+| | Vercel proxy (no domain, current) | Cloudflare Tunnel (needs a domain on Cloudflare) |
+|---|---|---|
+| How | Each `vercel.json` rewrites `/api/*` and `/socket.io/*` to the backend | The backend runs `cloudflared` itself when `CLOUDFLARE_TUNNEL_TOKEN` is set |
+| `VITE_API_URL` (per app) | `https://<that-app>.vercel.app/api` | `https://api.phumdhix.in/api` |
+| `BACKEND_URL` | `https://<guest-app>.vercel.app` | `https://api.phumdhix.in` |
+| Encryption | Browser→Vercel only; Vercel→HostStack is plain HTTP | End to end |
+| Live alerts | Socket.IO over HTTP long-polling | WebSocket |
+
+In both cases, set `TRUST_PROXY=1` and list the three `https://` frontend origins in `CORS_ORIGINS`.
+
 ---
 
 ## 15. Known limitations and open items

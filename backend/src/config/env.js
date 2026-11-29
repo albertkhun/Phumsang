@@ -95,11 +95,24 @@ const env = {
     return Number.isNaN(Number(raw)) ? raw : Number(raw);
   })(),
 
+  // Browser origins allowed to call the API (scheme + host, no path). A
+  // trailing slash is stripped: "https://x.vercel.app/" would never match the
+  // Origin header a browser sends.
   corsOrigins: (process.env.CORS_ORIGINS || '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean),
+
+  // Cloudflare Tunnel token (Zero Trust → Networks → Tunnels). When set, the
+  // API starts cloudflared next to itself so the tunnel's public hostname
+  // (e.g. https://api.phumdhix.in) reaches this process. Unset = no tunnel.
+  cloudflareTunnelToken: (process.env.CLOUDFLARE_TUNNEL_TOKEN || '').trim() || undefined,
 };
+
+// The value handed to cors() and Socket.IO. Production never allows every
+// origin: it only runs with CORS_ORIGINS set (checked below). The "*"
+// fallback is for local development with no CORS_ORIGINS.
+env.corsOrigin = env.corsOrigins.length > 0 || env.nodeEnv === 'production' ? env.corsOrigins : '*';
 
 // Warn early on the vars the app cannot really work without.
 const required = {
@@ -133,6 +146,9 @@ if (env.nodeEnv === 'production') {
   });
   if (env.corsOrigins.length === 0) problems.push('CORS_ORIGINS is not set');
   else if (env.corsOrigins.some(isLocal)) problems.push('CORS_ORIGINS contains a local/dev address');
+  else if (env.corsOrigins.some((o) => !/^https:\/\/[^/]+$/.test(o))) {
+    problems.push('CORS_ORIGINS entries must be https:// origins with no path (e.g. https://phumdhix.vercel.app)');
+  }
 
   const secret = env.jwtSecret || '';
   if (!secret) problems.push('JWT_SECRET is not set');

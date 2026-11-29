@@ -26,7 +26,7 @@ if (env.trustProxy) app.set('trust proxy', env.trustProxy);
 app.use(helmet());
 app.use(
   cors({
-    origin: env.corsOrigins.length > 0 ? env.corsOrigins : '*',
+    origin: env.corsOrigin,
     credentials: true,
   })
 );

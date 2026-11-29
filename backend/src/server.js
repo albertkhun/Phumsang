@@ -5,6 +5,7 @@ const completeEndedBookings = require('./services/bookingLifecycleJob');
 const { reconcilePendingPayments } = require('./services/paymentService');
 const subscriptions = require('./services/subscriptionService');
 const realtime = require('./services/realtime');
+const tunnel = require('./services/cloudflareTunnel');
 
 /* eslint-disable no-console */
 
@@ -20,6 +21,7 @@ const shutdown = (reason, code = 0) => {
   shuttingDown = true;
   console.log(`[server] Shutting down (${reason})…`);
   timers.forEach(clearInterval);
+  tunnel.stop();
   setTimeout(() => {
     console.error('[server] Forced exit after 10s.');
     process.exit(code || 1);
@@ -80,6 +82,9 @@ const start = async () => {
 
   // Real-time channel (Socket.IO) for notifications.
   realtime.init(server);
+
+  // Optional Cloudflare Tunnel (only when CLOUDFLARE_TUNNEL_TOKEN is set).
+  tunnel.start();
 
   // Sweep confirmed bookings into 'completed' once their dates have passed.
   every(HOUR, 'complete-ended-bookings', completeEndedBookings);

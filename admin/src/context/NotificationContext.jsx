@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
+import { API_URL } from '../api/apiClient';
 import {
   listNotifications,
   markNotificationRead,
@@ -9,7 +10,6 @@ import {
 
 const NotificationContext = createContext(null);
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || API_URL.replace(/\/api\/?$/, '');
 const PAGE = 20;
 
@@ -87,7 +87,10 @@ export function NotificationProvider({ children }) {
 
     const socket = io(SOCKET_URL, {
       auth: { token: localStorage.getItem('stayloktak_admin_token') },
-      transports: ['websocket', 'polling'],
+      // Polling first, then upgrade to WebSocket when the path allows it.
+      // Vercel's /socket.io proxy cannot upgrade, so websocket-first would
+      // never connect there; a direct HTTPS API (tunnel) still upgrades.
+      transports: ['polling', 'websocket'],
     });
     socket.on('connect', () => {
       setConnected(true);

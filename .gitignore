@@ -13,3 +13,6 @@
 # Dependencies and builds
 node_modules/
 dist/
+
+# Cloudflare Tunnel binary (downloaded by the backend when CLOUDFLARE_TUNNEL_TOKEN is set)
+.cloudflared/

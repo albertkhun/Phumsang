@@ -8,7 +8,7 @@ let io = null;
 
 const init = (httpServer) => {
   io = new Server(httpServer, {
-    cors: { origin: env.corsOrigins.length > 0 ? env.corsOrigins : '*', credentials: true },
+    cors: { origin: env.corsOrigin, credentials: true },
   });
 
   // Only authenticated, active users with an allowed role may connect.
