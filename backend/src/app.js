@@ -40,7 +40,8 @@ if (env.nodeEnv !== 'test') {
   app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 }
 
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'phumdhix-backend' }));
+// /api/health is the same check reachable through the Vercel /api proxy.
+app.get(['/health', '/api/health'], (req, res) => res.json({ status: 'ok', service: 'phumdhix-backend' }));
 
 // ── Public routes ────────────────────────────────────────────────────────────
 app.use('/api/config', configRoutes);

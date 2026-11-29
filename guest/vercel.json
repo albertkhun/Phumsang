@@ -5,6 +5,10 @@
       "destination": "http://178.93.119.25:25694/api/:path*"
     },
     {
+      "source": "/socket.io/",
+      "destination": "http://178.93.119.25:25694/socket.io/"
+    },
+    {
       "source": "/socket.io/:path*",
       "destination": "http://178.93.119.25:25694/socket.io/:path*"
     },
