@@ -48,18 +48,24 @@ function PartnerCta() {
   return (
     <section className="mx-auto max-w-container-max px-margin-mobile pb-12 md:px-gutter md:pb-section-padding">
       <Reveal y={40} amount={0.3}>
-        <div ref={ref} className="relative grid overflow-hidden rounded-3xl bg-gradient-to-r from-orange-500 to-amber-400 text-white md:grid-cols-2">
+        <div ref={ref} className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-orange-500 to-amber-400 text-white">
           <div className="relative overflow-hidden px-6 py-12 md:px-14 md:py-20">
             <m.div style={{ y: ringsY }} className="absolute inset-[-80px_0]" aria-hidden="true">
               <PhumdiRings variant="subtle" />
             </m.div>
             <div className="relative">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-xs font-medium text-white sm:text-sm">For homestay owners</p>
+              <img
+                src="/logo-compact.png"
+                alt="PHUMSANG"
+                width="1000"
+                height="305"
+                className="mb-6 h-12 w-auto md:h-16"
+              />
               <h2 className="mb-4 font-display-lg-mobile text-[36px] font-bold leading-[1.05] text-white md:text-[52px]">
-                Partner with <span className="font-brand font-extrabold">phumdix.in</span>
+                Partner with <span className="font-brand font-extrabold">PHUMSANG</span>
               </h2>
               <p className="mb-8 max-w-md font-body-lg text-[16px] text-white/90 md:text-body-lg">
-                List your floating homestay on phumdix.in and welcome guests to Loktak Lake.
+                List your floating homestay on PHUMSANG and welcome guests to Loktak Lake.
               </p>
               <Link
                 to="/become-partner"
@@ -69,10 +75,6 @@ function PartnerCta() {
                 <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
               </Link>
             </div>
-          </div>
-          <div className="relative hidden min-h-[360px] md:block">
-            <img src="/loktak-lake-hero.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-orange-500 via-orange-500/10 to-transparent" />
           </div>
         </div>
       </Reveal>
@@ -254,11 +256,11 @@ export default function Home() {
 
             <HowItWorks advance={advance} />
 
-            {/* Why phumdix.in */}
+            {/* Why PHUMSANG */}
             <section className="mx-auto max-w-container-max px-margin-mobile pb-12 md:px-gutter md:pb-section-padding">
               <div className="grid gap-10 border-t border-outline-variant pt-12 md:grid-cols-12 md:gap-8 md:pt-16">
                 <Reveal className="md:col-span-4">
-                  <p className="eyebrow mb-4">Why phumdix.in</p>
+                  <p className="eyebrow mb-4">Why PHUMSANG</p>
                   <h2 className="font-headline-md text-[30px] font-bold leading-[1.1] tracking-[-0.02em] text-on-surface md:text-[40px]">
                     Made for the lake, <span className="text-primary">by the lake.</span>
                   </h2>
