@@ -189,12 +189,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         </m.p>
 
         <m.div {...fadeIn(1)} className="mt-6 flex flex-wrap justify-center gap-3 md:mt-8">
-          <Link to="/explore" className="rounded-full bg-primary px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-dark md:text-base">
-            Explore stays
-          </Link>
-          <Link to="/map" className="rounded-full border border-white/60 bg-white/10 px-7 py-3 text-sm font-bold text-white backdrop-blur-md transition-colors hover:bg-white/25 md:text-base">
-            Discover Loktak
-          </Link>
+          
         </m.div>
 
         <m.div {...fadeIn(1.1)} className="mt-6 flex w-full justify-center md:mt-8">
