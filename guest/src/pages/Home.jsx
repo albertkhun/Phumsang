@@ -7,6 +7,7 @@ import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
 import BannerCarousel from '../components/home/BannerCarousel';
 import CinematicHero from '../components/home/CinematicHero';
+import FoundingPartnerBanner from '../components/home/FoundingPartnerBanner';
 import HowItWorks from '../components/home/HowItWorks';
 import PhumdiRings from '../components/home/PhumdiRings';
 import { Reveal, Stagger, StaggerItem } from '../components/home/Reveal';
@@ -14,6 +15,9 @@ import { listHomestays, listBanners } from '../api/homestayApi';
 import { listFavoriteIds, addFavorite, removeFavorite } from '../api/favoriteApi';
 import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
+
+// The Founding Partner banner shows while fewer homestays than this are live.
+const MIN_HOMESTAYS = 5;
 
 const WHY = [
   { icon: 'verified', title: 'Verified Homestays', text: 'Every homestay is reviewed by our team before it goes live.' },
@@ -147,6 +151,9 @@ export default function Home() {
   };
 
   const hasBanners = banners.length > 0;
+  const noStays = !loading && !error && homestays.length === 0;
+  // Keep recruiting partners until enough homestays are live.
+  const showPartnerOffer = !loading && !error && homestayCount < MIN_HOMESTAYS;
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -169,72 +176,80 @@ export default function Home() {
 
             {/* Featured homestays */}
             <section id="stays" className="mx-auto max-w-container-max scroll-mt-24 px-margin-mobile py-12 md:px-gutter md:pt-section-padding md:pb-6">
-              <SectionHeading
-                eyebrow="Featured stays"
-                title="Available Homestays"
-                text="Handpicked stays right on the lake."
-                action={
-                  <Link
-                    to="/explore"
-                    className="group hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant px-5 py-2.5 font-body-md text-[14px] font-semibold text-on-surface transition-colors hover:border-on-surface/40 hover:bg-surface-bright md:flex"
-                  >
-                    View all
-                    <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5">arrow_forward</span>
-                  </Link>
-                }
-              />
-
-              {loading && (
-                <div className="-mx-margin-mobile flex gap-4 overflow-x-hidden px-margin-mobile md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:px-0 lg:grid-cols-3">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="min-w-[82vw] animate-pulse md:min-w-0">
-                      <div className="aspect-[4/3] rounded-lg bg-surface-container md:aspect-[5/4]" />
-                      <div className="space-y-3 px-1 pt-4">
-                        <div className="h-5 w-3/4 rounded bg-surface-container" />
-                        <div className="h-4 w-full rounded bg-surface-container" />
-                        <div className="h-4 w-full rounded bg-surface-container" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {!loading && error && <p className="py-12 text-center font-body-md text-body-md text-error">{error}</p>}
-
-              {!loading && !error && homestays.length === 0 && (
-                <p className="py-12 text-center font-body-md text-body-md text-on-surface-variant">No homestays available right now.</p>
-              )}
-
-              {!loading && !error && homestays.length > 0 && (
+              {noStays ? (
+                <FoundingPartnerBanner />
+              ) : (
                 <>
-                  {/* Mobile: swipeable row */}
-                  <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-                    {homestays.map((homestay) => (
-                      <StaggerItem key={homestay._id} className="w-[80vw] max-w-[340px] flex-shrink-0 snap-start">
-                        <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={handleToggleFavorite} />
-                      </StaggerItem>
-                    ))}
-                  </Stagger>
+                  <SectionHeading
+                    eyebrow="Featured stays"
+                    title="Available Homestays"
+                    text="Handpicked stays right on the lake."
+                    action={
+                      <Link
+                        to="/explore"
+                        className="group hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-outline-variant px-5 py-2.5 font-body-md text-[14px] font-semibold text-on-surface transition-colors hover:border-on-surface/40 hover:bg-surface-bright md:flex"
+                      >
+                        View all
+                        <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5">arrow_forward</span>
+                      </Link>
+                    }
+                  />
 
-                  {/* Desktop grid */}
-                  <Stagger className="hidden gap-x-6 gap-y-10 md:grid md:grid-cols-2 lg:grid-cols-3">
-                    {homestays.map((homestay) => (
-                      <StaggerItem key={homestay._id}>
-                        <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={handleToggleFavorite} />
-                      </StaggerItem>
-                    ))}
-                  </Stagger>
+                  {loading && (
+                    <div className="-mx-margin-mobile flex gap-4 overflow-x-hidden px-margin-mobile md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:px-0 lg:grid-cols-3">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="min-w-[82vw] animate-pulse md:min-w-0">
+                          <div className="aspect-[4/3] rounded-lg bg-surface-container md:aspect-[5/4]" />
+                          <div className="space-y-3 px-1 pt-4">
+                            <div className="h-5 w-3/4 rounded bg-surface-container" />
+                            <div className="h-4 w-full rounded bg-surface-container" />
+                            <div className="h-4 w-full rounded bg-surface-container" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {!loading && error && <p className="py-12 text-center font-body-md text-body-md text-error">{error}</p>}
+
+                  {!loading && !error && homestays.length > 0 && (
+                    <>
+                      {/* Mobile: swipeable row */}
+                      <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+                        {homestays.map((homestay) => (
+                          <StaggerItem key={homestay._id} className="w-[80vw] max-w-[340px] flex-shrink-0 snap-start">
+                            <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={handleToggleFavorite} />
+                          </StaggerItem>
+                        ))}
+                      </Stagger>
+
+                      {/* Desktop grid */}
+                      <Stagger className="hidden gap-x-6 gap-y-10 md:grid md:grid-cols-2 lg:grid-cols-3">
+                        {homestays.map((homestay) => (
+                          <StaggerItem key={homestay._id}>
+                            <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={handleToggleFavorite} />
+                          </StaggerItem>
+                        ))}
+                      </Stagger>
+                    </>
+                  )}
+
+                  <div className="mt-6 text-center md:hidden">
+                    <Link
+                      to="/explore"
+                      className="btn-ghost text-[14px]"
+                    >
+                      View all homestays
+                    </Link>
+                  </div>
+
+                  {showPartnerOffer && (
+                    <div className="mt-10">
+                      <FoundingPartnerBanner />
+                    </div>
+                  )}
                 </>
               )}
-
-              <div className="mt-6 text-center md:hidden">
-                <Link
-                  to="/explore"
-                  className="btn-ghost text-[14px]"
-                >
-                  View all homestays
-                </Link>
-              </div>
             </section>
 
             <HowItWorks advance={advance} />

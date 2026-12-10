@@ -89,10 +89,10 @@ export default function BecomePartnerForm() {
           <div className="lg:sticky lg:top-28 lg:h-fit">
             <p className="eyebrow mb-4">For homestay owners</p>
             <h1 className="font-display-lg-mobile text-[38px] font-bold leading-[1.05] tracking-[-0.025em] text-on-surface md:text-[56px]">
-              Become a phumdix.in <em className="text-primary not-italic">partner</em>
+              Become a PHUMSANG <em className="text-primary not-italic">partner</em>
             </h1>
             <p className="mt-5 max-w-md font-body-md text-[16px] leading-relaxed text-on-surface-variant md:text-[17px]">
-              List your floating homestay on phumdix.in and welcome guests to Loktak Lake. No account needed to apply.
+              List your floating homestay on PHUMSANG and welcome guests to Loktak Lake. No account needed to apply.
             </p>
             <div className="relative mt-8 hidden aspect-[4/3] overflow-hidden rounded-lg lg:block">
               <img src="/loktak-lake-hero.jpg" alt="" className="h-full w-full object-cover" />

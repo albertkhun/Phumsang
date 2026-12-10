@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { animate, m, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import PhumdiRings from './PhumdiRings';
 import HeroSearch from './HeroSearch';
@@ -12,16 +13,17 @@ import useHeroMode from './useHeroMode';
 // As the page scrolls, the photo moves slower than the page and the content
 // lifts and fades. Everything is still under "reduce motion".
 
-const LINE_ONE = ['Wake', 'up', 'on'];
-const LINE_ONE_ACCENT = ['the', 'water.'];
-const LINE_TWO = ['Floating', 'homestays', 'on'];
+const LINE_ONE = ['Where', 'the', 'lake'];
+const LINE_ONE_ACCENT = ['becomes', 'your', 'home.'];
+const LINE_TWO = ['Floating', 'homestays.'];
+const LINE_TWO_END = ['Timeless', 'experiences.'];
 
 const headline = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.25 } } };
 const word = { hidden: { y: '110%' }, show: { y: '0%', transition: { duration: 0.8, ease: EASE_OUT } } };
 
 function Word({ children, className = '' }) {
   return (
-    <span className="inline-block overflow-hidden pb-[0.12em] align-bottom">
+    <span className="inline-block overflow-hidden pb-[0.2em] align-bottom">
       <m.span variants={word} className={`inline-block ${className}`}>
         {children}
       </m.span>
@@ -166,22 +168,36 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
 
         <m.h1 variants={headline} initial="hidden" animate="show" className="max-w-4xl">
           <span className="block font-display-lg text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl md:text-[80px] md:leading-[1] md:tracking-[-0.035em]">
-            <Words words={LINE_ONE} /> <Words words={LINE_ONE_ACCENT} className="text-brand-gradient" />
+            <Words words={LINE_ONE} />{' '}
+            <span className="block">
+              <Words words={LINE_ONE_ACCENT} className="text-brand-gradient" />
+            </span>
           </span>
           <span className="mt-2 block font-body-lg text-[11px] font-medium uppercase leading-tight tracking-[0.2em] text-white/85 md:mt-6 md:text-[15px] md:tracking-[0.22em]">
-            <Words words={LINE_TWO} />{' '}
-            <span className="whitespace-nowrap">
-              <Words words={['Loktak', 'Lake']} />
+            <span className="inline-block">
+              <Words words={LINE_TWO} />
+            </span>{' '}
+            <span className="inline-block">
+              <Words words={LINE_TWO_END} />
             </span>
           </span>
         </m.h1>
 
         <m.p {...fadeIn(0.9)} className="mx-auto mt-4 max-w-lg font-body-lg text-sm leading-relaxed text-white/80 md:mt-6 md:max-w-xl md:text-[17px]">
-          Sleep among the phumdis on the world&apos;s only floating lake. Pick a date, choose a day or night stay, and reserve
-          with a small advance.
+          Discover the extraordinary beauty of Loktak Lake. Find unique floating stays, experience local hospitality, and
+          make memories beyond the ordinary.
         </m.p>
 
-        <m.div {...fadeIn(1.1)} className="mt-8 flex w-full justify-center md:mt-10">
+        <m.div {...fadeIn(1)} className="mt-6 flex flex-wrap justify-center gap-3 md:mt-8">
+          <Link to="/explore" className="rounded-full bg-primary px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-dark md:text-base">
+            Explore stays
+          </Link>
+          <Link to="/map" className="rounded-full border border-white/60 bg-white/10 px-7 py-3 text-sm font-bold text-white backdrop-blur-md transition-colors hover:bg-white/25 md:text-base">
+            Discover Loktak
+          </Link>
+        </m.div>
+
+        <m.div {...fadeIn(1.1)} className="mt-6 flex w-full justify-center md:mt-8">
           <HeroSearch />
         </m.div>
 
