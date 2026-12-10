@@ -44,7 +44,7 @@ export function AuthLayout({ headerLink, children }) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/90 via-[#111827]/35 to-[#111827]/20" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
           <Link to="/" aria-label="phumdix.in home" className="self-start rounded-md">
-            <Logo tone="light" />
+            <Logo tone="light" size="xl" tagline />
           </Link>
           <div>
             <p className="text-[40px] font-display font-bold leading-[1.1] tracking-[-0.02em]">

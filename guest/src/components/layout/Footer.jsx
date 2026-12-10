@@ -40,7 +40,7 @@ export default function Footer() {
       <div className="mx-auto max-w-container-max px-gutter pb-10 pt-20">
         <div className="grid grid-cols-12 gap-10 border-b border-gray-800 pb-14">
           <div className="col-span-5">
-            <Logo tone="light" />
+            <Logo tone="light" size="xl" tagline />
             <p className="mt-6 max-w-sm text-[26px] font-display font-bold leading-snug text-white">
               Slow mornings on the <span className="text-brand-gradient-light">phumdis</span> of Loktak Lake.
             </p>
