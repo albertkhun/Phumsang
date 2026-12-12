@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://phumsang.in/sitemap.xml
