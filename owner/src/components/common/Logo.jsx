@@ -1,48 +1,50 @@
-// PhumdhiX mark for the owner portal: a house on a phumdi over the water
-// line, drawn in one solid color (currentColor).
-export function LogoMark({ className = '' }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <path
-        d="M7 13.5V9.25L12 5l5 4.25v4.25"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M11 13.5v-2a1 1 0 0 1 2 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path
-        d="M2.75 15.25c0-.83 4.14-1.5 9.25-1.5s9.25.67 9.25 1.5-4.14 1.5-9.25 1.5-9.25-.67-9.25-1.5Z"
-        fill="currentColor"
-      />
-      <path
-        d="M5.5 19.5c1.08-.67 2.17-.67 3.25 0s2.17.67 3.25 0 2.17-.67 3.25 0 2.17.67 3.25 0"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
+// Phumsang brand logo for the owner portal (image based, same files as the guest app).
+// Files live in /public:
+//   logo-compact.png        → dark text, for light backgrounds   (default)
+//   logo-compact-light.png  → white text, for photos / dark areas
+//   logo.png                → full lockup with "Stay close to nature" (dark)
+//   logo-light.png          → full lockup with tagline (light)
+//
+//   tone="dark"  → on light backgrounds (default)
+//   tone="light" → on photos / dark sections
+//   size         → "sm" (mobile header), "md" (sidebar / forms), "lg" (auth pages)
+//   tagline      → use the full lockup that includes the tagline
+//   suffix       → small portal label shown beside the logo (e.g. "Owner", "Pro owner")
+// All logo files share the same aspect ratio, so swapping variants never shifts layout.
+const SIZES = {
+  sm: 'h-8',
+  md: 'h-9 sm:h-10',
+  lg: 'h-12 sm:h-14',
+};
 
-// Wordmark in the YumVR brand style (github.com/albertkhun/Yum,
-// .yumvr-logo-wrap / .yumvr-name): a white 38px tile with an orange border and
-// glow holding the mark, then "Phumdhi" in Outfit 800 with "X" as gradient
-// text, and an optional suffix ("Owner").
-export default function Logo({ className = '', suffix }) {
+export default function Logo({ className = '', tone = 'dark', size = 'md', tagline = false, suffix }) {
+  const light = tone === 'light';
+  const src = tagline
+    ? light ? '/logo-light.png' : '/logo.png'
+    : light ? '/logo-compact-light.png' : '/logo-compact.png';
+
   return (
-    <span className={`group/logo inline-flex items-center gap-2.5 ${className}`}>
-      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-[rgba(232,93,4,0.15)] bg-white shadow-brand transition-[box-shadow,transform] duration-200 group-hover/logo:scale-105 group-hover/logo:shadow-[0_4px_16px_rgba(232,93,4,0.35)]">
-        <LogoMark className="h-6 w-6 text-brand" />
-      </span>
-      <span className="flex flex-col gap-[3px]">
-        <span className="font-brand text-[1.2rem] font-extrabold leading-none tracking-[-0.02em] text-[#1a1a1a]">
-          Phumdhi<span className="text-brand-gradient font-black tracking-[-0.01em]">X</span>
-        </span>
-        {suffix && (
-          <span className="text-[9px] font-medium uppercase leading-none tracking-[0.06em] text-gray-400">{suffix} portal</span>
-        )}
-      </span>
+    <span className={`inline-flex items-center gap-3 ${className}`}>
+      <img
+        src={src}
+        alt="Phumsang"
+        width={tagline ? 1200 : 1000}
+        height={tagline ? 366 : 305}
+        draggable="false"
+        className={`block w-auto shrink-0 select-none object-contain ${SIZES[size] || SIZES.md}`}
+      />
+      {suffix && (
+        <>
+          <span aria-hidden="true" className={`h-5 w-px shrink-0 ${light ? 'bg-white/30' : 'bg-line'}`} />
+          <span
+            className={`whitespace-nowrap text-[10px] font-semibold uppercase leading-none tracking-[0.08em] ${
+              light ? 'text-white/70' : 'text-ink-500'
+            }`}
+          >
+            {suffix}
+          </span>
+        </>
+      )}
     </span>
   );
 }
