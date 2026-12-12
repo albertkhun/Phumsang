@@ -20,6 +20,7 @@ import AcceptInvite from '../pages/auth/AcceptInvite';
 import NewBooking from '../pages/bookings/NewBooking';
 import CustomerDetails from '../pages/customers/CustomerDetails';
 import Pricing from '../pages/pricing/Pricing';
+import Discounts from '../pages/discounts/Discounts';
 import Share from '../pages/share/Share';
 import Reports from '../pages/reports/Reports';
 import Notifications from '../pages/notifications/Notifications';
@@ -87,6 +88,7 @@ export default function AppRoutes() {
           }
         />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/discounts" element={<Discounts />} />
         <Route path="/share" element={<Share />} />
         <Route
           path="/reports"

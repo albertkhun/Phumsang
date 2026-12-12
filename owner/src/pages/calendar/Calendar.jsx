@@ -10,6 +10,7 @@ import SlotDot from '../../components/common/SlotDot';
 import { PeriodToggle } from '../../components/common/PeriodToggle';
 import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
 import { CHANNELS, inr, todayLocal } from '../../utils/format';
+import { priceOn, hasDiscountOn } from '../../utils/pricing';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -323,6 +324,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
 
       {mode === 'offline' ? (
         <OfflineBookingForm
+          date={date}
           periods={bookablePeriods}
           homestay={homestay}
           saving={saving}
@@ -417,7 +419,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
 }
 
 // Customer + payment details for a booking taken outside PhumdhiX.
-function OfflineBookingForm({ periods, homestay, saving, error, onCancel, onSubmit }) {
+function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, onSubmit }) {
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
   const [guestCount, setGuestCount] = useState('2');
@@ -427,13 +429,12 @@ function OfflineBookingForm({ periods, homestay, saving, error, onCancel, onSubm
   const [channel, setChannel] = useState('phone');
   const [formError, setFormError] = useState('');
 
-  // Suggested total from the listed per-person prices, until the owner edits it.
+  // Suggested total from the per-person prices for this date (discounts
+  // included), until the owner edits it.
   const suggestedTotal = homestay
-    ? periods.reduce(
-        (sum, p) => sum + (Number(p === 'day' ? homestay.dayPrice : homestay.nightPrice) || 0) * (Number(guestCount) || 0),
-        0
-      )
+    ? periods.reduce((sum, p) => sum + priceOn(homestay, date, p) * (Number(guestCount) || 0), 0)
     : 0;
+  const discountApplied = !!homestay && hasDiscountOn(homestay, date, periods);
   const total = totalTouched ? totalAmount : String(suggestedTotal || '');
   const remaining = Math.max((Number(total) || 0) - (Number(advanceAmount) || 0), 0);
 
@@ -514,6 +515,9 @@ function OfflineBookingForm({ periods, homestay, saving, error, onCancel, onSubm
               setTotalAmount(e.target.value);
             }}
           />
+          {!totalTouched && discountApplied && suggestedTotal > 0 && (
+            <p className="mt-1.5 text-xs text-ink-500">Includes your discount for this date.</p>
+          )}
         </div>
         <div>
           <label className="field-label" htmlFor="offline-advance">Advance received (₹)</label>

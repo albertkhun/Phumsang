@@ -17,6 +17,24 @@ export const updateHomestay = (id, formData) =>
 export const deleteHomestayImage = (id, publicId) =>
   apiClient.delete(`/owner/homestays/${id}/images/${encodeURIComponent(publicId)}`);
 
+// Discounts: separate Day / Night prices on chosen dates, a range, weekdays or
+// always. Managed per homestay; the normal prices stay unchanged.
+// payload: { name?, dayPrice?, nightPrice?, scheduleType: 'dates'|'range'|'weekly'|'always',
+//            dates?, startDate?, endDate?, weekdays? }
+export const getHomestayDiscounts = (homestayId) => apiClient.get(`/owner/homestays/${homestayId}/discounts`);
+
+export const createDiscount = (homestayId, payload) =>
+  apiClient.post(`/owner/homestays/${homestayId}/discounts`, payload);
+
+export const updateDiscount = (homestayId, discountId, payload) =>
+  apiClient.put(`/owner/homestays/${homestayId}/discounts/${discountId}`, payload);
+
+export const setDiscountActive = (homestayId, discountId, isActive) =>
+  apiClient.patch(`/owner/homestays/${homestayId}/discounts/${discountId}/active`, { isActive });
+
+export const deleteDiscount = (homestayId, discountId) =>
+  apiClient.delete(`/owner/homestays/${homestayId}/discounts/${discountId}`);
+
 export const getOwnerCalendar = (homestayId, from, to) =>
   apiClient.get(`/owner/homestays/${homestayId}/calendar`, { params: { from, to } });
 

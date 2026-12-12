@@ -22,6 +22,13 @@ const {
   getOwnerCustomerBookings,
   createOfflineBooking,
 } = require('../controllers/ownerController');
+const {
+  listDiscounts,
+  createDiscount,
+  updateDiscount,
+  setDiscountActive,
+  deleteDiscount,
+} = require('../controllers/discountController');
 const { getOwnerReport } = require('../controllers/reportController');
 const { getMyApprovedApplication } = require('../controllers/partnerApplicationController');
 const { getMySubscription, checkout, setListedHomestay } = require('../controllers/subscriptionController');
@@ -67,6 +74,14 @@ router.post(
 );
 router.put('/homestays/:id', uploadHomestayImages, updateHomestay);
 router.delete('/homestays/:id/images/:publicId', deleteHomestayImage);
+
+// Discounts: separate Day / Night prices on chosen dates, a range, weekdays or
+// always. Managed per homestay; the normal prices stay unchanged.
+router.get('/homestays/:id/discounts', listDiscounts);
+router.post('/homestays/:id/discounts', createDiscount);
+router.put('/homestays/:id/discounts/:discountId', updateDiscount);
+router.patch('/homestays/:id/discounts/:discountId/active', setDiscountActive);
+router.delete('/homestays/:id/discounts/:discountId', deleteDiscount);
 
 // Calendar
 router.get('/homestays/:id/calendar', getOwnerCalendar);

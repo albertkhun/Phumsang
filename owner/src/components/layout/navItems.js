@@ -15,6 +15,7 @@ export const NAV_GROUPS = [
     items: [
       { to: '/homestays', label: 'My homestays', icon: 'cottage' },
       { to: '/pricing', label: 'Pricing & capacity', icon: 'sell' },
+      { to: '/discounts', label: 'Discounts', icon: 'percent' },
       { to: '/share', label: 'Share link & QR', icon: 'qr_code_2' },
     ],
   },

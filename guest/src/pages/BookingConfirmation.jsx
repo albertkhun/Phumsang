@@ -11,6 +11,8 @@ import { initiateBooking, validateCoupon } from '../api/bookingApi';
 import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
 import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone } from '../utils/phone';
+import { priceFor } from '../utils/homestay';
+import { DiscountMeta } from '../components/common/OfferBadge';
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
@@ -116,11 +118,10 @@ export default function BookingConfirmation() {
      CALCULATIONS
      ============================================================ */
 
-  const perPersonPrice = homestay
-    ? type === 'night'
-      ? homestay.nightPrice
-      : homestay.dayPrice
-    : 0;
+  // Per-person price for this date and stay type, owner discounts included
+  // (the server charges the same amount).
+  const priceInfo = homestay ? priceFor(homestay, date, type === 'night' ? 'night' : 'day') : null;
+  const perPersonPrice = priceInfo ? priceInfo.price : 0;
 
   const totalStayAmount = perPersonPrice * guestCount;
 
@@ -458,6 +459,9 @@ export default function BookingConfirmation() {
       <div className="flex items-start justify-between gap-4 pb-3">
         <span className="text-on-surface-variant">
           {stayLabel} · ₹{inr(perPersonPrice)} × {guestCount} {guestCount === 1 ? 'guest' : 'guests'}
+          {priceInfo?.discounted && (
+            <DiscountMeta originalPrice={priceInfo.originalPrice} percentOff={priceInfo.percentOff} className="mt-1" />
+          )}
         </span>
         <span className="whitespace-nowrap font-semibold text-on-surface">₹{inr(totalStayAmount)}</span>
       </div>

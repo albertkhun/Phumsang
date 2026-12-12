@@ -12,6 +12,8 @@ import {
 import { getAmenityIcon } from '../utils/amenityIcons';
 import { EmptyState } from '../components/common/PageBits';
 import ProBadge from '../components/common/ProBadge';
+import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
+import { priceFor } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
 import { useAuth } from '../context/AuthContext';
 
@@ -375,9 +377,11 @@ export default function HomestayDetail() {
   );
 
   const stayOptions = [
-    { key: 'day', label: 'Day Stay', icon: 'light_mode', price: homestay.dayPrice, booked: isDayBooked },
-    { key: 'night', label: 'Night Stay', icon: 'dark_mode', price: homestay.nightPrice, booked: isNightBooked },
+    { key: 'day', label: 'Day Stay', icon: 'light_mode', price: priceFor(homestay, selectedDate, 'day'), booked: isDayBooked },
+    { key: 'night', label: 'Night Stay', icon: 'dark_mode', price: priceFor(homestay, selectedDate, 'night'), booked: isNightBooked },
   ];
+  // Per-person price for the selected date and stay type, discounts included.
+  const selectedPrice = stayOptions.find((o) => o.key === selectedType).price;
 
   const renderStayTypes = () => (
     <div className="grid grid-cols-2 gap-3">
@@ -407,8 +411,11 @@ export default function HomestayDetail() {
             </span>
             <span className={`font-body-md text-[15px] font-semibold ${opt.booked ? 'text-outline' : 'text-on-surface'}`}>{opt.label}</span>
             <span className="font-body-md text-[13px] text-on-surface-variant">
-              {opt.booked ? 'Unavailable' : <>₹{inr(opt.price)} / person</>}
+              {opt.booked ? 'Unavailable' : <>₹{inr(opt.price.price)} / person</>}
             </span>
+            {!opt.booked && opt.price.discounted && (
+              <DiscountMeta originalPrice={opt.price.originalPrice} percentOff={opt.price.percentOff} className="mt-1" />
+            )}
             {active && (
               <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-primary">
                 <span className="material-symbols-outlined text-[14px]">check</span>
@@ -588,6 +595,12 @@ export default function HomestayDetail() {
             {/* Pricing */}
             <section className="mt-8">
               <SectionTitle eyebrow="Rates">Pricing</SectionTitle>
+              {stayOptions.some((o) => o.price.discounted) && (
+                <p className="mb-3 flex items-center gap-2">
+                  <OfferBadge />
+                  <span className="font-body-md text-[13px] text-on-surface-variant">Discounted rates for {selectedDateLabel}</span>
+                </p>
+              )}
               <div className="card grid grid-cols-2 divide-x divide-outline-variant/70 overflow-hidden">
                 {stayOptions.map((opt) => (
                   <div key={opt.key} className="p-5">
@@ -595,8 +608,11 @@ export default function HomestayDetail() {
                       <span className={`material-symbols-outlined text-[16px] ${opt.key === 'day' ? 'text-tertiary' : 'text-primary'}`}>{opt.icon}</span>
                       {opt.label}
                     </p>
-                    <p className="mt-2 text-[30px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price)}</p>
+                    <p className="mt-2 text-[30px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price.price)}</p>
                     <p className="mt-1 font-body-md text-[12px] text-on-surface-variant">per person</p>
+                    {opt.price.discounted && (
+                      <DiscountMeta originalPrice={opt.price.originalPrice} percentOff={opt.price.percentOff} className="mt-2" />
+                    )}
                   </div>
                 ))}
               </div>
@@ -793,6 +809,12 @@ export default function HomestayDetail() {
 
               <section className="py-10">
                 <SectionTitle eyebrow="Rates">Pricing</SectionTitle>
+                {stayOptions.some((o) => o.price.discounted) && (
+                  <p className="mb-3 flex items-center gap-2">
+                    <OfferBadge />
+                    <span className="font-body-md text-[13px] text-on-surface-variant">Discounted rates for {selectedDateLabel}</span>
+                  </p>
+                )}
                 <div className="grid max-w-2xl grid-cols-2 gap-4">
                   {stayOptions.map((opt) => (
                     <div key={opt.key} className="card p-6">
@@ -800,8 +822,11 @@ export default function HomestayDetail() {
                         <span className={`material-symbols-outlined text-[18px] ${opt.key === 'day' ? 'text-tertiary' : 'text-primary'}`}>{opt.icon}</span>
                         {opt.label}
                       </p>
-                      <p className="mt-3 text-[36px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price)}</p>
+                      <p className="mt-3 text-[36px] font-display font-bold leading-none text-on-surface">₹{inr(opt.price.price)}</p>
                       <p className="mt-1 font-body-md text-[13px] text-on-surface-variant">per person</p>
+                      {opt.price.discounted && (
+                        <DiscountMeta originalPrice={opt.price.originalPrice} percentOff={opt.price.percentOff} className="mt-2" />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -815,9 +840,12 @@ export default function HomestayDetail() {
                 <div className="mb-5 flex items-baseline justify-between border-b border-outline-variant/70 pb-5">
                   <p className="font-body-md text-[14px] text-on-surface-variant">
                     <span className="text-[28px] font-display font-bold text-on-surface">
-                      ₹{inr(selectedType === 'night' ? homestay.nightPrice : homestay.dayPrice)}
+                      ₹{inr(selectedPrice.price)}
                     </span>{' '}
                     / person
+                    {selectedPrice.discounted && (
+                      <DiscountMeta originalPrice={selectedPrice.originalPrice} percentOff={selectedPrice.percentOff} className="mt-1" />
+                    )}
                   </p>
                   <span className="font-body-md text-[13px] text-on-surface-variant">{selectedType === 'night' ? 'Night stay' : 'Day stay'}</span>
                 </div>

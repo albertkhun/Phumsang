@@ -1,8 +1,8 @@
 const settingsService = require('./settingsService');
 const { evaluateCoupon } = require('./couponService');
+const discountService = require('./discountService');
 const {
   round2,
-  computeTotalAmount,
   computePlatformFee,
   computeOwnerPayout,
 } = require('../utils/bookingAmounts');
@@ -39,7 +39,10 @@ const assertBookableDates = async (slots) => {
  */
 const quoteOnlineBooking = async ({ homestay, slots, guestCount, couponCode, userId, contactPhone }) => {
   const settings = await settingsService.getAll();
-  const totalAmount = computeTotalAmount(slots, guestCount, homestay);
+  // Owner discounts replace the normal per-person price on the dates they
+  // cover; the server is the only place that decides what a guest is charged.
+  const discounts = await discountService.loadActive(homestay.id);
+  const totalAmount = discountService.computeTotal(slots, guestCount, homestay, discounts);
   const advanceAmount = round2(slots.length * settings.advancePerSlot);
 
   let coupon = null;

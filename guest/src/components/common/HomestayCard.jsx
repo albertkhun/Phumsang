@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { inr, placeOf } from '../../utils/homestay';
+import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from './ProBadge';
+import OfferBadge, { DiscountMeta } from './OfferBadge';
 
 // Listing card in the YumVR style (github.com/albertkhun/Yum, .lc-card): white
 // card with an 18px radius and a hairline border that lifts and turns brand
@@ -9,7 +10,13 @@ import ProBadge from './ProBadge';
 export default function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
   const id = homestay._id || homestay.id;
   const place = placeOf(homestay);
-  const prices = [Number(homestay.dayPrice) || 0, Number(homestay.nightPrice) || 0].filter((p) => p > 0);
+  // Owner discounts: the nearest upcoming offer per slot (null when none).
+  const dayOffer = offerFor(homestay, 'day');
+  const nightOffer = offerFor(homestay, 'night');
+  const hasOffer = !!(dayOffer || nightOffer);
+  const dayShown = dayOffer ? dayOffer.price : Number(homestay.dayPrice) || 0;
+  const nightShown = nightOffer ? nightOffer.price : Number(homestay.nightPrice) || 0;
+  const prices = [dayShown, nightShown].filter((p) => p > 0);
   const from = prices.length ? Math.min(...prices) : 0;
 
   const meta = [
@@ -28,7 +35,12 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
           src={homestay.coverImage?.url}
         />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
-        {homestay.isPro && <ProBadge className="absolute left-2.5 top-2.5" />}
+        {(hasOffer || homestay.isPro) && (
+          <div className="absolute left-2.5 top-2.5 flex max-w-[calc(100%-3.75rem)] flex-wrap items-center gap-1.5">
+            {hasOffer && <OfferBadge />}
+            {homestay.isPro && <ProBadge />}
+          </div>
+        )}
         {from > 0 && (
           <span className="absolute bottom-2.5 left-2.5 inline-flex items-baseline gap-1 rounded-[20px] bg-[rgba(17,17,17,0.72)] px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-[8px]">
             from <strong className="text-[13px] font-bold">₹{inr(from)}</strong>
@@ -84,9 +96,10 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
               Day stay
             </dt>
             <dd className="mt-1 flex items-baseline">
-              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(homestay.dayPrice)}</span>
+              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(dayShown)}</span>
               <span className="ml-0.5 text-[10.5px] text-gray-400">/person</span>
             </dd>
+            {dayOffer && <DiscountMeta originalPrice={dayOffer.originalPrice} percentOff={dayOffer.percentOff} className="mt-1.5" />}
           </div>
           <div className="pl-3">
             <dt className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-gray-400">
@@ -94,9 +107,10 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
               Night stay
             </dt>
             <dd className="mt-1 flex items-baseline">
-              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(homestay.nightPrice)}</span>
+              <span className="font-display text-[17px] font-extrabold leading-none tracking-[-0.02em] text-brand">₹{inr(nightShown)}</span>
               <span className="ml-0.5 text-[10.5px] text-gray-400">/person</span>
             </dd>
+            {nightOffer && <DiscountMeta originalPrice={nightOffer.originalPrice} percentOff={nightOffer.percentOff} className="mt-1.5" />}
           </div>
         </dl>
       </div>

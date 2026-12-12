@@ -10,6 +10,7 @@ import { PeriodToggle } from '../../components/common/PeriodToggle';
 import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
 import { inr, CHANNELS, todayLocal } from '../../utils/format';
 import { formatDate } from './bookingDisplay';
+import { priceOn, hasDiscountOn } from '../../utils/pricing';
 
 // Add manual booking: phone / WhatsApp / walk-in / Instagram bookings.
 // Saved as an offline booking; the selected slots are blocked automatically.
@@ -39,9 +40,11 @@ export default function NewBooking() {
   }, []);
 
   const homestay = useMemo(() => (homestays || []).find((h) => h._id === homestayId), [homestays, homestayId]);
+  // Per-person prices for the chosen date, with any discount applied.
   const suggested = homestay
-    ? periods.reduce((sum, p) => sum + (Number(p === 'day' ? homestay.dayPrice : homestay.nightPrice) || 0) * (Number(guestCount) || 0), 0)
+    ? periods.reduce((sum, p) => sum + priceOn(homestay, date, p) * (Number(guestCount) || 0), 0)
     : 0;
+  const discountApplied = !!homestay && hasDiscountOn(homestay, date, periods);
   const total = totalTouched ? totalAmount : String(suggested || '');
   const remaining = Math.max((Number(total) || 0) - (Number(advanceAmount) || 0), 0);
 
@@ -220,7 +223,11 @@ export default function NewBooking() {
                   }}
                 />
                 {!totalTouched && suggested > 0 && (
-                  <p className="mt-2 text-xs text-ink-500">From your per-person prices. Edit it if you agreed a different amount.</p>
+                  <p className="mt-2 text-xs text-ink-500">
+                    {discountApplied
+                      ? 'From your per-person prices, with your discount for this date. Edit it if you agreed a different amount.'
+                      : 'From your per-person prices. Edit it if you agreed a different amount.'}
+                  </p>
                 )}
               </div>
               <div>

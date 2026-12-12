@@ -13,10 +13,15 @@ const Setting = require('./Setting');
 const { Coupon, CouponHomestay } = require('./Coupon');
 const Banner = require('./Banner');
 const OwnerSubscription = require('./OwnerSubscription');
+const HomestayDiscount = require('./HomestayDiscount');
 
 // Homestay → owner
 Homestay.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'RESTRICT' });
 User.hasMany(Homestay, { as: 'homestays', foreignKey: 'ownerId' });
+
+// Homestay → owner discounts (separate Day/Night prices on a schedule)
+HomestayDiscount.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
+Homestay.hasMany(HomestayDiscount, { as: 'discounts', foreignKey: 'homestayId' });
 
 // Booking → guest (nullable for bookings made without an account), homestay
 Booking.belongsTo(User, { as: 'guest', foreignKey: { name: 'guestId', allowNull: true }, onDelete: 'SET NULL' });
@@ -93,4 +98,5 @@ module.exports = {
   CouponHomestay,
   Banner,
   OwnerSubscription,
+  HomestayDiscount,
 };

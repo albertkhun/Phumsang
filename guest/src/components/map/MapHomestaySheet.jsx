@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { AnimatePresence, m, useDragControls } from 'motion/react';
 import HomestayCard from '../common/HomestayCard';
-import { inr, placeOf } from '../../utils/homestay';
+import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from '../common/ProBadge';
+import OfferBadge, { DiscountMeta } from '../common/OfferBadge';
 
 // Space the mobile BottomNav takes at the bottom of the screen.
 export const NAV_SPACE = 'calc(max(10px, env(safe-area-inset-bottom)) + 72px)';
@@ -32,6 +33,9 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
     homestay.maxGuests && `Up to ${homestay.maxGuests} guests`,
     homestay.rooms && `${homestay.rooms} ${homestay.rooms === 1 ? 'room' : 'rooms'}`,
   ].filter(Boolean);
+  // Owner discounts: the nearest upcoming offer per slot (null when none).
+  const dayOffer = offerFor(homestay, 'day');
+  const nightOffer = offerFor(homestay, 'night');
 
   return (
     <article className="flex gap-3">
@@ -44,7 +48,12 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
           onClick={() => onToggleFavorite?.(id)}
           className="absolute right-1.5 top-1.5 h-8 w-8"
         />
-        {homestay.isPro && <ProBadge className="absolute bottom-1.5 left-1.5" />}
+        {(dayOffer || nightOffer || homestay.isPro) && (
+          <div className="absolute bottom-1.5 left-1.5 flex flex-col items-start gap-1">
+            {(dayOffer || nightOffer) && <OfferBadge />}
+            {homestay.isPro && <ProBadge />}
+          </div>
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -68,8 +77,9 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
               Day stay
             </dt>
             <dd className="mt-0.5 font-display text-[15px] font-extrabold leading-none tracking-[-0.02em] text-brand">
-              ₹{inr(homestay.dayPrice)}
+              ₹{inr(dayOffer ? dayOffer.price : homestay.dayPrice)}
               <span className="text-[11px] font-normal text-on-surface-variant"> /person</span>
+              {dayOffer && <DiscountMeta originalPrice={dayOffer.originalPrice} percentOff={dayOffer.percentOff} className="mt-1 font-body-md" />}
             </dd>
           </div>
           <div className="pl-2">
@@ -78,8 +88,9 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
               Night stay
             </dt>
             <dd className="mt-0.5 font-display text-[15px] font-extrabold leading-none tracking-[-0.02em] text-brand">
-              ₹{inr(homestay.nightPrice)}
+              ₹{inr(nightOffer ? nightOffer.price : homestay.nightPrice)}
               <span className="text-[11px] font-normal text-on-surface-variant"> /person</span>
+              {nightOffer && <DiscountMeta originalPrice={nightOffer.originalPrice} percentOff={nightOffer.percentOff} className="mt-1 font-body-md" />}
             </dd>
           </div>
         </dl>

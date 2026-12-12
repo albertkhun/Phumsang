@@ -5,6 +5,7 @@ const { Homestay, User } = require('../models');
 const { cloudinary } = require('../config/cloudinary');
 const { AMENITIES } = require('../constants/amenities');
 const subscriptionService = require('../services/subscriptionService');
+const discountService = require('../services/discountService');
 
 // The owner's plan only, for the Pro badge and featured ordering.
 const proOwner = { model: User, as: 'owner', attributes: ['id', 'plan'] };
@@ -55,8 +56,12 @@ const listHomestays = asyncHandler(async (req, res) => {
     limit,
   });
 
+  const json = homestays.map((h) => h.toPublicJSON());
+  // Owner discounts: the nearest upcoming offer, for the card.
+  await discountService.attachGuestPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
+
   return success(res, 200, 'Homestays fetched.', {
-    homestays: homestays.map((h) => h.toPublicJSON()),
+    homestays: json,
     pagination: { page, limit, total },
   });
 });
@@ -74,7 +79,9 @@ const listMapHomestays = asyncHandler(async (req, res) => {
     order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
     limit: MAP_LIMIT,
   });
-  return success(res, 200, 'Map homestays fetched.', { homestays: homestays.map((h) => h.toPublicJSON()) });
+  const json = homestays.map((h) => h.toPublicJSON());
+  await discountService.attachGuestPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
+  return success(res, 200, 'Map homestays fetched.', { homestays: json });
 });
 
 // @route GET /api/homestays/:id
@@ -85,7 +92,11 @@ const getHomestayById = asyncHandler(async (req, res) => {
   });
   // Paused homestays (owner on Basic, not their listed one) are hidden.
   if (!homestay || homestay.pausedForPlan) return failure(res, 404, 'Homestay not found.');
-  return success(res, 200, 'Homestay fetched.', homestay.toPublicJSON());
+  const json = homestay.toPublicJSON();
+  // Owner discounts: the nearest offer plus per-date discounted prices, so the
+  // booking card shows the right price for the selected date.
+  await discountService.attachGuestPricing([{ json, homestay }], { priceMap: true });
+  return success(res, 200, 'Homestay fetched.', json);
 });
 
 // @route GET /api/owner/homestays
@@ -93,7 +104,10 @@ const getHomestayById = asyncHandler(async (req, res) => {
 // Owner's own homestay(s) - MVP assumes one homestay per owner but supports many.
 const getMyHomestays = asyncHandler(async (req, res) => {
   const homestays = await Homestay.findAll({ where: { ownerId: req.user.id }, order: [['createdAt', 'DESC']] });
-  return success(res, 200, 'Your homestays fetched.', homestays);
+  const json = homestays.map((h) => h.toJSON());
+  // Discounted prices per date, so manual-booking forms can suggest the right total.
+  await discountService.attachOwnerPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
+  return success(res, 200, 'Your homestays fetched.', json);
 });
 
 // @route POST /api/owner/homestays
