@@ -19,7 +19,7 @@ export default function HowItWorks({ advance }) {
     },
     {
       icon: 'lock',
-      title: advance > 0 ? `Pay ₹${advance.toLocaleString('en-IN')} advance online` : 'Pay a small advance online',
+      title: advance > 0 ? `Pay  advance online` : 'Pay a small advance online',
       text: 'A secure online advance per stay confirms your booking. No login needed.',
     },
     {

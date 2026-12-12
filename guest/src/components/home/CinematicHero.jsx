@@ -13,7 +13,7 @@ import useHeroMode from './useHeroMode';
 // As the page scrolls, the photo moves slower than the page and the content
 // lifts and fades. Everything is still under "reduce motion".
 
-const LINE_ONE = ['Where', 'the', 'lake'];
+const LINE_ONE = ['Where', 'the', 'Loktak lake'];
 const LINE_ONE_ACCENT = ['becomes', 'your', 'home.'];
 const LINE_TWO = ['Floating', 'homestays.'];
 const LINE_TWO_END = ['Timeless', 'experiences.'];

@@ -67,8 +67,8 @@ export default function Footer() {
           ))}
         </div>
         <div className="flex items-center justify-between pt-8 font-body-md text-xs text-gray-500">
-          <span>© {year} phumdix.in. All rights reserved.</span>
-          <span>Loktak Lake · Manipur, India</span>
+          <span>© {year} PHUMSANG. All rights reserved.</span>
+          <span>Manipur, India</span>
         </div>
       </div>
     </footer>
