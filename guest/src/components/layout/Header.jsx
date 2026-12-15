@@ -10,6 +10,13 @@ const LINKS = [
   { to: '/favorites', label: 'Favorites' },
 ];
 
+// Logged-out visitors only see pages that work without an account.
+const GUEST_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/explore', label: 'Explore' },
+  { to: '/map', label: 'Map' },
+];
+
 function initials(name = '') {
   return name
     .split(' ')
@@ -60,7 +67,7 @@ export default function Header({ overlay = false }) {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {LINKS.map((l) => (
+          {(isAuthenticated ? LINKS : GUEST_LINKS).map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={navLinkClass}>
               {l.label}
             </NavLink>

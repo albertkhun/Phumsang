@@ -557,25 +557,25 @@ export default function BookingConfirmation() {
             <div className="card mb-8 p-3">{stayCard}</div>
 
             <section className="mb-8">
-              <StepHead n="1" title="Your trip" />
-              {tripFacts}
-            </section>
-
-            <section className="mb-8">
-              <StepHead n="2" title="Who's coming" text="Select the number of guests for your stay." />
-              {guestStepper}
-              {extras && <div className="mt-3">{extras}</div>}
-            </section>
-
-            <section className="mb-8">
               <StepHead
-                n="3"
+                n="1"
                 title={isAuthenticated ? 'Your details' : 'Contact information'}
                 text={isAuthenticated ? 'From your phumdix.in account.' : 'Required to complete your booking.'}
               />
               <div className="card p-5">
                 <ContactDetails variant="mobile" {...contactProps} />
               </div>
+            </section>
+
+            <section className="mb-8">
+              <StepHead n="2" title="Your trip" />
+              {tripFacts}
+            </section>
+
+            <section className="mb-8">
+              <StepHead n="3" title="Who's coming" text="Select the number of guests for your stay." />
+              {guestStepper}
+              {extras && <div className="mt-3">{extras}</div>}
             </section>
 
             <section>
@@ -608,25 +608,25 @@ export default function BookingConfirmation() {
             {/* LEFT: steps */}
             <div className="space-y-12">
               <section>
-                <StepHead n="1" title="Your trip" text="Here are your selected details." />
-                {tripFacts}
-              </section>
-
-              <section className="border-t border-outline-variant pt-12">
-                <StepHead n="2" title="Who's coming" text="Select the number of guests for your stay." />
-                {guestStepper}
-                {extras && <div className="mt-4">{extras}</div>}
-              </section>
-
-              <section className="border-t border-outline-variant pt-12">
                 <StepHead
-                  n="3"
+                  n="1"
                   title={isAuthenticated ? 'Your details' : 'Contact information'}
                   text={isAuthenticated ? 'From your phumdix.in account.' : 'Required to complete your booking.'}
                 />
                 <div className="card p-6">
                   <ContactDetails variant="desktop" {...contactProps} />
                 </div>
+              </section>
+
+              <section className="border-t border-outline-variant pt-12">
+                <StepHead n="2" title="Your trip" text="Here are your selected details." />
+                {tripFacts}
+              </section>
+
+              <section className="border-t border-outline-variant pt-12">
+                <StepHead n="3" title="Who's coming" text="Select the number of guests for your stay." />
+                {guestStepper}
+                {extras && <div className="mt-4">{extras}</div>}
               </section>
             </div>
 

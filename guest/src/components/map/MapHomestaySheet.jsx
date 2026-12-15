@@ -48,12 +48,6 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
           onClick={() => onToggleFavorite?.(id)}
           className="absolute right-1.5 top-1.5 h-8 w-8"
         />
-        {(dayOffer || nightOffer || homestay.isPro) && (
-          <div className="absolute bottom-1.5 left-1.5 flex flex-col items-start gap-1">
-            {(dayOffer || nightOffer) && <OfferBadge />}
-            {homestay.isPro && <ProBadge />}
-          </div>
-        )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -68,6 +62,12 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
         )}
         {meta.length > 0 && (
           <p className="mt-0.5 truncate font-body-md text-[12px] text-on-surface-variant">{meta.join(' · ')}</p>
+        )}
+        {(dayOffer || nightOffer || homestay.isPro) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {(dayOffer || nightOffer) && <OfferBadge className="whitespace-nowrap" />}
+            {homestay.isPro && <ProBadge className="whitespace-nowrap" />}
+          </div>
         )}
 
         <dl className="mt-auto grid grid-cols-2 divide-x divide-outline-variant/70 border-t border-outline-variant/70 pt-2">

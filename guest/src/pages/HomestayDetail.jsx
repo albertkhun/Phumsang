@@ -15,13 +15,18 @@ import ProBadge from '../components/common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
 import { priceFor } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
+import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const DATE_STRIP_LENGTH = 14;
+const DATE_STRIP_LENGTH = 13;
 
+// Local-date formatting (toISOString is UTC and shifts the day for IST users)
 function toISODate(date) {
-  return date.toISOString().slice(0, 10);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function buildDateStrip(startDate, length) {
@@ -49,6 +54,7 @@ export default function HomestayDetail() {
   const [availability, setAvailability] = useState({});
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedType, setSelectedType] = useState('day');
+  const [showCalendar, setShowCalendar] = useState(false);
 
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -183,6 +189,38 @@ export default function HomestayDetail() {
     });
 
     navigate(`/booking/confirm?${params.toString()}`);
+  };
+
+  /* ============================================================
+     CALENDAR PICKER (any date beyond the date strip)
+     ============================================================ */
+  const handlePickDate = (date) => {
+    const iso = toISODate(date);
+
+    setSelectedDate(iso);
+    setShowCalendar(false);
+
+    const inStrip = dateStrip.some((d) => toISODate(d) === iso);
+
+    // Dates outside the strip have no availability loaded yet
+    if (!inStrip) {
+      getAvailability(id, iso, iso)
+        .then((res) => {
+          setAvailability((prev) => {
+            const next = { ...prev };
+
+            (res.data.slots || []).forEach((s) => {
+              next[s.date] = {
+                day: s.day?.status || 'available',
+                night: s.night?.status || 'available',
+              };
+            });
+
+            return next;
+          });
+        })
+        .catch(() => {});
+    }
   };
 
   /* ============================================================
@@ -337,6 +375,13 @@ export default function HomestayDetail() {
     );
   };
 
+  const selectedOutsideStrip =
+    !!selectedDate && !dateStrip.some((d) => toISODate(d) === selectedDate);
+
+  const pickedDate = selectedOutsideStrip
+    ? new Date(`${selectedDate}T00:00:00`)
+    : null;
+
   const renderDateStrip = (compact = false) => (
     <div className={`no-scrollbar flex gap-2 overflow-x-auto pb-2 ${compact ? '[mask-image:linear-gradient(to_right,black_80%,transparent)] pr-8' : '-mx-margin-mobile px-margin-mobile'}`}>
       {dateStrip.map((d) => {
@@ -373,6 +418,37 @@ export default function HomestayDetail() {
           </button>
         );
       })}
+
+      {/* Calendar tile: pick any other upcoming date */}
+      <button
+        type="button"
+        aria-label="Pick another date"
+        aria-pressed={selectedOutsideStrip}
+        onClick={() => setShowCalendar(true)}
+        className={`flex flex-shrink-0 flex-col items-center justify-center rounded-md border transition-all ${
+          compact ? 'h-[72px] w-[58px]' : 'h-[92px] w-[68px]'
+        } ${
+          selectedOutsideStrip
+            ? 'border-primary bg-primary text-on-primary shadow-soft'
+            : 'border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
+        }`}
+      >
+        {pickedDate ? (
+          <>
+            <span className="font-label-sm text-[10px] tracking-[0.12em] text-on-primary/75">
+              {DAY_LABELS[pickedDate.getDay()]}
+            </span>
+            <span className={`font-display font-bold leading-none ${compact ? 'mt-1 text-[22px]' : 'mt-1.5 text-[26px]'}`}>{pickedDate.getDate()}</span>
+            {!compact && (
+              <span className="mt-1 text-[11px] text-on-primary/75">
+                {pickedDate.toLocaleDateString('en-US', { month: 'short' })}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className={`material-symbols-outlined ${compact ? 'text-[24px]' : 'text-[28px]'}`}>calendar_month</span>
+        )}
+      </button>
     </div>
   );
 
@@ -915,6 +991,21 @@ export default function HomestayDetail() {
       <div className="hidden md:block">
         <BottomNav />
       </div>
+
+      {/* ========================================================
+          CALENDAR POPUP
+          ======================================================== */}
+      {showCalendar && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#111827]/60 px-4" onClick={() => setShowCalendar(false)}>
+          <div className="w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
+            <MiniCalendar
+              selectedDate={selectedDate ? new Date(`${selectedDate}T00:00:00`) : null}
+              onSelect={handlePickDate}
+              className="shadow-soft"
+            />
+          </div>
+        </div>
+      )}
 
       {/* ========================================================
           PHOTO VIEWER
