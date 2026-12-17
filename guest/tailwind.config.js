@@ -7,8 +7,8 @@ const FALLBACK = ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto',
 const BRAND = ['Outfit', ...FALLBACK];
 const HEADING = ['Sora', ...FALLBACK];
 const BODY = ['"Plus Jakarta Sans"', ...FALLBACK, '"Apple Color Emoji"', '"Segoe UI Emoji"'];
-// phumdix.in guest — YumVR brand system (github.com/albertkhun/Yum): saffron
-// orange #E85D04 on gray-50, Tailwind grays, 12/16/18/24px radii.
+// phumdix.in guest — YumVR brand system (github.com/albertkhun/Yum): red
+// #D10000 on gray-50, Tailwind grays, 12/16/18/24px radii.
 // Token names follow the original Material-style scheme so existing markup
 // keeps working; only the values (and fonts/radii/shadows) changed.
 export default {
@@ -18,11 +18,19 @@ export default {
     extend: {
       colors: {
         // YumVR brand (albertkhun/Yum frontend/tailwind.config.js)
-        brand: { DEFAULT: '#E85D04', light: '#FB923C', dark: '#C2410C' },
+        brand: { DEFAULT: '#D10000', light: '#FF6B6B', dark: '#A30000' },
+        // Button fill; hover uses brand red (#D10000)
+        btn: '#FF0000',
+        // Tailwind's `orange-*` classes resolve to the red scale
+        orange: {
+          50: '#FFF0F0', 100: '#FFE0E0', 200: '#FFC2C2', 300: '#FF9999',
+          400: '#FF6B6B', 500: '#D10000', 600: '#B80000', 700: '#A30000',
+          800: '#8A0000', 900: '#6B0000',
+        },
         'orange-brand': {
-          50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 300: '#FDBA74',
-          400: '#FB923C', 500: '#F97316', 600: '#EA6C0A', 700: '#C2410C',
-          800: '#9A3412', 900: '#7C2D12',
+          50: '#FFF0F0', 100: '#FFE0E0', 200: '#FFC2C2', 300: '#FF9999',
+          400: '#FF6B6B', 500: '#D10000', 600: '#B80000', 700: '#A30000',
+          800: '#8A0000', 900: '#6B0000',
         },
 
         // Surfaces: YumVR's gray-50 page with white cards
@@ -46,17 +54,17 @@ export default {
         outline: '#9CA3AF',
         'outline-variant': '#E5E7EB',
 
-        // Brand orange (primary)
-        primary: '#E85D04',
+        // Brand red (primary)
+        primary: '#D10000',
         'on-primary': '#FFFFFF',
-        'primary-container': '#C2410C',
-        'on-primary-container': '#FFF7ED',
-        'surface-tint': '#E85D04',
-        'inverse-primary': '#FDBA74',
-        'primary-fixed': '#FB923C', // warm highlight used over dark imagery
-        'primary-fixed-dim': '#F59E0B',
-        'on-primary-fixed': '#431407',
-        'on-primary-fixed-variant': '#9A3412',
+        'primary-container': '#A30000',
+        'on-primary-container': '#FFF0F0',
+        'surface-tint': '#D10000',
+        'inverse-primary': '#FF9999',
+        'primary-fixed': '#FF6B6B', // warm highlight used over dark imagery
+        'primary-fixed-dim': '#FF5252',
+        'on-primary-fixed': '#4A0000',
+        'on-primary-fixed-variant': '#8A0000',
 
         // Status green (secondary) — YumVR badge-green
         secondary: '#15803D',
@@ -68,20 +76,20 @@ export default {
         'on-secondary-fixed': '#14532D',
         'on-secondary-fixed-variant': '#166534',
 
-        // Accent text/icons and soft tags — brand orange, YumVR facility tag
-        tertiary: '#E85D04',
+        // Accent text/icons and soft tags — brand red, YumVR facility tag
+        tertiary: '#D10000',
         'on-tertiary': '#FFFFFF',
-        'tertiary-container': '#FEF3E2',
-        'on-tertiary-container': '#92400E',
-        'tertiary-fixed': '#FEF3E2',
-        'tertiary-fixed-dim': '#FED7AA',
-        'on-tertiary-fixed': '#431407',
-        'on-tertiary-fixed-variant': '#9A3412',
+        'tertiary-container': '#FFF0F0',
+        'on-tertiary-container': '#8A0000',
+        'tertiary-fixed': '#FFF0F0',
+        'tertiary-fixed-dim': '#FFC2C2',
+        'on-tertiary-fixed': '#4A0000',
+        'on-tertiary-fixed-variant': '#8A0000',
         accent: {
-          DEFAULT: '#E85D04',
-          hover: '#C2410C',
-          soft: '#FFF7ED',
-          ink: '#9A3412',
+          DEFAULT: '#D10000',
+          hover: '#A30000',
+          soft: '#FFF0F0',
+          ink: '#8A0000',
         },
 
         error: '#B3261E',
@@ -135,8 +143,8 @@ export default {
         card: '0 1px 2px 0 rgb(0 0 0 / 0.05)', // shadow-sm
         soft: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)', // shadow-md
         lift: '0 12px 40px rgba(0, 0, 0, 0.10)', // listing card hover
-        brand: '0 2px 8px rgba(232, 93, 4, 0.18)', // logo mark
-        'brand-hover': '0 4px 16px rgba(232, 93, 4, 0.35)',
+        brand: '0 2px 8px rgba(209, 0, 0, 0.18)', // logo mark
+        'brand-hover': '0 4px 16px rgba(209, 0, 0, 0.35)',
         pill: '0 2px 4px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.25)',
       },
     },

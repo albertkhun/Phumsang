@@ -90,7 +90,7 @@ export default function Header({ overlay = false }) {
               className={`flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold transition-colors ${
                 light
                   ? 'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25'
-                  : 'bg-brand text-white hover:bg-brand-dark'
+                  : 'bg-btn text-white hover:bg-brand'
               }`}
             >
               {initials(user?.fullName) || <span className="material-symbols-outlined text-[20px]">person</span>}
@@ -101,7 +101,7 @@ export default function Header({ overlay = false }) {
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-4 py-2 font-body-md text-[14px] font-semibold transition-all active:scale-95 ${
                 light
                   ? 'bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/25'
-                  : 'bg-brand text-white hover:bg-brand-dark'
+                  : 'bg-btn text-white hover:bg-brand'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">person</span>

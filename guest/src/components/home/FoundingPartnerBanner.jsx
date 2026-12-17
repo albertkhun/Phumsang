@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 // and sits below the listing while only a few are.
 export default function FoundingPartnerBanner() {
   return (
-    <div className="grid overflow-hidden rounded-3xl bg-[#FBF1E8] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center xl:grid-cols-[280px_minmax(0,1fr)_auto]">
+    <div className="grid overflow-hidden rounded-3xl bg-[#FFF0F0] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center xl:grid-cols-[280px_minmax(0,1fr)_auto]">
       <img
         src="/founding-partner-house.jpg"
         alt="Illustration of a wooden stilt house on Loktak Lake"
@@ -31,7 +31,7 @@ export default function FoundingPartnerBanner() {
       <div className="px-6 pb-8 md:col-start-2 xl:col-start-3 xl:py-8 xl:pl-0 xl:pr-8">
         <Link
           to="/become-partner"
-          className="group flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-8 py-4 text-[16px] font-bold text-white transition-colors hover:bg-brand-dark md:inline-flex"
+          className="group flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-btn px-8 py-4 text-[16px] font-bold text-white transition-colors hover:bg-brand md:inline-flex"
         >
           Apply as Partner
           <span className="material-symbols-outlined text-[20px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>

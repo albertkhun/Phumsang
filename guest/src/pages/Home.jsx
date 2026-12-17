@@ -17,7 +17,7 @@ import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
 
 // The Founding Partner banner shows while fewer homestays than this are live.
-const MIN_HOMESTAYS = 5;
+const MIN_HOMESTAYS = 1;
 
 const WHY = [
   { icon: 'verified', title: 'Verified Homestays', text: 'Every homestay is reviewed by our team before it goes live.' },
@@ -48,14 +48,14 @@ function PartnerCta() {
   return (
     <section className="mx-auto max-w-container-max px-margin-mobile pb-12 md:px-gutter md:pb-section-padding">
       <Reveal y={40} amount={0.3}>
-        <div ref={ref} className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-orange-500 to-amber-400 text-white">
+        <div ref={ref} className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand to-brand-dark text-white">
           <div className="relative overflow-hidden px-6 py-12 md:px-14 md:py-20">
             <m.div style={{ y: ringsY }} className="absolute inset-[-80px_0]" aria-hidden="true">
               <PhumdiRings variant="subtle" />
             </m.div>
             <div className="relative">
               <img
-                src="/logo-compact.png"
+                src="/logo-compact-light.png"
                 alt="PHUMSANG"
                 width="1000"
                 height="305"

@@ -5,8 +5,8 @@ import OfferBadge, { DiscountMeta } from './OfferBadge';
 
 // Listing card in the YumVR style (github.com/albertkhun/Yum, .lc-card): white
 // card with an 18px radius and a hairline border that lifts and turns brand
-// orange on hover, a 4:3 photo that zooms gently, Sora title, brand pin and
-// brand-orange prices.
+// red on hover, a 4:3 photo that zooms gently, Sora title, brand pin and
+// brand-red prices.
 export default function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
   const id = homestay._id || homestay.id;
   const place = placeOf(homestay);
@@ -82,7 +82,7 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
         {meta.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {meta.map((m) => (
-              <span key={m} className="rounded-[20px] bg-[#fef3e2] px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-[#92400e]">
+              <span key={m} className="rounded-[20px] bg-[#fff0f0] px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-[#8a0000]">
                 {m}
               </span>
             ))}

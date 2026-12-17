@@ -130,7 +130,7 @@ export default function HeroSearch() {
         type="button"
         onClick={handleSearch}
         aria-label="Search"
-        className="flex h-12 w-12 flex-shrink-0 items-center justify-center gap-2 rounded-md bg-brand font-body-md text-[15px] font-semibold text-white transition-all hover:bg-brand-dark active:scale-95 md:h-14 md:w-auto md:px-8"
+        className="flex h-12 w-12 flex-shrink-0 items-center justify-center gap-2 rounded-md bg-btn font-body-md text-[15px] font-semibold text-white transition-all hover:bg-brand active:scale-95 md:h-14 md:w-auto md:px-8"
       >
         <span className="material-symbols-outlined text-[22px]">search</span>
         <span className="hidden md:inline">Search</span>

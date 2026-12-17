@@ -140,7 +140,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         {/* Day: darker top so white text reads over the bright sky, plus a warm sunrise glow. */}
         <m.div initial={false} animate={{ opacity: night ? 0 : 1 }} transition={fade} className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.6)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(181,80,42,0.35),transparent_65%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(209,0,0,0.35),transparent_65%)]" />
         </m.div>
         {/* Night: the photo is already dark, so a lighter wash and a cool moonlight glow. */}
         <m.div initial={false} animate={{ opacity: night ? 1 : 0 }} transition={fade} className="absolute inset-0">
@@ -148,7 +148,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(120,150,210,0.18),transparent_65%)]" />
         </m.div>
         <div className="animate-mist absolute -left-1/4 top-[18%] h-[45%] w-[90%] rounded-full bg-[radial-gradient(closest-side,rgba(251,247,240,0.18),transparent)] blur-2xl" />
-        <div className="animate-mist absolute -right-1/4 bottom-[12%] h-[40%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(246,207,181,0.14),transparent)] blur-2xl [animation-delay:-9s] [animation-direction:alternate-reverse]" />
+        <div className="animate-mist absolute -right-1/4 bottom-[12%] h-[40%] w-[80%] rounded-full bg-[radial-gradient(closest-side,rgba(255,180,180,0.14),transparent)] blur-2xl [animation-delay:-9s] [animation-direction:alternate-reverse]" />
         <PhumdiRings variant="hero" />
         <m.div style={{ opacity: shade }} className="absolute inset-0 bg-[#111827]" />
       </div>
@@ -170,7 +170,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           <span className="block font-display-lg text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl md:text-[80px] md:leading-[1] md:tracking-[-0.035em]">
             <Words words={LINE_ONE} />{' '}
             <span className="block">
-              <Words words={LINE_ONE_ACCENT} className="text-brand-gradient" />
+              <Words words={LINE_ONE_ACCENT} className="text-white" />
             </span>
           </span>
           <span className="mt-2 block font-body-lg text-[11px] font-medium uppercase leading-tight tracking-[0.2em] text-white/85 md:mt-6 md:text-[15px] md:tracking-[0.22em]">

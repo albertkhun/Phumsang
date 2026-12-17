@@ -401,7 +401,7 @@ export default function BookingConfirmation() {
           aria-label="Increase guests"
           disabled={maxReached}
           onClick={increaseGuests}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-primary bg-primary text-on-primary transition-colors hover:bg-primary-container disabled:opacity-35"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-btn bg-btn text-on-primary transition-colors hover:bg-brand disabled:opacity-35"
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
         </button>
@@ -695,7 +695,7 @@ export default function BookingConfirmation() {
               type="button"
               onClick={handlePay}
               disabled={submitting}
-              className="flex flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent px-4 py-3.5 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="flex flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-btn px-4 py-3.5 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-brand disabled:opacity-50"
             >
               {submitting ? 'Processing…' : `Pay ₹${inr(ADVANCE_PER_SLOT)} Advance`}
               {!submitting && <span className="material-symbols-outlined text-[17px]">lock</span>}

@@ -400,7 +400,7 @@ export default function HomestayDetail() {
               compact ? 'h-[72px] w-[58px]' : 'h-[92px] w-[68px]'
             } ${
               isSelected
-                ? 'border-primary bg-primary text-on-primary shadow-soft'
+                ? 'border-btn bg-btn text-on-primary shadow-soft'
                 : fullyBooked
                   ? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-outline line-through'
                   : 'border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
@@ -429,7 +429,7 @@ export default function HomestayDetail() {
           compact ? 'h-[72px] w-[58px]' : 'h-[92px] w-[68px]'
         } ${
           selectedOutsideStrip
-            ? 'border-primary bg-primary text-on-primary shadow-soft'
+            ? 'border-btn bg-btn text-on-primary shadow-soft'
             : 'border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
         }`}
       >
@@ -977,7 +977,7 @@ export default function HomestayDetail() {
             type="button"
             disabled={!canBook || !selectedDate}
             onClick={handleBookNow}
-            className="flex flex-shrink-0 items-center gap-1 rounded-2xl bg-accent px-4 py-3 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-shrink-0 items-center gap-1 rounded-2xl bg-btn px-4 py-3 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
           >
             {canBook ? 'Book' : 'Unavailable'}
             <span className="material-symbols-outlined text-[18px]">arrow_forward</span>

@@ -216,7 +216,7 @@ export default function Profile() {
                     <h2 className="mb-2 font-headline-md text-[22px] font-bold">Partner with phumdix.in</h2>
                     <p className="mb-1 font-body-md text-[14px] text-inverse-on-surface/90">You are a phumdix.in Partner.</p>
                     <p className="mb-6 font-body-md text-[14px] text-inverse-on-surface/70">Manage your homestays, bookings, availability, and earnings.</p>
-                    <a href={OWNER_PORTAL_URL} className="btn bg-primary-fixed py-3 text-on-primary-fixed hover:bg-primary-fixed-dim">
+                    <a href={OWNER_PORTAL_URL} className="btn border border-white/40 bg-btn py-3 text-white hover:bg-brand">
                       Open Owner Portal
                       <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                     </a>

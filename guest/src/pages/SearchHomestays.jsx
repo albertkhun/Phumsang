@@ -71,7 +71,7 @@ export default function SearchHomestays() {
                   >
                     <span
                       className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ${
-                        stayTypes[key] ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
+                        stayTypes[key] ? 'bg-btn text-on-primary' : 'bg-surface-container text-on-surface-variant'
                       }`}
                     >
                       <span className="material-symbols-outlined text-[22px]">{icon}</span>
@@ -82,7 +82,7 @@ export default function SearchHomestays() {
                     </span>
                     <span
                       className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
-                        stayTypes[key] ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant'
+                        stayTypes[key] ? 'border-btn bg-btn text-on-primary' : 'border-outline-variant'
                       }`}
                     >
                       {stayTypes[key] && <span className="material-symbols-outlined text-[16px]">check</span>}

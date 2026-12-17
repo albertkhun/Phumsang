@@ -97,7 +97,7 @@ export default function MiniCalendar({ selectedDate, onSelect, className = '' })
               onClick={() => onSelect(new Date(viewYear, viewMonth, day))}
               className={`h-9 w-9 mx-auto flex items-center justify-center rounded-full font-body-md text-[14px] transition-colors ${
                 isSelected
-                  ? 'bg-primary text-on-primary font-semibold shadow-soft'
+                  ? 'bg-btn text-on-primary font-semibold shadow-soft'
                   : past
                     ? 'text-outline-variant line-through decoration-outline-variant/60 cursor-not-allowed'
                     : 'text-on-surface hover:bg-tertiary-container hover:text-on-tertiary-container'

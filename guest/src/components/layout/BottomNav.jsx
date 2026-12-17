@@ -35,7 +35,7 @@ export default function BottomNav() {
             end={item.end}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-0.5 rounded-2xl py-2 font-label-sm text-[10.5px] font-semibold tracking-normal transition-colors ${
-                isActive ? 'bg-primary text-on-primary' : 'text-on-surface-variant active:bg-surface-container'
+                isActive ? 'bg-btn text-on-primary' : 'text-on-surface-variant active:bg-surface-container'
               }`
             }
           >
