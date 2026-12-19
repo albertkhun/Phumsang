@@ -8,7 +8,7 @@ const BRAND = ['Outfit', ...FALLBACK];
 const HEADING = ['Sora', ...FALLBACK];
 const BODY = ['"Plus Jakarta Sans"', ...FALLBACK, '"Apple Color Emoji"', '"Segoe UI Emoji"'];
 // phumdix.in guest — YumVR brand system (github.com/albertkhun/Yum): red
-// #D10000 on gray-50, Tailwind grays, 12/16/18/24px radii.
+// #D71A27 on gray-50, Tailwind grays, 12/16/18/24px radii.
 // Token names follow the original Material-style scheme so existing markup
 // keeps working; only the values (and fonts/radii/shadows) changed.
 export default {
@@ -18,19 +18,19 @@ export default {
     extend: {
       colors: {
         // YumVR brand (albertkhun/Yum frontend/tailwind.config.js)
-        brand: { DEFAULT: '#D10000', light: '#FF6B6B', dark: '#A30000' },
-        // Button fill; hover uses brand red (#D10000)
-        btn: '#FF0000',
+        brand: { DEFAULT: '#D71A27', light: '#FF6B6B', dark: '#A8121C' },
+        // Button fill; hover uses brand red (#D71A27)
+        btn: '#D71A27',
         // Tailwind's `orange-*` classes resolve to the red scale
         orange: {
           50: '#FFF0F0', 100: '#FFE0E0', 200: '#FFC2C2', 300: '#FF9999',
-          400: '#FF6B6B', 500: '#D10000', 600: '#B80000', 700: '#A30000',
-          800: '#8A0000', 900: '#6B0000',
+          400: '#FF6B6B', 500: '#D71A27', 600: '#BF1621', 700: '#A8121C',
+          800: '#8A0F17', 900: '#6B0B12',
         },
         'orange-brand': {
           50: '#FFF0F0', 100: '#FFE0E0', 200: '#FFC2C2', 300: '#FF9999',
-          400: '#FF6B6B', 500: '#D10000', 600: '#B80000', 700: '#A30000',
-          800: '#8A0000', 900: '#6B0000',
+          400: '#FF6B6B', 500: '#D71A27', 600: '#BF1621', 700: '#A8121C',
+          800: '#8A0F17', 900: '#6B0B12',
         },
 
         // Surfaces: YumVR's gray-50 page with white cards
@@ -55,16 +55,16 @@ export default {
         'outline-variant': '#E5E7EB',
 
         // Brand red (primary)
-        primary: '#D10000',
+        primary: '#D71A27',
         'on-primary': '#FFFFFF',
-        'primary-container': '#A30000',
+        'primary-container': '#A8121C',
         'on-primary-container': '#FFF0F0',
-        'surface-tint': '#D10000',
+        'surface-tint': '#D71A27',
         'inverse-primary': '#FF9999',
         'primary-fixed': '#FF6B6B', // warm highlight used over dark imagery
         'primary-fixed-dim': '#FF5252',
         'on-primary-fixed': '#4A0000',
-        'on-primary-fixed-variant': '#8A0000',
+        'on-primary-fixed-variant': '#8A0F17',
 
         // Status green (secondary) — YumVR badge-green
         secondary: '#15803D',
@@ -77,19 +77,19 @@ export default {
         'on-secondary-fixed-variant': '#166534',
 
         // Accent text/icons and soft tags — brand red, YumVR facility tag
-        tertiary: '#D10000',
+        tertiary: '#D71A27',
         'on-tertiary': '#FFFFFF',
         'tertiary-container': '#FFF0F0',
-        'on-tertiary-container': '#8A0000',
+        'on-tertiary-container': '#8A0F17',
         'tertiary-fixed': '#FFF0F0',
         'tertiary-fixed-dim': '#FFC2C2',
         'on-tertiary-fixed': '#4A0000',
-        'on-tertiary-fixed-variant': '#8A0000',
+        'on-tertiary-fixed-variant': '#8A0F17',
         accent: {
-          DEFAULT: '#D10000',
-          hover: '#A30000',
+          DEFAULT: '#D71A27',
+          hover: '#A8121C',
           soft: '#FFF0F0',
-          ink: '#8A0000',
+          ink: '#8A0F17',
         },
 
         error: '#B3261E',
@@ -143,8 +143,8 @@ export default {
         card: '0 1px 2px 0 rgb(0 0 0 / 0.05)', // shadow-sm
         soft: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)', // shadow-md
         lift: '0 12px 40px rgba(0, 0, 0, 0.10)', // listing card hover
-        brand: '0 2px 8px rgba(209, 0, 0, 0.18)', // logo mark
-        'brand-hover': '0 4px 16px rgba(209, 0, 0, 0.35)',
+        brand: '0 2px 8px rgba(215, 26, 39, 0.18)', // logo mark
+        'brand-hover': '0 4px 16px rgba(215, 26, 39, 0.35)',
         pill: '0 2px 4px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.25)',
       },
     },

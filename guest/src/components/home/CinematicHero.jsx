@@ -140,7 +140,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         {/* Day: darker top so white text reads over the bright sky, plus a warm sunrise glow. */}
         <m.div initial={false} animate={{ opacity: night ? 0 : 1 }} transition={fade} className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-b from-[rgba(17,24,39,0.6)] via-[rgba(17,24,39,0.3)] to-[rgba(17,24,39,0.9)]" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(209,0,0,0.35),transparent_65%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_120%,rgba(215,26,39,0.35),transparent_65%)]" />
         </m.div>
         {/* Night: the photo is already dark, so a lighter wash and a cool moonlight glow. */}
         <m.div initial={false} animate={{ opacity: night ? 1 : 0 }} transition={fade} className="absolute inset-0">

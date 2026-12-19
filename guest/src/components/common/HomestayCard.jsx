@@ -82,7 +82,7 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
         {meta.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {meta.map((m) => (
-              <span key={m} className="rounded-[20px] bg-[#fff0f0] px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-[#8a0000]">
+              <span key={m} className="rounded-[20px] bg-[#fff0f0] px-2 py-0.5 text-[11px] font-medium leading-[1.5] text-[#8a0f17]">
                 {m}
               </span>
             ))}
