@@ -38,8 +38,8 @@ export default function BecomePartnerForm() {
     if (!form.fullName.trim()) return setError('Please enter your full name.');
     if (!isValidLocalPhone(form.phone)) return setError('Enter a valid 10-digit mobile number.');
     if (!isEmail(form.email)) return setError('Enter a valid email address.');
-    if (!form.homestayName.trim()) return setError('Please enter your homestay name.');
-    if (!form.location.trim()) return setError('Please enter where your homestay is.');
+    if (!form.homestayName.trim()) return setError('Please enter your homestay/property name.');
+    if (!form.location.trim()) return setError('Please enter where your homestay/property is.');
 
     setError(null);
     setSubmitting(true);
@@ -80,12 +80,12 @@ export default function BecomePartnerForm() {
         <section className="mx-auto grid max-w-container-max grid-cols-1 gap-10 px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           {/* Intro */}
           <div className="lg:sticky lg:top-28 lg:h-fit">
-            <p className="eyebrow mb-4">For homestay owners</p>
+            <p className="eyebrow mb-4">For homestay & property owners</p>
             <h1 className="font-display-lg-mobile text-[38px] font-bold leading-[1.05] tracking-[-0.025em] text-on-surface md:text-[56px]">
               Become a PHUMSANG <em className="text-primary not-italic">partner</em>
             </h1>
             <p className="mt-5 max-w-md font-body-md text-[16px] leading-relaxed text-on-surface-variant md:text-[17px]">
-              List your floating homestay on PHUMSANG and welcome guests to Loktak Lake. No account needed to apply.
+              Have a homestay, resort or nature destination? List your property on PHUMSANG and connect with travellers looking for their next getaway. No account needed to apply.
             </p>
             <div className="relative mt-8 hidden aspect-[4/3] overflow-hidden rounded-lg lg:block">
               <img src="/loktak-lake-hero.webp" alt="" className="h-full w-full object-cover" />
@@ -134,15 +134,15 @@ export default function BecomePartnerForm() {
 
             <div className="my-10 h-px bg-outline-variant" />
 
-            <SectionHead n="02" title="Your homestay" icon="cottage" />
+            <SectionHead n="02" title="Your homestay/property" icon="cottage" />
             <div className="grid grid-cols-1 gap-5">
               <div>
-                <label className={label} htmlFor="bp-homestay">Homestay name</label>
+                <label className={label} htmlFor="bp-homestay">Name of homestay/property</label>
                 <input id="bp-homestay" className={input} value={form.homestayName} onChange={set('homestayName')} />
               </div>
               <div>
-                <label className={label} htmlFor="bp-location">Homestay location</label>
-                <input id="bp-location" className={input} value={form.location} onChange={set('location')} placeholder="Village / area on Loktak Lake" />
+                <label className={label} htmlFor="bp-location">Homestay/property location</label>
+                <input id="bp-location" className={input} value={form.location} onChange={set('location')} placeholder="Village / area, district" />
               </div>
             </div>
 
@@ -154,7 +154,7 @@ export default function BecomePartnerForm() {
             </button>
 
             <p className="mt-4 text-center font-body-md text-[13px] text-on-surface-variant">
-              Our team will verify your homestay (by phone or a visit). Once approved, you&apos;ll get an email to create your owner account.
+              Our team will verify your homestay/property (by phone or a visit). Once approved, you&apos;ll get an email to create your owner account.
             </p>
           </form>
         </section>
