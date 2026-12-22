@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useNotifications } from '../../context/NotificationContext';
 import NotificationItem from '../../components/notifications/NotificationItem';
-import Loader from '../../components/common/Loader';
+import PushAlertsToggle from '../../components/notifications/PushAlertsToggle';
 import EmptyState from '../../components/common/EmptyState';
+import Icon from '../../components/common/Icon';
+import { Page, FilterPills } from '../../components/ui';
+import { ListSkeleton } from '../../components/common/Skeleton';
 
 export default function Notifications() {
   const { items, unreadCount, hasMore, loading, markRead, markAllRead, loadMore } = useNotifications();
@@ -10,52 +13,54 @@ export default function Notifications() {
   const shown = filter === 'unread' ? items.filter((n) => !n.readAt) : items;
 
   return (
-    <div className="px-5 py-6 md:px-10 md:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl text-ink-900 md:text-3xl">Notifications</h1>
-          <p className="mt-1 text-ink-500">{unreadCount} unread</p>
+    <Page
+      title="Notifications"
+      subtitle={unreadCount ? `${unreadCount} unread` : 'All caught up'}
+      actions={
+        <button onClick={markAllRead} disabled={!unreadCount} className="btn-secondary">
+          <Icon name="done_all" />
+          Mark all read
+        </button>
+      }
+    >
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">
+          <FilterPills
+            label="Show"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'unread', label: 'Unread', count: unreadCount },
+            ]}
+          />
+
+          <div className="mt-4">
+            {loading && items.length === 0 && <ListSkeleton rows={6} mobile />}
+            {!loading && shown.length === 0 && (
+              <EmptyState icon="notifications" title={filter === 'unread' ? 'No unread notifications' : 'No notifications yet'} />
+            )}
+            {shown.length > 0 && (
+              <div className="card divide-y divide-line overflow-hidden">
+                {shown.map((n) => (
+                  <NotificationItem key={n._id} n={n} onOpen={(x) => !x.readAt && markRead(x._id)} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {hasMore && filter === 'all' && (
+            <button onClick={loadMore} disabled={loading} className="btn-ghost mt-4">
+              <Icon name="expand_more" />
+              {loading ? 'Loading' : 'Load older'}
+            </button>
+          )}
         </div>
-        <button
-          onClick={markAllRead}
-          disabled={!unreadCount}
-          className="rounded-full bg-lake-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
-        >
-          Mark all as read
-        </button>
-      </div>
 
-      <div className="mt-5 flex gap-2">
-        {['all', 'unread'].map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`rounded-full px-4 py-2 text-sm font-medium capitalize ${
-              filter === f ? 'bg-lake-600 text-white' : 'bg-white text-ink-700'
-            }`}
-          >
-            {f}
-          </button>
-        ))}
+        <div>
+          <PushAlertsToggle />
+        </div>
       </div>
-
-      <div className="mt-5 max-w-3xl divide-y divide-ink-500/10 overflow-hidden rounded-xl ring-1 ring-ink-500/10">
-        {loading && items.length === 0 && <Loader label="Loading notifications..." />}
-        {!loading && shown.length === 0 && <EmptyState title="No notifications" />}
-        {shown.map((n) => (
-          <NotificationItem key={n._id} n={n} onOpen={(x) => !x.readAt && markRead(x._id)} />
-        ))}
-      </div>
-
-      {hasMore && filter === 'all' && (
-        <button
-          onClick={loadMore}
-          disabled={loading}
-          className="mt-4 rounded-full bg-white px-5 py-2 text-sm font-medium text-lake-700 ring-1 ring-ink-500/15"
-        >
-          {loading ? 'Loading…' : 'Load older'}
-        </button>
-      )}
-    </div>
+    </Page>
   );
 }

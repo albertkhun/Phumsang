@@ -1,19 +1,50 @@
-// Admin sidebar, in the order of the launch spec.
-export const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', short: 'Home' },
-  { to: '/applications', label: 'Partner Applications', short: 'Applications' },
-  { to: '/homestays', label: 'Homestay Management', short: 'Homestays' },
-  { to: '/bookings', label: 'Booking Management', short: 'Bookings' },
-  { to: '/payments', label: 'Payment Management', short: 'Payments' },
-  { to: '/coupons', label: 'Discount Coupons', short: 'Coupons' },
-  { to: '/banners', label: 'Banner Management', short: 'Banners' },
-  { to: '/customers', label: 'Customer Management', short: 'Customers' },
-  { to: '/owners', label: 'Owner Management', short: 'Owners' },
-  { to: '/subscriptions', label: 'Owner Plans (Pro)', short: 'Plans' },
-  { to: '/notifications', label: 'Notifications', short: 'Alerts' },
-  { to: '/reports', label: 'Reports & Analytics', short: 'Reports' },
-  { to: '/settings', label: 'Platform Settings', short: 'Settings' },
+// Admin navigation, grouped by job: day-to-day operations, the catalogue
+// and the people on the platform, then money and insight.
+export const NAV_GROUPS = [
+  {
+    label: null,
+    items: [
+      { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
+      { to: '/bookings', label: 'Bookings', icon: 'receipt_long' },
+      { to: '/applications', label: 'Partner applications', short: 'Applications', icon: 'how_to_reg' },
+    ],
+  },
+  {
+    label: 'Catalogue',
+    items: [
+      { to: '/homestays', label: 'Homestays', icon: 'cottage' },
+      { to: '/owners', label: 'Owners', icon: 'badge' },
+      { to: '/customers', label: 'Customers', icon: 'group' },
+    ],
+  },
+  {
+    label: 'Money',
+    items: [
+      { to: '/payments', label: 'Payments', icon: 'payments' },
+      { to: '/subscriptions', label: 'Owner plans', icon: 'workspace_premium' },
+      { to: '/coupons', label: 'Coupons', icon: 'sell' },
+    ],
+  },
+  {
+    label: 'Marketing & insight',
+    items: [
+      { to: '/banners', label: 'Banners', icon: 'view_carousel' },
+      { to: '/reports', label: 'Reports', icon: 'bar_chart' },
+    ],
+  },
 ];
 
-// Shown in the mobile bottom bar; everything else is under "More".
-export const MOBILE_PRIMARY = ['/dashboard', '/bookings', '/applications', '/payments'];
+export const ACCOUNT_ITEMS = [
+  { to: '/notifications', label: 'Notifications', icon: 'notifications' },
+  { to: '/settings', label: 'Settings', icon: 'settings' },
+];
+
+export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS];
+
+// Fixed tabs in the mobile bottom bar; everything else is in the menu drawer.
+export const MOBILE_TABS = [
+  { to: '/dashboard', label: 'Home', icon: 'space_dashboard' },
+  { to: '/bookings', label: 'Bookings', icon: 'receipt_long' },
+  { to: '/applications', label: 'Applications', icon: 'how_to_reg' },
+  { to: '/payments', label: 'Payments', icon: 'payments' },
+];

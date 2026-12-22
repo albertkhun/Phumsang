@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { listAllHomestays, setHomestayStatus } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, useDebounced } from '../../components/ui';
 import { inr } from '../../utils/format';
+import { cldUrl } from '../../utils/image';
 
 export default function Homestays() {
   const [status, setStatus] = useState('all');
@@ -40,14 +41,14 @@ export default function Homestays() {
     <button
       onClick={(e) => toggle(e, h)}
       disabled={togglingId === h._id}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium ${h.status === 'active' ? 'bg-red-50 text-red-600' : 'bg-lake-50 text-lake-700'}`}
+      className={h.status === 'active' ? 'btn-sm-danger' : 'btn-sm-success'}
     >
       {h.status === 'active' ? 'Deactivate' : 'Activate'}
     </button>
   );
 
   return (
-    <Page title="Homestay Management" subtitle="Every homestay listed on Phumsang. Inactive listings are hidden from guests.">
+    <Page title="Homestays" subtitle="Every listing on Phumsang. Inactive listings are hidden from guests.">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <FilterPills value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
         <SearchInput value={q} onChange={setQ} placeholder="Homestay, address or owner" className="md:w-80" />
@@ -65,7 +66,7 @@ export default function Homestays() {
               header: 'Homestay',
               render: (h) => (
                 <div className="flex items-center gap-3">
-                  {h.coverImage?.url && <img src={h.coverImage.url} alt="" className="h-10 w-14 rounded-md object-cover" />}
+                  {h.coverImage?.url && <img src={cldUrl(h.coverImage.url, 120)} loading="lazy" decoding="async" alt="" className="h-10 w-14 rounded-md object-cover" />}
                   <div>
                     <p className="font-medium text-ink-900">{h.title}</p>
                     <p className="text-xs text-ink-500">{h.address}</p>
@@ -80,7 +81,7 @@ export default function Homestays() {
           ]}
           card={(h) => (
             <div className="flex gap-3">
-              {h.coverImage?.url && <img src={h.coverImage.url} alt="" className="h-16 w-20 rounded-lg object-cover" />}
+              {h.coverImage?.url && <img src={cldUrl(h.coverImage.url, 160)} loading="lazy" decoding="async" alt="" className="h-16 w-20 rounded-lg object-cover" />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-ink-900">{h.title}</p>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useMemo } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { API_URL } from '../api/apiClient';
@@ -109,8 +109,15 @@ export function NotificationProvider({ children }) {
     };
   }, [isApprovedOwner, refresh]);
 
+  // Same object until something in it changes, so consumers don't re-render
+  // every time the provider does.
+  const value = useMemo(
+    () => ({ items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead }),
+    [items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead]
+  );
+
   return (
-    <NotificationContext.Provider value={{ items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead }}>
+    <NotificationContext.Provider value={value}>
       {children}
     </NotificationContext.Provider>
   );

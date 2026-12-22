@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import useDashboardData from './useDashboardData';
 import OccupancyStrip from './OccupancyStrip';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
@@ -9,6 +8,7 @@ import Status from '../../components/common/Status';
 import PlanBanner from '../../components/common/PlanBanner';
 import { BookingSlotDot } from '../../components/common/SlotDot';
 import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 const shortDate = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -25,7 +25,7 @@ const guestName = (b) => b.guest?.fullName || b.guest?.phone || 'Guest';
 export default function Dashboard() {
   const { data, homestays, inactiveHomestays, todaysBookings, loading, error } = useDashboardData();
 
-  if (loading) return <Loader label="Loading dashboard" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
 
   const now = new Date();

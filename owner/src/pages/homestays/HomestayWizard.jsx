@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import useHomestayWizard, { STEP_COUNT, STEP_LABELS } from './useHomestayWizard';
-import Loader from '../../components/common/Loader';
 import PhoneInput from '../../components/common/PhoneInput';
 import PageHeader, { BackLink } from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
@@ -9,6 +8,8 @@ import LocationPicker from '../../components/common/LocationPicker';
 import { AMENITIES } from '../../constants/amenities';
 import { getAmenityIcon } from '../../utils/amenityIcons';
 import { inr } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 function FieldError({ children }) {
   if (!children) return null;
@@ -80,7 +81,7 @@ export default function HomestayWizard() {
     return () => clearTimeout(t);
   }, [success, homestay, navigate]);
 
-  if (loading) return <Loader label="Loading your homestay" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
 
   if (homestayId && !homestay && !loading) {
     return (
@@ -412,7 +413,7 @@ export default function HomestayWizard() {
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {existingGalleryImages.map((img) => (
                     <div key={img.publicId} className="relative aspect-square overflow-hidden rounded-lg">
-                      <img src={img.url} alt="" className="h-full w-full object-cover" />
+                      <img src={cldUrl(img.url, 400)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover" />
                       <RemoveButton onClick={() => removeExistingGalleryImage(img.publicId)} label="Remove photo" />
                     </div>
                   ))}

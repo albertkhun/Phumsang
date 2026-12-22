@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import useOwnerHomestays from './useOwnerHomestays';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
@@ -8,6 +7,8 @@ import Status from '../../components/common/Status';
 import { inr } from '../../utils/format';
 import usePlan from '../../hooks/usePlan';
 import ProTag from '../../components/common/ProTag';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 export const homestayStatusTone = {
   active: 'teal',
@@ -25,7 +26,7 @@ export default function HomestaysList() {
   const { homestays, loading, error } = useOwnerHomestays();
   const { isPro } = usePlan();
 
-  if (loading) return <Loader label="Loading your homestays" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
 
   // Basic covers one homestay; adding more is Pro (the button leads to the upgrade prompt).
@@ -85,7 +86,7 @@ export default function HomestaysList() {
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-sand-100">
                 {h.coverImage?.url ? (
-                  <img src={h.coverImage.url} alt={h.title} className="h-full w-full object-cover" />
+                  <img src={cldUrl(h.coverImage.url, 600)} loading="lazy" decoding="async" alt={h.title} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-ink-300">
                     <Icon name="image" size={40} />

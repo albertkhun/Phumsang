@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { inr, fmtDate, formatPhone, timeAgo } from '../../utils/format';
 
@@ -10,7 +11,7 @@ export const stayLine = (d) => {
   return [d.stayType, dates, d.guestCount ? `${d.guestCount} guest${d.guestCount === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
 };
 
-export default function NotificationItem({ n, onOpen, compact = false }) {
+function NotificationItem({ n, onOpen, compact = false }) {
   const navigate = useNavigate();
   const d = n.data || {};
   const unread = !n.readAt;
@@ -59,3 +60,8 @@ export default function NotificationItem({ n, onOpen, compact = false }) {
     </button>
   );
 }
+
+// Redraw only when this notification (or the layout) changes, not on every
+// new arrival. onOpen is a fresh arrow each render but always calls the
+// provider's stable markRead, so it is left out of the comparison.
+export default memo(NotificationItem, (prev, next) => prev.n === next.n && prev.compact === next.compact);

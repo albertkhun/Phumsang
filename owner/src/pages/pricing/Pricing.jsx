@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyHomestays, updateHomestay } from '../../api/ownerApi';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import SlotDot from '../../components/common/SlotDot';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 const GROUPS = [
   {
@@ -46,7 +47,7 @@ export default function Pricing() {
   }, []);
 
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
-  if (!homestays) return <Loader />;
+  if (!homestays) return <div className="page"><PageSkeleton /></div>;
 
   return (
     <div className="page">
@@ -106,7 +107,7 @@ function PricingCard({ homestay }) {
   return (
     <form onSubmit={save} className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-line p-5">
-        {homestay.coverImage?.url && <img src={homestay.coverImage.url} alt="" className="h-10 w-14 rounded-md object-cover" />}
+        {homestay.coverImage?.url && <img src={cldUrl(homestay.coverImage.url, 120)} loading="lazy" decoding="async" alt="" className="h-10 w-14 rounded-md object-cover" />}
         <div className="min-w-0">
           <h2 className="truncate text-base font-medium text-ink-900">{homestay.title}</h2>
           <p className="truncate text-xs text-ink-500">{homestay.address}</p>

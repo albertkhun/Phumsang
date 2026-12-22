@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listCoupons, getCoupon, createCoupon, updateCoupon, setCouponStatus, listAllHomestays } from '../../api/adminApi';
 import { Page, DataList, Badge, Modal, Field, Toggle, Notice, FilterPills } from '../../components/ui';
+import Icon from '../../components/common/Icon';
 import { inr, fmtShortDate, toLocalInput } from '../../utils/format';
 
 // Who bears the discount in the owner payout. (The old "depends on plan"
@@ -53,9 +54,9 @@ export default function Coupons() {
 
   return (
     <Page
-      title="Discount Coupons"
-      subtitle="Codes guests enter at checkout. Discounts come off the balance paid at the homestay — never the online advance."
-      actions={<button className="btn-primary !px-4 !py-2" onClick={() => setEditing({})}>+ New coupon</button>}
+      title="Coupons"
+      subtitle="Checkout codes. The discount comes off the balance paid at the homestay, never the online advance."
+      actions={<button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" />New coupon</button>}
     >
       <FilterPills value={filter} onChange={setFilter} options={['all', 'active', 'scheduled', 'expired', 'inactive']} />
       <div className="mt-4">
@@ -241,7 +242,7 @@ function CouponForm({ coupon, onClose, onSaved }) {
             options={[{ value: 'all', label: 'All homestays' }, { value: 'selected', label: 'Selected only' }]}
           />
           {!form.appliesToAll && (
-            <div className="mt-3 grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-ink-500/10 p-2 md:grid-cols-2">
+            <div className="mt-3 grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-line p-2 md:grid-cols-2">
               {homestays.map((h) => (
                 <label key={h._id} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-sand-100">
                   <input type="checkbox" checked={form.homestayIds.includes(h._id)} onChange={() => toggleHomestay(h._id)} />
@@ -279,12 +280,12 @@ function UsageModal({ id, onClose }) {
           <p className="text-sm text-ink-700">
             Used <strong>{c.usageCount}</strong> times · <strong>{inr(c.discountGiven)}</strong> discount given
           </p>
-          <div className="mt-3 divide-y divide-ink-500/10">
+          <div className="mt-3 divide-y divide-line">
             {c.bookings.length === 0 && <p className="py-4 text-sm text-ink-500">No bookings have used this coupon yet.</p>}
             {c.bookings.map((b) => (
-              <Link key={b._id} to={`/bookings/${encodeURIComponent(b.bookingId)}`} className="flex justify-between gap-3 py-2.5 text-sm hover:bg-lake-50/50">
+              <Link key={b._id} to={`/bookings/${encodeURIComponent(b.bookingId)}`} className="flex justify-between gap-3 py-2.5 text-sm hover:bg-sand-50">
                 <span>
-                  <span className="font-semibold text-lake-700">{b.bookingId}</span>
+                  <span className="font-mono font-medium text-ink-900">{b.bookingId}</span>
                   <span className="block text-xs text-ink-500">{b.guestName} · {b.homestay?.title} · {b.status}</span>
                 </span>
                 <span className="text-right">−{inr(b.discountAmount)}</span>

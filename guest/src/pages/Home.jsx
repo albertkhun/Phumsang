@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { LazyMotion, MotionConfig, domAnimation, m, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
@@ -12,9 +12,8 @@ import HowItWorks from '../components/home/HowItWorks';
 import PhumdiRings from '../components/home/PhumdiRings';
 import { Reveal, Stagger, StaggerItem } from '../components/home/Reveal';
 import { listHomestays, listBanners } from '../api/homestayApi';
-import { listFavoriteIds, addFavorite, removeFavorite } from '../api/favoriteApi';
+import useFavorites from '../hooks/useFavorites';
 import { getPublicConfig } from '../api/configApi';
-import { useAuth } from '../context/AuthContext';
 
 // The Founding Partner banner shows while fewer homestays than this are live.
 const MIN_HOMESTAYS = 1;
@@ -55,7 +54,7 @@ function PartnerCta() {
             </m.div>
             <div className="relative">
               <img
-                src="/logo-compact-light.png"
+                src="/logo-compact-light.webp"
                 alt="PHUMSANG"
                 width="1000"
                 height="305"
@@ -83,14 +82,11 @@ function PartnerCta() {
 }
 
 export default function Home() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
 
   const [homestays, setHomestays] = useState([]);
   const [homestayCount, setHomestayCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
   const [banners, setBanners] = useState([]);
   const [advance, setAdvance] = useState(0);
 
@@ -123,34 +119,7 @@ export default function Home() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    listFavoriteIds()
-      .then((res) => setFavoriteIds(new Set(res.data)))
-      .catch(() => {});
-  }, [isAuthenticated]);
-
-  const handleToggleFavorite = async (homestayId) => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    const isFav = favoriteIds.has(homestayId);
-    const flip = (add) =>
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (add) next.add(homestayId);
-        else next.delete(homestayId);
-        return next;
-      });
-    flip(!isFav);
-    try {
-      if (isFav) await removeFavorite(homestayId);
-      else await addFavorite(homestayId);
-    } catch {
-      flip(isFav);
-    }
-  };
+  const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
 
   const hasBanners = banners.length > 0;
   const noStays = !loading && !error && homestays.length === 0;

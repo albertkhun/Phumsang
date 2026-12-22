@@ -48,6 +48,8 @@ const listHomestays = asyncHandler(async (req, res) => {
 
   const { rows: homestays, count: total } = await Homestay.findAndCountAll({
     where,
+    // Cards show the cover photo only: skip the long description and gallery.
+    attributes: { exclude: ['description', 'images'] },
     include: [proOwner],
     distinct: true,
     // Featured placement: Pro owners' homestays first.

@@ -117,7 +117,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         {/* Sunrise and moonlight photos stacked; the toggle crossfades them. */}
         <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%] md:fixed md:inset-0 md:h-screen">
           <m.img
-            src="/hero-loktak-day.jpg"
+            src="/hero-loktak-day.webp"
             alt=""
             fetchpriority="high"
             initial={false}
@@ -128,7 +128,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
           {/* Low priority so it doesn't compete with the day photo, but loaded
               up front so switching to night is instant. */}
           <m.img
-            src="/hero-loktak-night.jpg"
+            src="/hero-loktak-night.webp"
             alt=""
             fetchpriority="low"
             initial={false}

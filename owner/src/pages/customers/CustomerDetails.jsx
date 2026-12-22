@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getCustomerBookings } from '../../api/ownerApi';
-import Loader from '../../components/common/Loader';
 import PageHeader from '../../components/common/PageHeader';
 import Status from '../../components/common/Status';
 import Icon from '../../components/common/Icon';
 import { BookingSlotDot } from '../../components/common/SlotDot';
 import { inr, formatPhone, titleCase } from '../../utils/format';
 import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 export default function CustomerDetails() {
   const { key } = useParams();
@@ -21,7 +21,7 @@ export default function CustomerDetails() {
   }, [key]);
 
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
-  if (!data) return <Loader />;
+  if (!data) return <div className="page"><PageSkeleton /></div>;
   const { customer, bookings } = data;
   const live = bookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
 

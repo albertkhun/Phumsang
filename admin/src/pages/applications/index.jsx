@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, useDebounced } from '../../components/ui';
+import Icon from '../../components/common/Icon';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { fmtShortDate, fmtDateTime, formatPhone } from '../../utils/format';
 import { whatsappLink, smsLink } from '../../utils/messageLinks';
+import { cldUrl } from '../../utils/image';
 
 const statusTone = { pending: 'amber', approved: 'green', rejected: 'red' };
 
@@ -50,11 +52,12 @@ export default function Applications() {
 
   return (
     <Page
-      title="Partner Applications"
-      subtitle="People applying to list their floating homestays. Verify manually, then approve or reject."
+      title="Partner applications"
+      subtitle="Owners applying to list a homestay. Verify, then approve or reject."
       actions={
-        <button className="btn-primary !px-4 !py-2" onClick={() => setCreating(true)}>
-          + Create owner link
+        <button className="btn-primary" onClick={() => setCreating(true)}>
+          <Icon name="add" />
+          Create owner link
         </button>
       }
     >
@@ -69,7 +72,7 @@ export default function Applications() {
             { value: 'all', label: 'All', count: total },
           ]}
         />
-        <SearchInput value={q} onChange={setQ} placeholder="Name, phone, email, homestay, location" className="md:w-80" />
+        <SearchInput value={q} onChange={setQ} placeholder="Search name, phone or homestay" className="md:w-80" />
       </div>
 
       <div className="mt-4">
@@ -87,7 +90,7 @@ export default function Applications() {
               render: (a) => (
                 <div className="flex items-center gap-3">
                   {a.photos?.[0]?.url ? (
-                    <img src={a.photos[0].url} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                    <img src={cldUrl(a.photos[0].url, 80)} loading="lazy" decoding="async" alt="" className="h-10 w-10 rounded-lg object-cover" />
                   ) : (
                     <span className="h-10 w-10 rounded-lg bg-sand-200" />
                   )}
@@ -107,7 +110,7 @@ export default function Applications() {
           ]}
           card={(a) => (
             <div className="flex gap-3">
-              {a.photos?.[0]?.url && <img src={a.photos[0].url} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+              {a.photos?.[0]?.url && <img src={cldUrl(a.photos[0].url, 128)} loading="lazy" decoding="async" alt="" className="h-16 w-16 rounded-lg object-cover" />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-ink-900">{a.homestayName}</p>
@@ -259,7 +262,7 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
               {app.source === 'admin' && <AdminBadge />}
               <span className="text-xs text-ink-500">{app.source === 'admin' ? 'Created' : 'Submitted'} {fmtDateTime(app.createdAt)}</span>
             </div>
-            <dl className="mt-4 divide-y divide-ink-500/10 text-sm">
+            <dl className="mt-4 divide-y divide-line text-sm">
               {[
                 ['Applicant', app.fullName],
                 ['Phone', formatPhone(app.contactNumber)],
@@ -291,7 +294,7 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {app.photos.map((p) => (
                   <a key={p.url} href={p.url} target="_blank" rel="noreferrer">
-                    <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                    <img src={cldUrl(p.url, 500)} loading="lazy" decoding="async" alt="" className="aspect-square w-full rounded-lg object-cover" />
                   </a>
                 ))}
               </div>
@@ -314,10 +317,10 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
                 <div className="w-full rounded-lg bg-red-50 p-3 text-sm text-red-700">
                   Reject this application? The applicant gets a short email.
                   <div className="mt-2 flex gap-2">
-                    <button className="rounded-full bg-red-600 px-4 py-2 font-medium text-white" disabled={!!busy} onClick={() => act('reject')}>
+                    <button className="btn-primary bg-red-600 hover:bg-red-700" disabled={!!busy} onClick={() => act('reject')}>
                       {busy === 'reject' ? 'Rejecting…' : 'Yes, reject'}
                     </button>
-                    <button className="rounded-full px-4 py-2 font-medium text-ink-700" onClick={() => setConfirmReject(false)}>
+                    <button className="btn-ghost" onClick={() => setConfirmReject(false)}>
                       Cancel
                     </button>
                   </div>
@@ -333,17 +336,17 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
 
           <div className="flex flex-col gap-4">
             {invite && (
-              <div className="rounded-xl bg-lake-50 p-4">
-                <p className="text-sm font-semibold text-lake-800">Owner account link (single use, valid 7 days)</p>
+              <div className="rounded-xl border border-line bg-sand-50 p-4">
+                <p className="text-sm font-semibold text-ink-900">Owner account link (single use, valid 7 days)</p>
                 <p className="mt-2 break-all rounded-lg bg-white p-2 text-xs text-ink-700">{invite.inviteUrl}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-lake-700 ring-1 ring-lake-600/30" onClick={copy}>
+                  <button className="btn-sm-neutral" onClick={copy}>
                     {copied ? 'Copied!' : 'Copy link'}
                   </button>
-                  <a className="rounded-full bg-green-600 px-3 py-1.5 text-xs font-medium text-white" href={whatsappLink(app.contactNumber, message?.text || invite.inviteUrl)} target="_blank" rel="noreferrer">
+                  <a className="btn-sm border-transparent bg-green-600 text-white hover:bg-green-700" href={whatsappLink(app.contactNumber, message?.text || invite.inviteUrl)} target="_blank" rel="noreferrer">
                     WhatsApp
                   </a>
-                  <a className="rounded-full bg-lake-600 px-3 py-1.5 text-xs font-medium text-white" href={smsLink(app.contactNumber, message?.text || invite.inviteUrl)}>
+                  <a className="btn-sm-neutral" href={smsLink(app.contactNumber, message?.text || invite.inviteUrl)}>
                     SMS
                   </a>
                 </div>

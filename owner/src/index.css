@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Material Symbols, self-hosted and cut down to the icons this app uses.
+   After adding a new icon name, run: node scripts/update-icon-font.mjs */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./assets/fonts/material-symbols.woff2') format('woff2');
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

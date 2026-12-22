@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listBanners, createBanner, updateBanner, setBannerStatus, reorderBanners, deleteBanner, listAllHomestays, listCoupons } from '../../api/adminApi';
 import { Page, Badge, Modal, Field, Notice, FilterPills } from '../../components/ui';
 import EmptyState from '../../components/common/EmptyState';
-import Loader from '../../components/common/Loader';
+import Icon from '../../components/common/Icon';
 import BannerPreview from './BannerPreview';
 import { fmtDateTime, toLocalInput } from '../../utils/format';
+import { ListSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 const TYPES = [
   { value: 'new_homestay', label: 'New Homestay', goes: 'Linked homestay', button: 'Explore Homestay' },
@@ -67,12 +69,12 @@ export default function Banners() {
 
   return (
     <Page
-      title="Banner Management"
-      subtitle="The homepage marketing carousel. Visitors see active banners inside their schedule, in this order, changing every 3 seconds."
-      actions={<button className="btn-primary !px-4 !py-2" onClick={() => setEditing({})}>+ New banner</button>}
+      title="Banners"
+      subtitle="Homepage carousel. Active banners show during their schedule, in this order, every 3 seconds."
+      actions={<button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" />New banner</button>}
     >
       {error && <div className="mb-3"><Notice tone="red">{error}</Notice></div>}
-      {loading && rows.length === 0 && <Loader />}
+      {loading && rows.length === 0 && <ListSkeleton rows={3} />}
       {!loading && rows.length === 0 && <EmptyState title="No banners yet" subtitle="The homepage shows the standard hero until a banner is live." />}
       <div className="flex flex-col gap-3">
         {rows.map((b, i) => (
@@ -83,7 +85,7 @@ export default function Banners() {
                 <span className="text-center text-xs text-ink-300">{i + 1}</span>
                 <button aria-label="Move down" disabled={i === rows.length - 1} onClick={() => move(i, 1)} className="px-2 text-ink-500 disabled:opacity-25">▼</button>
               </div>
-              {b.image?.url ? <img src={b.image.url} alt="" className="h-16 w-28 shrink-0 rounded-lg object-cover" /> : <span className="h-16 w-28 shrink-0 rounded-lg bg-sand-200" />}
+              {b.image?.url ? <img src={cldUrl(b.image.url, 240)} loading="lazy" decoding="async" alt="" className="h-16 w-28 shrink-0 rounded-lg object-cover" /> : <span className="h-16 w-28 shrink-0 rounded-lg bg-sand-200" />}
               <div className="min-w-0">
                 <p className="truncate font-medium text-ink-900">{b.title}</p>
                 <p className="truncate text-xs text-ink-500">{typeLabel(b.type)}{b.homestay ? ` · ${b.homestay.title}` : ''}{b.coupon ? ` · ${b.coupon.code}` : ''}</p>
@@ -99,14 +101,14 @@ export default function Banners() {
                   aria-label="Status"
                   value={b.status}
                   onChange={(e) => changeStatus(b, e.target.value)}
-                  className="rounded-full border border-ink-500/15 bg-white px-3 py-1.5 text-xs font-medium"
+                  className="btn-sm-neutral"
                 >
                   <option value="draft">Draft</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
-                <button className="rounded-full bg-lake-50 px-3 py-1.5 text-xs font-medium text-lake-700" onClick={() => setEditing(b)}>Edit</button>
-                <button className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600" onClick={() => setDeleting(b)}>Delete</button>
+                <button className="btn-sm-neutral" onClick={() => setEditing(b)}><Icon name="edit" size={16} />Edit</button>
+                <button className="btn-sm-danger" onClick={() => setDeleting(b)}><Icon name="delete" size={16} />Delete</button>
               </div>
             </div>
           </div>
@@ -121,7 +123,7 @@ export default function Banners() {
         footer={
           <>
             <button className="btn-secondary" onClick={() => setDeleting(null)}>Cancel</button>
-            <button className="rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white" onClick={remove}>Delete</button>
+            <button className="btn-primary bg-red-600 hover:bg-red-700" onClick={remove}>Delete</button>
           </>
         }
       >

@@ -1,13 +1,15 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from './ProBadge';
 import OfferBadge, { DiscountMeta } from './OfferBadge';
+import { cldUrl } from '../../utils/image';
 
 // Listing card in the YumVR style (github.com/albertkhun/Yum, .lc-card): white
 // card with an 18px radius and a hairline border that lifts and turns brand
 // red on hover, a 4:3 photo that zooms gently, Sora title, brand pin and
 // brand-red prices.
-export default function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
+function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
   const id = homestay._id || homestay.id;
   const place = placeOf(homestay);
   // Owner discounts: the nearest upcoming offer per slot (null when none).
@@ -32,7 +34,8 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
           alt={homestay.title}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-          src={homestay.coverImage?.url}
+          src={cldUrl(homestay.coverImage?.url, 600)}
+          decoding="async"
         />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_45%,rgba(0,0,0,0.18)_100%)]" />
         {(hasOffer || homestay.isPro) && (
@@ -117,3 +120,6 @@ export default function HomestayCard({ homestay, isFavorite, onToggleFavorite })
     </article>
   );
 }
+
+// Lists re-render when any heart is tapped; only the card whose props changed redraws.
+export default memo(HomestayCard);

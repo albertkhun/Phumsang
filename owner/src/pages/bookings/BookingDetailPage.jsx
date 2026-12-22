@@ -1,6 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
 import useOwnerBookingById from './useOwnerBookingById';
-import Loader from '../../components/common/Loader';
 import PageHeader, { BackLink } from '../../components/common/PageHeader';
 import Status from '../../components/common/Status';
 import SlotDot from '../../components/common/SlotDot';
@@ -13,6 +12,7 @@ import {
   inr,
 } from './bookingDisplay';
 import { inr2, fmtDateTime, titleCase } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 function Field({ label, children }) {
   return (
@@ -36,7 +36,7 @@ export default function BookingDetailPage() {
   const { id } = useParams();
   const { booking, loading, error } = useOwnerBookingById(id);
 
-  if (loading) return <Loader label="Loading booking" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
 
   if (!booking) {
     return (

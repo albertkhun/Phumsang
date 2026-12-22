@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import useCustomersData from './useCustomersData';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import SearchField from '../../components/common/SearchField';
 import Icon from '../../components/common/Icon';
 import { formatPhone } from '../../utils/format';
+import { ListSkeleton } from '../../components/common/Skeleton';
 
 const formatDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -28,7 +28,7 @@ export default function Customers() {
         actions={<SearchField value={search} onChange={setSearch} placeholder="Search name or phone" className="w-full sm:w-72" />}
       />
 
-      {loading && <Loader label="Loading customers" />}
+      {loading && <div className="mt-6"><ListSkeleton rows={6} mobile /></div>}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
       {!loading && !error && filtered.length === 0 && (
         <div className="mt-6">

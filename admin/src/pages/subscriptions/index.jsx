@@ -51,9 +51,9 @@ export default function Subscriptions() {
   return (
     <Page
       title="Owner Plans"
-      subtitle="Pro subscriptions bought online with PayU or given by an admin after an offline payment."
+      subtitle="Pro plans bought through PayU or given by an admin after an offline payment."
       actions={
-        <button className="btn-primary !px-4 !py-2" onClick={() => setGiving(true)}>
+        <button className="btn-primary" onClick={() => setGiving(true)}>
           Give Pro
         </button>
       }

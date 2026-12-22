@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import Loader from './Loader';
 import Icon from './Icon';
 import usePlan from '../../hooks/usePlan';
+import { PageSkeleton } from './Skeleton';
 
 // Pro-only pages (Customers, Reports).
 //   Pro                → the page.
@@ -15,7 +15,7 @@ export const usePlanReadOnly = () => useContext(ReadOnlyContext);
 
 export default function ProGate({ feature, description, children }) {
   const { isPro, hadPro, loading } = usePlan();
-  if (loading) return <Loader />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
 
   if (isPro) return children;
 
@@ -65,7 +65,7 @@ export function ProUpsell({ feature, description }) {
 // homestays in one portal is a Pro feature.
 export function AddHomestayGate({ children }) {
   const { canAddHomestay, loading } = usePlan();
-  if (loading) return <Loader />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
   if (canAddHomestay) return children;
   return (
     <ProUpsell

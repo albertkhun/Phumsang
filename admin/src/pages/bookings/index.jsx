@@ -1,45 +1,45 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { listAllBookings } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, useDebounced } from '../../components/ui';
+import { Page, SearchInput, FilterPills, DataList, Badge, LoadMore, useDebounced } from '../../components/ui';
+import usePagedList from '../../hooks/usePagedList';
 import { inr, fmtDate, formatPhone, titleCase } from '../../utils/format';
+import Icon from '../../components/common/Icon';
 
 const statusTone = { confirmed: 'green', completed: 'ink', cancelled: 'red', pending_payment: 'amber', expired: 'ink' };
 
 const SourceTag = ({ b }) =>
-  b.source === 'offline' ? <Badge tone="amber">Offline{b.channel ? ` · ${titleCase(b.channel)}` : ''}</Badge> : <Badge tone="lake">Online</Badge>;
+  b.source === 'offline' ? <Badge tone="amber">Offline{b.channel ? ` · ${titleCase(b.channel)}` : ''}</Badge> : <Badge tone="blue">Online</Badge>;
 
 const stayText = (b) => b.slots.map((s) => `${fmtDate(s.date, true)} ${s.period}`).join(', ');
 
 export default function Bookings() {
   const [status, setStatus] = useState('all');
   const [source, setSource] = useState('all');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') || '');
+  // The top-bar search lands here with ?q=
+  useEffect(() => {
+    const fromUrl = params.get('q');
+    if (fromUrl !== null) setQ(fromUrl);
+  }, [params]);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const debouncedQ = useDebounced(q);
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const load = useCallback(() => {
-    setLoading(true);
-    listAllBookings({ status, source, q: debouncedQ, from, to })
-      .then((res) => setRows(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [status, source, debouncedQ, from, to]);
-  useEffect(load, [load]);
+  const filters = useMemo(() => ({ status, source, q: debouncedQ, from, to }), [status, source, debouncedQ, from, to]);
+  const { rows, loading, loadingMore, error, hasMore, loadMore } = usePagedList(listAllBookings, filters);
 
   const open = (b) => navigate(`/bookings/${encodeURIComponent(b.bookingId)}`);
 
   return (
-    <Page title="Booking Management" subtitle="Every online and owner-created offline booking.">
+    <Page title="Bookings" subtitle="Online bookings and offline bookings entered by owners.">
       <div className="flex flex-col gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Booking ID, guest, phone, homestay or owner" />
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <SearchInput value={q} onChange={setQ} placeholder="Search booking ID, guest, phone or homestay" />
+        <div className="flex flex-wrap items-center gap-3">
           <FilterPills
+            label="Status"
             value={status}
             onChange={setStatus}
             options={[
@@ -51,35 +51,36 @@ export default function Bookings() {
               { value: 'expired', label: 'Expired' },
             ]}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterPills value={source} onChange={setSource} options={['all', 'online', 'offline']} />
-            <label className="flex items-center gap-1 text-xs text-ink-500">
-              Stay from
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-ink-500/15 px-2 py-1.5 text-sm" />
+          <FilterPills label="Source" value={source} onChange={setSource} options={['all', 'online', 'offline']} />
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-ink-500 sm:flex-none">
+              <span className="shrink-0">Stay from</span>
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input h-10 min-w-0 px-3" />
             </label>
-            <label className="flex items-center gap-1 text-xs text-ink-500">
-              to
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-ink-500/15 px-2 py-1.5 text-sm" />
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-ink-500 sm:flex-none">
+              <span className="shrink-0">to</span>
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input h-10 min-w-0 px-3" />
             </label>
             {(from || to) && (
-              <button className="text-xs font-medium text-lake-700" onClick={() => { setFrom(''); setTo(''); }}>
-                Clear dates
+              <button className="btn-ghost h-10 w-10 shrink-0 px-0" aria-label="Clear dates" onClick={() => { setFrom(''); setTo(''); }}>
+                <Icon name="close" />
               </button>
             )}
           </div>
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-ink-500">{loading ? 'Loading…' : `${rows.length} booking${rows.length === 1 ? '' : 's'}`}</p>
+      <p className="mt-4 text-xs text-ink-500">{loading ? 'Loading' : `${rows.length}${hasMore ? '+' : ''} booking${rows.length === 1 && !hasMore ? '' : 's'}`}</p>
       <div className="mt-2">
         <DataList
           rows={rows}
           loading={loading}
           error={error}
           emptyTitle="No bookings found"
+          emptyIcon="receipt_long"
           onRowClick={open}
           columns={[
-            { key: 'id', header: 'Booking', render: (b) => <><p className="font-semibold text-lake-700">{b.bookingId}</p><SourceTag b={b} /></> },
+            { key: 'id', header: 'Booking', render: (b) => <><p className="font-mono font-medium text-ink-900">{b.bookingId}</p><SourceTag b={b} /></> },
             { key: 'guest', header: 'Guest', render: (b) => <><p className="text-ink-900">{b.guest?.fullName}</p><p className="text-xs text-ink-500">{formatPhone(b.contactPhone)} · {b.guestCount} guests</p></> },
             { key: 'homestay', header: 'Homestay / owner', render: (b) => <><p className="text-ink-900">{b.homestay?.title}</p><p className="text-xs text-ink-500">{b.homestay?.owner?.fullName}</p></> },
             { key: 'stay', header: 'Stay', render: (b) => <span className="capitalize">{stayText(b)}</span> },
@@ -98,7 +99,7 @@ export default function Bookings() {
           card={(b) => (
             <>
               <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-lake-600">{b.bookingId}</p>
+                <p className="meta text-ink-700">{b.bookingId}</p>
                 <Badge tone={statusTone[b.status]}>{titleCase(b.status)}</Badge>
               </div>
               <p className="mt-1 font-medium text-ink-900">{b.homestay?.title}</p>
@@ -111,6 +112,7 @@ export default function Bookings() {
             </>
           )}
         />
+        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
       </div>
     </Page>
   );

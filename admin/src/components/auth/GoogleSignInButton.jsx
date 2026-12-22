@@ -67,7 +67,7 @@ export default function GoogleSignInButton({ onCredential, text = 'signin_with',
           type: 'standard',
           theme: 'outline',
           size: 'large',
-          shape: 'pill',
+          shape: 'rectangular',
           text,
           logo_alignment: 'center',
           width,
@@ -88,7 +88,7 @@ export default function GoogleSignInButton({ onCredential, text = 'signin_with',
     <div className={disabled ? 'pointer-events-none opacity-50' : ''}>
       <div className="relative min-h-[44px] w-full">
         <div ref={containerRef} className="flex w-full justify-center" />
-        {status === 'loading' && <div className="absolute inset-0 animate-pulse rounded-full bg-sand-100" aria-hidden="true" />}
+        {status === 'loading' && <div className="absolute inset-0 animate-pulse rounded-lg bg-sand-100" aria-hidden="true" />}
       </div>
       {status === 'error' && <p className="mt-2 text-center text-xs text-ink-500">{error}</p>}
     </div>

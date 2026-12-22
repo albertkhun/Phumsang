@@ -23,21 +23,21 @@ export default function BannerPreview({ banner, imageUrl, mobileImageUrl, mobile
         className="absolute inset-0"
         style={{
           background: mobile
-            ? 'linear-gradient(to top, rgba(0,32,26,0.88) 0%, rgba(0,32,26,0.45) 55%, rgba(0,32,26,0.1) 100%)'
-            : 'linear-gradient(to right, rgba(0,32,26,0.85) 0%, rgba(0,32,26,0.5) 50%, rgba(0,32,26,0.05) 100%)',
+            ? 'linear-gradient(to top, rgba(17,24,39,0.9) 0%, rgba(17,24,39,0.45) 55%, rgba(17,24,39,0.1) 100%)'
+            : 'linear-gradient(to right, rgba(17,24,39,0.85) 0%, rgba(17,24,39,0.45) 50%, rgba(17,24,39,0.05) 100%)',
         }}
       />
       <div className={`relative flex h-full flex-col ${mobile ? 'justify-end p-4' : 'max-w-[62%] justify-center p-7'}`}>
-        <span className="mb-2 inline-flex w-fit rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+        <span className="mb-2 inline-flex w-fit rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em]">
           {chipFor(banner)}
         </span>
         <p className={`font-bold leading-tight ${mobile ? 'text-lg' : 'text-2xl'}`}>{banner.title || 'Banner title'}</p>
         {banner.subtitle && <p className={`mt-1.5 opacity-90 ${mobile ? 'text-xs' : 'text-sm'}`}>{banner.subtitle}</p>}
-        {banner.offerDetails && <p className="mt-1 text-xs font-semibold text-[#afefdd]">{banner.offerDetails}</p>}
+        {banner.offerDetails && <p className="mt-1 text-xs font-semibold text-brand-light">{banner.offerDetails}</p>}
         {couponCode && (
           <span className="mt-2 inline-flex w-fit rounded-md border border-dashed border-white/70 px-2 py-0.5 font-mono text-xs">{couponCode}</span>
         )}
-        <span className={`mt-3 inline-flex w-fit rounded-full bg-white font-semibold text-[#00342b] ${mobile ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}>
+        <span className={`mt-3 inline-flex w-fit rounded-full bg-white font-semibold text-ink-900 ${mobile ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}>
           {banner.buttonText || 'Button'}
         </span>
       </div>

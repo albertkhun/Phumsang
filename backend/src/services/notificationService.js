@@ -1,7 +1,8 @@
 const { UniqueConstraintError } = require('sequelize');
 const { Notification, User, Homestay } = require('../models');
 const realtime = require('./realtime');
-const { NOTIFICATION_ROLES } = require('../config/notifications');
+const pushService = require('./pushService');
+const { NOTIFICATION_ROLES, PUSH_ROLES } = require('../config/notifications');
 const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -41,7 +42,8 @@ const recipientsFor = {
  * Generic, role-agnostic dispatcher.
  * Saves one notification per recipient (so it's there when they come back
  * online), skipping duplicates via the unique (recipient, dedupeKey) index,
- * then pushes it over the socket in real time.
+ * then pushes it over the socket in real time and, for PUSH_ROLES, as a
+ * Web Push system notification to every device that enabled alerts.
  */
 const notify = async ({ recipients, type, title, message, data, entity, dedupeKey }) => {
   const created = [];
@@ -62,6 +64,10 @@ const notify = async ({ recipients, type, title, message, data, entity, dedupeKe
       // eslint-disable-next-line no-await-in-loop
       const unreadCount = await Notification.count({ where: { recipientId: r.id, readAt: null } });
       realtime.emitToUser(r.id, 'notification:new', { notification: doc.toJSON(), unreadCount });
+      // System notification on the recipient's phones/laptops (fire and forget).
+      if (PUSH_ROLES.includes(r.role)) {
+        pushService.sendNotification(doc).catch((err) => console.error('[push] Failed', err));
+      }
       created.push(doc);
     } catch (err) {
       if (err instanceof UniqueConstraintError) continue; // duplicate event → already notified

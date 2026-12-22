@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listPayments, updatePayout, markRefunded } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, StatCard, Modal, Field, Notice, useDebounced } from '../../components/ui';
+import Icon from '../../components/common/Icon';
 import { inr, inr2, fmtDateTime, titleCase } from '../../utils/format';
 import { downloadFile } from '../../utils/download';
 
@@ -46,15 +47,17 @@ export default function Payments() {
   const s = data.summary;
   return (
     <Page
-      title="Payment Management"
-      subtitle="Advance payments collected through PayU and the payouts Phumsang sends to owners. Refunds are handled manually in PayU."
+      title="Payments"
+      subtitle="Advances collected through PayU and payouts to owners. Refunds are done in PayU."
       actions={
         <>
-          <button className="btn-secondary !px-4 !py-2" disabled={!!exporting} onClick={() => exportAs('xlsx')}>
-            {exporting === 'xlsx' ? 'Exporting…' : 'Export Excel'}
+          <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('xlsx')}>
+            <Icon name="table_view" />
+            {exporting === 'xlsx' ? 'Exporting' : 'Excel'}
           </button>
-          <button className="btn-secondary !px-4 !py-2" disabled={!!exporting} onClick={() => exportAs('pdf')}>
-            {exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}
+          <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('pdf')}>
+            <Icon name="picture_as_pdf" />
+            {exporting === 'pdf' ? 'Exporting' : 'PDF'}
           </button>
         </>
       }
@@ -80,7 +83,7 @@ export default function Payments() {
       )}
 
       <div className="mt-5 flex flex-col gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Booking ID, PayU transaction, guest, phone, homestay, owner" />
+        <SearchInput value={q} onChange={setQ} placeholder="Search booking ID, PayU ID, guest or homestay" />
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <FilterPills
             value={paymentStatus}
@@ -104,8 +107,8 @@ export default function Payments() {
                 { value: 'paid', label: 'Payout sent' },
               ]}
             />
-            <input type="date" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-ink-500/15 px-2 py-1.5 text-sm" />
-            <input type="date" aria-label="To" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-ink-500/15 px-2 py-1.5 text-sm" />
+            <input type="date" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-ink-300 px-2 py-1.5 text-sm" />
+            <input type="date" aria-label="To" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-ink-300 px-2 py-1.5 text-sm" />
           </div>
         </div>
       </div>
@@ -118,7 +121,7 @@ export default function Payments() {
           emptyTitle="No payments found"
           onRowClick={(p) => setSelected(p)}
           columns={[
-            { key: 'id', header: 'Booking · date', render: (p) => <><p className="font-semibold text-lake-700">{p.bookingId}</p><p className="text-xs text-ink-500">{fmtDateTime(p.createdAt)}</p></> },
+            { key: 'id', header: 'Booking · date', render: (p) => <><p className="font-mono font-medium text-ink-900">{p.bookingId}</p><p className="text-xs text-ink-500">{fmtDateTime(p.createdAt)}</p></> },
             { key: 'who', header: 'Customer · homestay', render: (p) => <><p className="text-ink-900">{p.customer}</p><p className="text-xs text-ink-500">{p.homestay} · {p.owner}</p></> },
             { key: 'amount', header: 'Amount', render: (p) => <span className="font-semibold text-ink-900">{inr(p.amount)}</span> },
             { key: 'payment', header: 'Payment', render: (p) => <><Badge tone={paymentTone[p.paymentStatus]}>{titleCase(p.paymentStatus)}</Badge><p className="mt-1 text-xs text-ink-500">{p.payuMihpayid || p.payuTxnId}</p></> },
@@ -127,7 +130,7 @@ export default function Payments() {
           card={(p) => (
             <>
               <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-lake-600">{p.bookingId}</p>
+                <p className="meta text-ink-700">{p.bookingId}</p>
                 <Badge tone={paymentTone[p.paymentStatus]}>{titleCase(p.paymentStatus)}</Badge>
               </div>
               <p className="mt-1 text-sm text-ink-900">{p.customer} · {p.homestay}</p>
@@ -181,7 +184,7 @@ function PaymentModal({ p, onClose, onSaved }) {
 
   return (
     <Modal open title={`Payment · ${p.bookingId}`} onClose={onClose}>
-      <div className="divide-y divide-ink-500/10">
+      <div className="divide-y divide-line">
         <Line k="Customer" v={`${p.customer} · ${p.phone}`} />
         <Line k="Homestay · owner" v={`${p.homestay} · ${p.owner}`} />
         <Line k="Payment" v={<Badge tone={paymentTone[p.paymentStatus]}>{titleCase(p.paymentStatus)}</Badge>} />
@@ -205,7 +208,7 @@ function PaymentModal({ p, onClose, onSaved }) {
         )}
       </div>
       <p className="mt-2 text-right text-xs">
-        <Link className="text-lake-700" to={`/bookings/${encodeURIComponent(p.bookingId)}`}>Open booking →</Link>
+        <Link className="text-lake-700" to={`/bookings/${encodeURIComponent(p.bookingId)}`}>Open booking</Link>
       </p>
 
       {p.canRecordRefund && <RefundForm p={p} onSaved={onSaved} />}

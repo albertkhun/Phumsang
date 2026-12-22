@@ -15,6 +15,14 @@ const monthEndStr = () => {
 };
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 const like = (q) => ({ [Op.like]: `%${escapeLike(q)}%` });
+
+// Optional paging for list screens: ?limit=&offset=. Callers that send no
+// limit (e.g. pickers that need every owner) keep getting the full list.
+const pageOf = (query, fallbackLimit) => {
+  const limit = parseInt(query.limit, 10);
+  if (!Number.isFinite(limit) || limit < 1) return fallbackLimit ? { limit: fallbackLimit } : {};
+  return { limit: Math.min(limit, 200), offset: Math.max(0, parseInt(query.offset, 10) || 0) };
+};
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 
 const bookingListIncludes = () => [
@@ -164,7 +172,7 @@ const listAllBookings = asyncHandler(async (req, res) => {
     where: bookingFilters(req.query),
     include: bookingListIncludes(),
     order: [['createdAt', 'DESC']],
-    limit: 500,
+    ...pageOf(req.query, 500),
   });
   return success(res, 200, 'Bookings fetched.', bookings);
 });
@@ -225,6 +233,7 @@ const listCustomers = asyncHandler(async (req, res) => {
       ],
     },
     order: [['createdAt', 'DESC']],
+    ...pageOf(req.query),
   });
   return success(
     res,
@@ -254,8 +263,9 @@ const listOwners = asyncHandler(async (req, res) => {
   if (['basic', 'pro'].includes(req.query.plan)) where.plan = req.query.plan;
   const owners = await User.findAll({
     where,
-    include: [{ model: Homestay, as: 'homestays', attributes: ['id', 'title', 'status'] }],
+    include: [{ model: Homestay, as: 'homestays', attributes: ['id', 'ownerId', 'title', 'status'], separate: true }],
     order: [['createdAt', 'DESC']],
+    ...pageOf(req.query),
   });
   return success(
     res,
@@ -274,12 +284,14 @@ const getOwner = asyncHandler(async (req, res) => {
   });
   if (!owner) return failure(res, 404, 'Owner not found.');
   const homestayIds = owner.homestays.map((h) => h.id);
-  const bookings = await Booking.findAll({
-    where: { homestayId: homestayIds },
-    include: bookingListIncludes(),
-    order: [['createdAt', 'DESC']],
-  });
-  const application = await PartnerApplication.findOne({ where: { ownerUserId: owner.id } });
+  const [bookings, application] = await Promise.all([
+    Booking.findAll({
+      where: { homestayId: homestayIds },
+      include: bookingListIncludes(),
+      order: [['createdAt', 'DESC']],
+    }),
+    PartnerApplication.findOne({ where: { ownerUserId: owner.id } }),
+  ]);
   return success(res, 200, 'Owner fetched.', {
     ...owner.toJSON(),
     homestays: owner.homestays.map((h) => h.toJSON()),

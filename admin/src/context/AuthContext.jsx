@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { getMe } from '../api/authApi';
+import { disablePush } from '../push/pushClient';
 
 const AuthContext = createContext(null);
 
@@ -38,7 +39,10 @@ export function AuthProvider({ children }) {
     setUser(userData);
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    // Stop phone/laptop alerts for this device first (needs the token). Never
+    // block logout on it: give up after a few seconds or on any error.
+    await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setUser(null);
@@ -46,8 +50,15 @@ export function AuthProvider({ children }) {
 
   const isAdmin = !!user && user.role === 'admin';
 
+  // Same object until something in it changes, so consumers don't re-render
+  // every time the provider does.
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, isAdmin, loading, login, logout }),
+    [user, isAdmin, loading, login, logout]
+  );
+
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isAdmin, loading, login, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

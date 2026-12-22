@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useMemo } from 'react';
 import { io } from 'socket.io-client';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { API_URL } from '../api/apiClient';
 import {
@@ -7,6 +8,7 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from '../api/notificationApi';
+import { enablePush as enablePushOnDevice, disablePush, isSubscribed, permissionState, syncPush } from '../push/pushClient';
 
 const NotificationContext = createContext(null);
 
@@ -29,6 +31,13 @@ export function NotificationProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [connected, setConnected] = useState(false);
   const toastTimer = useRef(null);
+  const navigate = useNavigate();
+  // Phone/laptop system notifications on THIS device:
+  // 'unsupported' | 'default' | 'granted' | 'denied', plus whether it is on.
+  const [pushPermission, setPushPermission] = useState(permissionState);
+  const [pushOn, setPushOn] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState('');
 
   const refresh = useCallback(async () => {
     try {
@@ -79,6 +88,59 @@ export function NotificationProvider({ children }) {
 
   const dismissToast = useCallback(() => setToast(null), []);
 
+  // Must be called from a click (Chrome hides prompts that open on their own).
+  const enablePush = useCallback(async () => {
+    setPushBusy(true);
+    setPushError('');
+    try {
+      const result = await enablePushOnDevice();
+      setPushPermission(permissionState());
+      setPushOn(result === 'granted');
+    } catch (err) {
+      setPushError(err?.message || 'Could not turn on alerts on this device.');
+    } finally {
+      setPushBusy(false);
+    }
+  }, []);
+
+  const turnOffPush = useCallback(async () => {
+    setPushBusy(true);
+    setPushError('');
+    try {
+      await disablePush();
+      setPushOn(false);
+    } catch (err) {
+      setPushError(err?.message || 'Could not turn off alerts on this device.');
+    } finally {
+      setPushBusy(false);
+    }
+  }, []);
+
+  // Keep this device's push subscription linked to the logged-in admin, and
+  // route in place when a system notification is tapped while the app is open.
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let cancelled = false;
+    syncPush()
+      .then(() => isSubscribed())
+      .then((on) => !cancelled && setPushOn(on))
+      .catch(() => {});
+
+    const onMessage = (e) => {
+      if (e.data?.type !== 'push:navigate' || !e.data.url) return;
+      const u = new URL(e.data.url, window.location.origin);
+      if (u.origin === window.location.origin) navigate(`${u.pathname}${u.search}${u.hash}`);
+    };
+    const onVisible = () => setPushPermission(permissionState()); // user may change it in site settings
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isAdmin, navigate]);
+
   // Initial load + realtime socket (authenticated with the admin JWT).
   useEffect(() => {
     if (!isAdmin) return undefined;
@@ -118,10 +180,18 @@ export function NotificationProvider({ children }) {
     };
   }, [isAdmin, refresh]);
 
+  // Same object until something in it changes, so consumers don't re-render
+  // every time the provider does.
+  const value = useMemo(
+    () => ({
+      items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead,
+      push: { permission: pushPermission, on: pushOn, busy: pushBusy, error: pushError, enable: enablePush, disable: turnOffPush },
+    }),
+    [items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead, pushPermission, pushOn, pushBusy, pushError, enablePush, turnOffPush]
+  );
+
   return (
-    <NotificationContext.Provider
-      value={{ items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead }}
-    >
+    <NotificationContext.Provider value={value}>
       {children}
     </NotificationContext.Provider>
   );

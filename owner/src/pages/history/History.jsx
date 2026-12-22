@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useHistoryData from './useHistoryData';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import SearchField from '../../components/common/SearchField';
@@ -9,6 +8,7 @@ import Status from '../../components/common/Status';
 import Icon from '../../components/common/Icon';
 import { BookingSlotDot } from '../../components/common/SlotDot';
 import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { ListSkeleton } from '../../components/common/Skeleton';
 
 const TABS = [
   { key: 'completed', label: 'Completed' },
@@ -61,7 +61,7 @@ export default function History() {
         <SearchField value={search} onChange={setSearch} placeholder="Search guest or booking ID" className="md:w-80" />
       </div>
 
-      {loading && <Loader label="Loading history" />}
+      {loading && <div className="mt-6"><ListSkeleton rows={6} mobile /></div>}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {!loading && !error && filtered.length === 0 && (

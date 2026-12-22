@@ -1,5 +1,6 @@
 const { OAuth2Client } = require('google-auth-library');
 const env = require('../config/env');
+const { withTimeout } = require('../utils/withTimeout');
 
 const client = new OAuth2Client();
 
@@ -17,7 +18,11 @@ const verifyGoogleCredential = async (credential) => {
 
   let payload;
   try {
-    const ticket = await client.verifyIdToken({ idToken: credential, audience: env.googleClientId });
+    const ticket = await withTimeout(
+      client.verifyIdToken({ idToken: credential, audience: env.googleClientId }),
+      10000,
+      'Google sign-in'
+    );
     payload = ticket.getPayload();
   } catch (e) {
     const err = new Error('Google sign-in failed. Please try again.');

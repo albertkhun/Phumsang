@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatPhone } from '../utils/phone';
 import Logo from '../components/common/Logo';
 import { EmptyState } from '../components/common/PageBits';
+import { cldUrl } from '../utils/image';
 
 function formatDate(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -82,7 +83,7 @@ export default function BookingSuccess() {
     <div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface antialiased">
       {/* Photo band */}
       <div className="relative h-[220px] overflow-hidden md:h-[280px]">
-        <img src={booking.homestay?.coverImage?.url || '/loktak-lake-hero.jpg'} alt="" className="h-full w-full object-cover" />
+        <img src={cldUrl(booking.homestay?.coverImage?.url, 800) || '/loktak-lake-hero.webp'} alt="" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#111827]/40 via-[#111827]/30 to-background" />
         <div className="absolute left-1/2 top-6 -translate-x-1/2">
           <Logo tone="light" />

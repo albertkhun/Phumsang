@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNotifications } from '../../context/NotificationContext';
 import NotificationItem from '../../components/notifications/NotificationItem';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
+import { ListSkeleton } from '../../components/common/Skeleton';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -44,7 +44,7 @@ export default function Notifications() {
       </div>
 
       <div className="mt-4 max-w-3xl">
-        {loading && items.length === 0 && <Loader label="Loading notifications" />}
+        {loading && items.length === 0 && <div className="mt-6"><ListSkeleton rows={6} mobile /></div>}
         {!loading && shown.length === 0 && (
           <EmptyState title="No notifications" subtitle="You'll be alerted here when guests book online" />
         )}

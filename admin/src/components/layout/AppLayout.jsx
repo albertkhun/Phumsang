@@ -1,30 +1,46 @@
-import { Outlet } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import useIsMobile from '../../hooks/useIsMobile';
+import { PageSkeleton } from '../common/Skeleton';
 import DesktopSidebar from './DesktopSidebar';
+import Topbar from './Topbar';
+import MobileHeader from './MobileHeader';
 import MobileBottomNav from './MobileBottomNav';
+import MobileMoreDrawer from './MobileMoreDrawer';
 import { NotificationProvider } from '../../context/NotificationContext';
-import NotificationBell from '../notifications/NotificationBell';
 import NotificationToast from '../notifications/NotificationToast';
+
+// The sidebar and header stay on screen while a page's code loads.
+function Page() {
+  return (
+    <Suspense fallback={<div className="page"><PageSkeleton /></div>}>
+      <Outlet />
+    </Suspense>
+  );
+}
 
 function Shell() {
   const isMobile = useIsMobile();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { pathname } = useLocation();
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  useEffect(closeDrawer, [pathname, closeDrawer]);
 
   if (isMobile) {
     return (
-      <div className="min-h-screen bg-sand-50 pb-20">
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-ink-500/10 bg-white/95 px-4 py-2 backdrop-blur">
-          <p className="font-display text-lg font-semibold italic text-lake-800">Phumsang</p>
-          <NotificationBell mobile />
-        </header>
-        <Outlet />
-        <MobileBottomNav />
+      <div className="min-h-dvh bg-sand-50 pb-[calc(64px+env(safe-area-inset-bottom))]">
+        <MobileHeader onMenuClick={() => setDrawerOpen(true)} />
+        <Page />
+        <MobileBottomNav onMenuClick={() => setDrawerOpen((o) => !o)} menuOpen={drawerOpen} />
+        <MobileMoreDrawer open={drawerOpen} onClose={closeDrawer} />
       </div>
     );
   }
 
   return (
     <DesktopSidebar>
-      <Outlet />
+      <Topbar />
+      <Page />
     </DesktopSidebar>
   );
 }

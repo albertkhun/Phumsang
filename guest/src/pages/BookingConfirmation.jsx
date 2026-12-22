@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone } from '../utils/phone';
 import { priceFor } from '../utils/homestay';
 import { DiscountMeta } from '../components/common/OfferBadge';
+import { cldUrl } from '../utils/image';
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
@@ -503,7 +504,7 @@ export default function BookingConfirmation() {
 
   const stayCard = (
     <div className="flex items-center gap-4">
-      <img src={homestay.coverImage?.url} alt={homestay.title} className="h-20 w-20 flex-shrink-0 rounded-md object-cover md:h-24 md:w-24" />
+      <img src={cldUrl(homestay.coverImage?.url, 200)} alt={homestay.title} className="h-20 w-20 flex-shrink-0 rounded-md object-cover md:h-24 md:w-24" />
       <div className="min-w-0">
         <p className="mb-1 font-label-sm text-[10px] uppercase tracking-[0.16em] text-tertiary">Your stay</p>
         <p className="truncate font-headline-md text-[20px] font-bold leading-tight text-on-surface">{homestay.title}</p>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
+import { cldUrl } from '../../utils/image';
 
 // Homepage marketing carousel, managed in Admin → Banner Management.
 // Slides right-to-left every 3 s, loops, swipes on touch, pauses while hovered,
@@ -200,8 +201,8 @@ function Slide({ banner: b, framed }) {
       className={`relative w-full overflow-hidden bg-inverse-surface ${framed ? 'h-[440px] md:h-[460px]' : 'h-[480px] md:h-[560px]'} ${href ? 'cursor-pointer' : ''}`}
     >
       <picture>
-        {b.mobileImage?.url && <source media="(max-width: 767px)" srcSet={b.mobileImage.url} />}
-        <img src={b.image?.url} alt="" className="absolute inset-0 h-full w-full object-cover" draggable="false" />
+        {b.mobileImage?.url && <source media="(max-width: 767px)" srcSet={cldUrl(b.mobileImage.url, 800)} />}
+        <img src={cldUrl(b.image?.url, 1600)} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" draggable="false" />
       </picture>
       <div className="absolute inset-0 bg-gradient-to-t from-[rgba(17,24,39,0.9)] via-[rgba(17,24,39,0.45)] to-[rgba(17,24,39,0.1)] md:bg-gradient-to-r md:from-[rgba(17,24,39,0.85)] md:via-[rgba(17,24,39,0.45)] md:to-transparent" />
       <div

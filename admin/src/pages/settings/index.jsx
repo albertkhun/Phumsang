@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { getSettings, updateSettings, updateAdminProfile, changeAdminPassword } from '../../api/adminApi';
 import { useAuth } from '../../context/AuthContext';
-import Loader from '../../components/common/Loader';
 import { Page, Field, Notice } from '../../components/ui';
 import { inr2 } from '../../utils/format';
+import PushAlertsToggle from '../../components/notifications/PushAlertsToggle';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -15,13 +16,14 @@ export default function Settings() {
   }, []);
 
   return (
-    <Page title="Platform Settings" subtitle="Platform-wide booking, fee and contact settings.">
+    <Page title="Settings" subtitle="Booking rules, fees, contact details and your account.">
       {error && <Notice tone="red">{error}</Notice>}
-      {!s && !error && <Loader />}
+      {!s && !error && <PageSkeleton />}
       {s && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <PlatformForm initial={s} />
           <div className="flex flex-col gap-6">
+            <PushAlertsToggle />
             <ProPlanForm initial={s} />
             <ProfileForm />
             <PasswordForm />
@@ -61,7 +63,7 @@ function PlatformForm({ initial }) {
 
   return (
     <form onSubmit={save} className="card flex flex-col gap-4 p-5">
-      <h2 className="font-display text-lg text-ink-900">Booking & payments</h2>
+      <h2 className="font-semibold text-lg text-ink-900">Booking & payments</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Advance per slot (₹)" hint="Paid online through PayU for each day/night slot.">
           <input className="input" type="number" min="1" value={form.advancePerSlot} onChange={set('advancePerSlot')} />
@@ -85,7 +87,7 @@ function PlatformForm({ initial }) {
         </div>
       </div>
 
-      <h2 className="mt-2 font-display text-lg text-ink-900">Platform contact</h2>
+      <h2 className="mt-2 font-semibold text-lg text-ink-900">Platform contact</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Field label="Phone"><input className="input" value={form.contactPhone} onChange={set('contactPhone')} placeholder="+91…" /></Field>
         <Field label="WhatsApp"><input className="input" value={form.contactWhatsapp} onChange={set('contactWhatsapp')} placeholder="+91…" /></Field>
@@ -129,7 +131,7 @@ function ProPlanForm({ initial }) {
 
   return (
     <form onSubmit={save} className="card flex flex-col gap-4 p-5">
-      <h2 className="font-display text-lg text-ink-900">Owner Pro plan</h2>
+      <h2 className="font-semibold text-lg text-ink-900">Owner Pro plan</h2>
       <p className="-mt-2 text-sm text-ink-500">Prices include GST. Pro lists every homestay and adds customers, reports and featured placement.</p>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Monthly price (₹, GST incl.)">
@@ -177,7 +179,7 @@ function ProfileForm() {
   };
   return (
     <form onSubmit={save} className="card flex flex-col gap-4 p-5">
-      <h2 className="font-display text-lg text-ink-900">Your profile</h2>
+      <h2 className="font-semibold text-lg text-ink-900">Your profile</h2>
       <p className="-mt-2 text-sm text-ink-500">{user?.email}</p>
       <Field label="Full name"><input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} /></Field>
       <Field label="Phone"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile" /></Field>
@@ -206,7 +208,7 @@ function PasswordForm() {
   const hasPassword = user?.hasPassword !== false;
   return (
     <form onSubmit={save} className="card flex flex-col gap-4 p-5">
-      <h2 className="font-display text-lg text-ink-900">{hasPassword ? 'Change password' : 'Set a password'}</h2>
+      <h2 className="font-semibold text-lg text-ink-900">{hasPassword ? 'Change password' : 'Set a password'}</h2>
       {hasPassword && (
         <Field label="Current password"><input className="input" type="password" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} /></Field>
       )}

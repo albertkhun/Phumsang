@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getReport } from '../../api/adminApi';
 import Loader from '../../components/common/Loader';
 import { Page, FilterPills, Notice } from '../../components/ui';
+import Icon from '../../components/common/Icon';
 import { SummaryCards, MonthlyChart, ReportTable, PRESETS } from '../../components/reports/ReportView';
 import { downloadFile } from '../../utils/download';
 
@@ -41,12 +42,14 @@ export default function Reports() {
 
   return (
     <Page
-      title="Reports & Analytics"
+      title="Reports"
       subtitle="Bookings confirmed in the selected period."
       actions={
         <>
-          <button className="btn-secondary !px-4 !py-2" disabled={!!exporting} onClick={() => exportAs('xlsx')}>{exporting === 'xlsx' ? 'Exporting…' : 'Export Excel'}</button>
-          <button className="btn-secondary !px-4 !py-2" disabled={!!exporting} onClick={() => exportAs('pdf')}>{exporting === 'pdf' ? 'Exporting…' : 'Export PDF'}</button>
+          <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('xlsx')}>
+            <Icon name="table_view" />{exporting === 'xlsx' ? 'Exporting' : 'Excel'}</button>
+          <button className="btn-secondary" disabled={!!exporting} onClick={() => exportAs('pdf')}>
+            <Icon name="picture_as_pdf" />{exporting === 'pdf' ? 'Exporting' : 'PDF'}</button>
         </>
       }
     >
@@ -58,9 +61,9 @@ export default function Reports() {
         />
         {preset === 'custom' && (
           <div className="flex items-center gap-2 text-sm">
-            <input type="date" aria-label="From" value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} className="rounded-lg border border-ink-500/15 px-2 py-1.5" />
+            <input type="date" aria-label="From" value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} className="input h-10 w-auto px-3" />
             <span className="text-ink-500">to</span>
-            <input type="date" aria-label="To" value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} className="rounded-lg border border-ink-500/15 px-2 py-1.5" />
+            <input type="date" aria-label="To" value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} className="input h-10 w-auto px-3" />
           </div>
         )}
       </div>

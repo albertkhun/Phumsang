@@ -1,30 +1,34 @@
+import { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { PageSkeleton } from '../components/common/Skeleton';
 import AppLayout from '../components/layout/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
+import lazyPage from '../utils/lazyPage';
 
 import Login from '../pages/auth';
 import Handoff from '../pages/auth/Handoff';
-import NotAuthorized from '../pages/auth/NotAuthorized';
+const NotAuthorized = lazyPage(() => import('../pages/auth/NotAuthorized'));
 import Dashboard from '../pages/dashboard';
-import Applications from '../pages/applications';
-import Homestays from '../pages/homestays';
-import HomestayDetails from '../pages/homestayDetails';
-import Bookings from '../pages/bookings';
-import BookingDetails from '../pages/bookingDetails';
-import Payments from '../pages/payments';
-import Coupons from '../pages/coupons';
-import Banners from '../pages/banners';
-import Customers from '../pages/customers';
-import CustomerDetails from '../pages/customers/Details';
-import Owners from '../pages/owners';
-import OwnerDetails from '../pages/owners/Details';
-import Notifications from '../pages/notifications';
-import Reports from '../pages/reports';
-import Subscriptions from '../pages/subscriptions';
-import Settings from '../pages/settings';
+const Applications = lazyPage(() => import('../pages/applications'));
+const Homestays = lazyPage(() => import('../pages/homestays'));
+const HomestayDetails = lazyPage(() => import('../pages/homestayDetails'));
+const Bookings = lazyPage(() => import('../pages/bookings'));
+const BookingDetails = lazyPage(() => import('../pages/bookingDetails'));
+const Payments = lazyPage(() => import('../pages/payments'));
+const Coupons = lazyPage(() => import('../pages/coupons'));
+const Banners = lazyPage(() => import('../pages/banners'));
+const Customers = lazyPage(() => import('../pages/customers'));
+const CustomerDetails = lazyPage(() => import('../pages/customers/Details'));
+const Owners = lazyPage(() => import('../pages/owners'));
+const OwnerDetails = lazyPage(() => import('../pages/owners/Details'));
+const Notifications = lazyPage(() => import('../pages/notifications'));
+const Reports = lazyPage(() => import('../pages/reports'));
+const Subscriptions = lazyPage(() => import('../pages/subscriptions'));
+const Settings = lazyPage(() => import('../pages/settings'));
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<div className="page"><PageSkeleton /></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/not-authorized" element={<NotAuthorized />} />
@@ -59,5 +63,6 @@ export default function AppRoutes() {
         <Route path="/users" element={<Navigate to="/customers" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

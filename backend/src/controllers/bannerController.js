@@ -59,6 +59,8 @@ const couponUsable = (c, now) => c && c.isActive && (!c.startsAt || c.startsAt <
 // @access Public — only active banners inside their schedule, whose linked
 // homestay/coupon is still valid, in display order.
 const listPublicBanners = asyncHandler(async (req, res) => {
+  // Same for every visitor: let browsers reuse the carousel for a minute.
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   const now = new Date();
   const banners = await Banner.findAll({
     where: {

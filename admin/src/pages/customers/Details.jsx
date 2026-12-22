@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getCustomer, setUserStatus } from '../../api/adminApi';
-import Loader from '../../components/common/Loader';
-import { Badge, StatCard, Notice } from '../../components/ui';
+import { Badge, StatCard, Notice, BackLink } from '../../components/ui';
 import BookingHistory from '../people/BookingHistory';
 import { inr, fmtDateTime, formatPhone } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 export default function CustomerDetails() {
   const { id } = useParams();
@@ -24,21 +24,21 @@ export default function CustomerDetails() {
     }
   };
 
-  if (!c) return <div className="px-4 py-6 md:px-10">{error ? <Notice tone="red">{error}</Notice> : <Loader />}</div>;
+  if (!c) return <div className="page">{error ? <Notice tone="red">{error}</Notice> : <PageSkeleton />}</div>;
   const live = c.bookings.filter((b) => ['confirmed', 'completed'].includes(b.status));
 
   return (
-    <div className="px-4 py-6 md:px-10 md:py-8">
-      <Link to="/customers" className="text-sm text-lake-700">&larr; All customers</Link>
+    <div className="page">
+      <BackLink to="/customers">All customers</BackLink>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-ink-900 md:text-3xl">{c.fullName || 'Customer'}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-900 md:text-[28px]">{c.fullName || 'Customer'}</h1>
           <p className="text-sm text-ink-500">{c.email} · {formatPhone(c.phone) || 'No phone yet'}</p>
           <p className="text-xs text-ink-500">Registered {fmtDateTime(c.createdAt)}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={c.isActive ? 'green' : 'red'}>{c.isActive ? 'Active' : 'Deactivated'}</Badge>
-          <button className="btn-secondary !px-4 !py-2" onClick={toggle}>{c.isActive ? 'Deactivate account' : 'Activate account'}</button>
+          <button className="btn-secondary" onClick={toggle}>{c.isActive ? 'Deactivate account' : 'Activate account'}</button>
         </div>
       </div>
       {error && <div className="mt-3"><Notice tone="red">{error}</Notice></div>}

@@ -5,11 +5,11 @@ export function SourceBadge({ source }) {
   const offline = source === 'offline';
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-        offline ? 'bg-amber-100 text-amber-800' : 'bg-lake-100 text-lake-700'
+      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
+        offline ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700'
       }`}
     >
-      {offline ? 'Offline booking' : 'Online · PayU'}
+      {offline ? 'Offline' : 'Online · PayU'}
     </span>
   );
 }
@@ -38,7 +38,7 @@ export default function BookingAlertSummary({ d, compact = false }) {
         <span className="font-medium text-ink-900">{d.customerName}</span> &middot; {formatPhone(d.phone)}
       </p>
       <p>
-        {d.homestayName} &middot; <span className="font-semibold text-lake-700">{d.bookingId}</span>
+        {d.homestayName} &middot; <span className="font-mono text-ink-900">{d.bookingId}</span>
       </p>
       {stayLine(d) && <p className="mt-0.5">{stayLine(d)}</p>}
 
@@ -49,18 +49,18 @@ export default function BookingAlertSummary({ d, compact = false }) {
         </p>
       ) : (
         <>
-          <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-white p-2 text-center ring-1 ring-ink-500/10">
+          <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg border border-line bg-white p-2 text-center">
             <div>
-              <p className="text-[10px] uppercase text-ink-500">Total booking</p>
-              <p className="font-semibold">{inr(d.totalAmount)}</p>
+              <p className="text-[11px] text-ink-500">Total</p>
+              <p className="font-semibold tabular-nums">{inr(d.totalAmount)}</p>
             </div>
             <div>
-              <p className="text-[10px] uppercase text-ink-500">{advanceLabel}</p>
-              <p className="font-semibold text-green-700">{inr(d.advancePaid)}</p>
+              <p className="text-[11px] text-ink-500">{advanceLabel}</p>
+              <p className="font-semibold tabular-nums text-green-700">{inr(d.advancePaid)}</p>
             </div>
             <div>
-              <p className="text-[10px] uppercase text-ink-500">Pay to owner</p>
-              <p className="font-semibold text-amber-700">{inr(d.remainingAmount)}</p>
+              <p className="text-[11px] text-ink-500">Pay to owner</p>
+              <p className="font-semibold tabular-nums text-amber-700">{inr(d.remainingAmount)}</p>
             </div>
           </div>
           {d.confirmedAt && (

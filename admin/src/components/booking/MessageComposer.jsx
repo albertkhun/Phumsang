@@ -38,21 +38,21 @@ export default function MessageComposer({ title, name, phone, template }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={12}
-        className="mt-3 w-full rounded-lg border border-ink-500/20 bg-white p-3 text-sm text-ink-900 focus:border-lake-600 focus:outline-none"
+        className="mt-3 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm text-ink-900 transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
       />
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           disabled={!hasPhone || !text.trim()}
           onClick={() => open('wa')}
-          className="rounded-full bg-green-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+          className="btn-primary bg-green-600 hover:bg-green-700"
         >
           Send on WhatsApp
         </button>
         <button
           disabled={!hasPhone || !text.trim()}
           onClick={() => open('sms')}
-          className="rounded-full bg-lake-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+          className="btn-secondary"
         >
           Send via SMS
         </button>

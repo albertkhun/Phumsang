@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { getMyHomestays } from '../../api/ownerApi';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import { publicListingUrl } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 // Share link & QR: the public listing link, a printable QR code, and sharing.
 export default function Share() {
@@ -19,7 +19,7 @@ export default function Share() {
   }, []);
 
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
-  if (!homestays) return <Loader />;
+  if (!homestays) return <div className="page"><PageSkeleton /></div>;
 
   return (
     <div className="page">

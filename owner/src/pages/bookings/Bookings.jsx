@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import useBookingsData from './useBookingsData';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import SearchField from '../../components/common/SearchField';
@@ -17,6 +16,7 @@ import {
   paymentStatusTone,
 } from './bookingDisplay';
 import { todayLocal as todayStr } from '../../utils/format';
+import { ListSkeleton } from '../../components/common/Skeleton';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -113,7 +113,7 @@ export default function Bookings() {
         </div>
       </div>
 
-      {loading && <Loader label="Loading bookings" />}
+      {loading && <div className="mt-6"><ListSkeleton rows={6} mobile /></div>}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {!loading && !error && filtered.length === 0 && (

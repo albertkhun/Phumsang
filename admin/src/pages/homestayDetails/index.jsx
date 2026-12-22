@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getHomestay, updateHomestay, setHomestayStatus } from '../../api/adminApi';
-import Loader from '../../components/common/Loader';
-import { Badge, Field, Notice, StatCard } from '../../components/ui';
+import { Badge, Field, Notice, StatCard, BackLink } from '../../components/ui';
 import { inr } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 const GUEST_SITE_URL = import.meta.env.VITE_GUEST_SITE_URL || 'http://localhost:5173';
 const EDITABLE = ['title', 'description', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'kitchenCharge', 'boatPickupCharge', 'contactName', 'contactPhone'];
@@ -52,27 +53,27 @@ export default function HomestayDetails() {
     }
   };
 
-  if (!h) return <div className="px-4 py-6 md:px-10">{error ? <p className="text-red-600">{error}</p> : <Loader />}</div>;
+  if (!h) return <div className="page">{error ? <Notice tone="red">{error}</Notice> : <PageSkeleton />}</div>;
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="px-4 py-6 md:px-10 md:py-8">
-      <Link to="/homestays" className="text-sm text-lake-700">&larr; All homestays</Link>
+    <div className="page">
+      <BackLink to="/homestays">All homestays</BackLink>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl text-ink-900 md:text-3xl">{h.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-900 md:text-[28px]">{h.title}</h1>
           <p className="text-sm text-ink-500">{h.address}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge>
-          <a className="btn-secondary !px-4 !py-2" href={`${GUEST_SITE_URL}/homestays/${h._id}`} target="_blank" rel="noreferrer">
+          <a className="btn-secondary" href={`${GUEST_SITE_URL}/homestays/${h._id}`} target="_blank" rel="noreferrer">
             View public listing
           </a>
-          <button className="btn-secondary !px-4 !py-2" onClick={toggle}>
+          <button className="btn-secondary" onClick={toggle}>
             {h.status === 'active' ? 'Deactivate' : 'Activate'}
           </button>
           {!editing && (
-            <button className="btn-primary !px-4 !py-2" onClick={() => setEditing(true)}>
+            <button className="btn-primary" onClick={() => setEditing(true)}>
               Edit listing
             </button>
           )}
@@ -94,7 +95,7 @@ export default function HomestayDetails() {
             <div className="grid grid-cols-3 gap-1 md:grid-cols-4">
               {[h.coverImage, ...(h.images || [])].filter(Boolean).map((img, i) => (
                 <a key={img.url} href={img.url} target="_blank" rel="noreferrer" className={i === 0 ? 'col-span-2 row-span-2' : ''}>
-                  <img src={img.url} alt="" className="h-full w-full object-cover" />
+                  <img src={cldUrl(img.url, 500)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover" />
                 </a>
               ))}
             </div>
@@ -120,19 +121,19 @@ export default function HomestayDetails() {
             </form>
           ) : (
             <div className="card p-5">
-              <h2 className="font-display text-lg text-ink-900">About</h2>
+              <h2 className="font-semibold text-lg text-ink-900">About</h2>
               <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{h.description}</p>
               <h3 className="mt-5 text-sm font-semibold text-ink-900">Amenities</h3>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(h.amenities || []).length === 0 && <span className="text-sm text-ink-500">None listed.</span>}
-                {(h.amenities || []).map((a) => <Badge key={a} tone="lake">{a}</Badge>)}
+                {(h.amenities || []).map((a) => <Badge key={a} tone="ink">{a}</Badge>)}
               </div>
             </div>
           )}
         </div>
 
         <aside className="flex flex-col gap-4">
-          <div className="card divide-y divide-ink-500/10 px-5 text-sm">
+          <div className="card divide-y divide-line px-5 text-sm">
             {[
               ['Day price', `${inr(h.dayPrice)} / person`],
               ['Night price', `${inr(h.nightPrice)} / person`],

@@ -7,13 +7,13 @@ const statusTone = { confirmed: 'green', completed: 'ink', cancelled: 'red', pen
 export default function BookingHistory({ bookings, showCustomer = false, title = 'Booking history', empty = 'No bookings yet.' }) {
   return (
     <section className="card p-5">
-      <h2 className="font-display text-lg text-ink-900">{title}</h2>
-      <div className="mt-2 divide-y divide-ink-500/10">
+      <h2 className="font-semibold text-lg text-ink-900">{title}</h2>
+      <div className="mt-2 divide-y divide-line">
         {bookings.length === 0 && <p className="py-4 text-sm text-ink-500">{empty}</p>}
         {bookings.map((b) => (
-          <Link key={b._id} to={`/bookings/${encodeURIComponent(b.bookingId)}`} className="flex items-start justify-between gap-3 py-3 hover:bg-lake-50/50">
+          <Link key={b._id} to={`/bookings/${encodeURIComponent(b.bookingId)}`} className="flex items-start justify-between gap-3 py-3 hover:bg-sand-50">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-lake-700">{b.bookingId}</p>
+              <p className="text-sm font-mono font-medium text-ink-900">{b.bookingId}</p>
               <p className="truncate text-xs text-ink-700">
                 {b.homestay?.title}
                 {showCustomer && ` · ${b.guest?.fullName} (${formatPhone(b.contactPhone)})`}

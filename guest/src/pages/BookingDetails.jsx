@@ -5,6 +5,7 @@ import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import { EmptyState, StatusChip } from '../components/common/PageBits';
 import { getBookingById, cancelBooking } from '../api/bookingApi';
+import { cldUrl } from '../utils/image';
 
 function formatDate(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -117,7 +118,7 @@ export default function BookingDetails() {
           {/* Photo header */}
           <div className="relative mb-10 h-[260px] overflow-hidden rounded-lg bg-surface-container md:h-[340px]">
             {booking.homestay?.coverImage?.url && (
-              <img src={booking.homestay.coverImage.url} alt={booking.homestay?.title} className="h-full w-full object-cover" />
+              <img src={cldUrl(booking.homestay.coverImage.url, 1000)} decoding="async" alt={booking.homestay?.title} className="h-full w-full object-cover" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/25 to-transparent" />
             <div className="absolute left-5 top-5">

@@ -5,8 +5,8 @@ import { inr2 } from '../../utils/format';
 // The same structure is exported to Excel/PDF on the server.
 
 const SERIES = [
-  { key: 'online', label: 'Online', color: '#0d9488' },
-  { key: 'offline', label: 'Offline', color: '#d97706' },
+  { key: 'online', label: 'Online', color: '#D71A27' },
+  { key: 'offline', label: 'Offline', color: '#9CA3AF' },
 ];
 
 export const formatCell = (value, type) => {
@@ -23,8 +23,8 @@ export function SummaryCards({ summary }) {
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {summary.map((s) => (
         <div key={s.label} className="card p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-500">{s.label}</p>
-          <p className="mt-1 font-display text-xl font-semibold text-ink-900">{formatCell(s.value, s.type)}</p>
+          <p className="text-xs font-medium text-ink-500 md:text-sm">{s.label}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-ink-900 md:text-2xl">{formatCell(s.value, s.type)}</p>
         </div>
       ))}
     </div>
@@ -52,7 +52,7 @@ export function MonthlyChart({ rows }) {
   return (
     <div className="card p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-display text-lg text-ink-900">Monthly bookings</h3>
+        <h3 className="font-semibold text-lg text-ink-900">Monthly bookings</h3>
         <div className="flex gap-4 text-xs text-ink-700" aria-label="Legend">
           {SERIES.map((s) => (
             <span key={s.key} className="flex items-center gap-1.5">
@@ -69,7 +69,7 @@ export function MonthlyChart({ rows }) {
             return (
               <g key={i}>
                 <line x1={pad.left} x2={W - pad.right} y1={y(v)} y2={y(v)} stroke="#e5e7eb" strokeWidth="1" />
-                <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6e7977">{v}</text>
+                <text x={pad.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6b7280">{v}</text>
               </g>
             );
           })}
@@ -82,7 +82,7 @@ export function MonthlyChart({ rows }) {
             const offlineTop = y(online + offline);
             return (
               <g key={r.month} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-                <rect x={pad.left + slot * i} y={pad.top} width={slot} height={innerH} fill={hover === i ? '#f1f5f9' : 'transparent'} />
+                <rect x={pad.left + slot * i} y={pad.top} width={slot} height={innerH} fill={hover === i ? '#f3f4f6' : 'transparent'} />
                 {online > 0 && (
                   <path
                     d={roundedTop(x, onlineTop, barW, y(0) - onlineTop, offline ? 0 : 4)}
@@ -93,16 +93,16 @@ export function MonthlyChart({ rows }) {
                   <path d={roundedTop(x, offlineTop, barW, y(online) - offlineTop - gap, 4)} fill={SERIES[1].color} />
                 )}
                 {i % labelEvery === 0 && (
-                  <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#6e7977">{monthLabel(r.month)}</text>
+                  <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#6b7280">{monthLabel(r.month)}</text>
                 )}
               </g>
             );
           })}
-          <line x1={pad.left} x2={W - pad.right} y1={y(0)} y2={y(0)} stroke="#cbd5e1" strokeWidth="1" />
+          <line x1={pad.left} x2={W - pad.right} y1={y(0)} y2={y(0)} stroke="#d1d5db" strokeWidth="1" />
         </svg>
         {hover !== null && rows[hover] && (
           <div
-            className="pointer-events-none absolute top-0 rounded-lg bg-white px-3 py-2 text-xs shadow-lift ring-1 ring-ink-500/10"
+            className="pointer-events-none absolute top-0 rounded-lg bg-white px-3 py-2 text-xs shadow-lift ring-1 ring-line"
             style={{ left: `${Math.min(80, ((pad.left + slot * hover + slot / 2) / W) * 100)}%` }}
           >
             <p className="font-semibold text-ink-900">{monthLabel(rows[hover].month)}</p>
@@ -133,7 +133,7 @@ export function ReportTable({ section, limit = 50 }) {
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between px-4 pt-4 md:px-5">
-        <h3 className="font-display text-lg text-ink-900">{section.title}</h3>
+        <h3 className="font-semibold text-lg text-ink-900">{section.title}</h3>
         <span className="text-xs text-ink-500">{section.rows.length} rows</span>
       </div>
       <div className="mt-3 overflow-x-auto">
@@ -152,7 +152,7 @@ export function ReportTable({ section, limit = 50 }) {
               <tr><td colSpan={section.columns.length} className="px-4 py-6 text-center text-ink-500">No data for this period.</td></tr>
             )}
             {rows.map((r, i) => (
-              <tr key={i} className="border-t border-ink-500/10">
+              <tr key={i} className="border-t border-line">
                 {section.columns.map((c) => (
                   <td key={c.key} className={`whitespace-nowrap px-4 py-2 text-ink-700 ${['money', 'number'].includes(c.type) ? 'text-right tabular-nums' : ''}`}>
                     {formatCell(r[c.key], c.type)}
@@ -164,7 +164,7 @@ export function ReportTable({ section, limit = 50 }) {
         </table>
       </div>
       {section.rows.length > limit && (
-        <button className="w-full border-t border-ink-500/10 py-2.5 text-sm font-medium text-lake-700" onClick={() => setAll((a) => !a)}>
+        <button className="w-full border-t border-line py-2.5 text-sm font-medium text-lake-700" onClick={() => setAll((a) => !a)}>
           {all ? 'Show fewer' : `Show all ${section.rows.length}`}
         </button>
       )}

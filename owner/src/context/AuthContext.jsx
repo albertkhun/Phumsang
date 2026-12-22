@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { getMe } from '../api/authApi';
 
 const AuthContext = createContext(null);
@@ -56,10 +56,15 @@ export function AuthProvider({ children }) {
   // get through - a guest who logs in here (even correctly) is not an owner.
   const isApprovedOwner = !!user && user.role === 'owner' && user.isApprovedOwner;
 
+  // Same object until something in it changes, so consumers don't re-render
+  // every time the provider does.
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, isApprovedOwner, loading, login, logout, refreshUser }),
+    [user, isApprovedOwner, loading, login, logout, refreshUser]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{ user, isAuthenticated: !!user, isApprovedOwner, loading, login, logout, refreshUser }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

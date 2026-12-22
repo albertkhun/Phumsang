@@ -1,8 +1,8 @@
 // Phumsang brand logo (image based). Files live in /public:
-//   logo-compact.png        → dark text, for light backgrounds   (default)
-//   logo-compact-light.png  → white text, for photos / dark areas
-//   logo.png                → full lockup with "Stay close to nature" (dark)
-//   logo-light.png          → full lockup with tagline (light)
+//   logo-compact.webp       → dark text, for light backgrounds   (default)
+//   logo-compact-light.webp → white text, for photos / dark areas
+//   logo.webp               → full lockup with "Stay close to nature" (dark)
+//   logo-light.webp         → full lockup with tagline (light)
 //
 //   tone="dark"  → on light backgrounds (default)
 //   tone="light" → on photos / dark sections
@@ -18,8 +18,8 @@ const SIZES = {
 export default function Logo({ className = '', tone = 'dark', size = 'md', tagline = false }) {
   const light = tone === 'light';
   const src = tagline
-    ? light ? '/logo-light.png' : '/logo.png'
-    : light ? '/logo-compact-light.png' : '/logo-compact.png';
+    ? light ? '/logo-light.webp' : '/logo.webp'
+    : light ? '/logo-compact-light.webp' : '/logo-compact.webp';
 
   return (
     <img

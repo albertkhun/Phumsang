@@ -34,4 +34,18 @@ apiClient.interceptors.response.use(
   }
 );
 
+// Identical GETs already in flight share one request (e.g. several
+// components asking for the same list as a page mounts). Requests with an
+// AbortSignal are left alone, since one caller could cancel the others.
+const inflight = new Map();
+const plainGet = apiClient.get.bind(apiClient);
+apiClient.get = (url, config = {}) => {
+  if (config.signal) return plainGet(url, config);
+  const key = `${url}?${JSON.stringify(config.params || {})}`;
+  if (!inflight.has(key)) {
+    inflight.set(key, plainGet(url, config).finally(() => inflight.delete(key)));
+  }
+  return inflight.get(key);
+};
+
 export default apiClient;

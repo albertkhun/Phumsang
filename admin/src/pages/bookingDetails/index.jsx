@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getBookingDetails } from '../../api/adminApi';
-import Loader from '../../components/common/Loader';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { SourceBadge } from '../../components/notifications/BookingAlertSummary';
-import { Badge } from '../../components/ui';
+import { Badge, BackLink, Notice } from '../../components/ui';
 import { inr, inr2, fmtDate, fmtDateTime, formatPhone, titleCase } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 const Row = ({ label, children }) => (
   <div className="flex items-start justify-between gap-4 py-2.5">
@@ -33,21 +33,21 @@ export default function BookingDetails() {
   const offline = b?.source === 'offline';
 
   return (
-    <div className="px-4 py-6 md:px-10 md:py-8">
-      <Link to="/bookings" className="text-sm text-lake-700">&larr; All bookings</Link>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
-      {!b && !error && <Loader label="Loading booking..." />}
+    <div className="page">
+      <BackLink to="/bookings">All bookings</BackLink>
+      {error && <div className="mt-4"><Notice tone="red">{error}</Notice></div>}
+      {!b && !error && <PageSkeleton />}
       {b && (
         <div className="mt-3 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-lake-600">{b.bookingId}</p>
+              <p className="meta text-ink-700">{b.bookingId}</p>
               <SourceBadge source={b.source} />
               {b.channel && <Badge tone="amber">{titleCase(b.channel)}</Badge>}
             </div>
-            <h1 className="font-display text-2xl text-ink-900 md:text-3xl">{b.homestay?.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink-900 md:text-[28px]">{b.homestay?.title}</h1>
 
-            <div className="card mt-5 divide-y divide-ink-500/10 px-5">
+            <div className="card mt-5 divide-y divide-line px-5">
               <Row label="Customer">
                 {b.guest?.fullName || b.guestName || 'Guest'}
                 {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No Phumsang account</span>}
@@ -78,7 +78,7 @@ export default function BookingDetails() {
               <Row label={offline ? 'Entered by owner' : 'Confirmed'}>{fmtDateTime(b.confirmedAt || b.createdAt)}</Row>
             </div>
 
-            <div className="card mt-4 divide-y divide-ink-500/10 px-5">
+            <div className="card mt-4 divide-y divide-line px-5">
               <Row label="Total booking amount">{inr(a.totalAmount)}</Row>
               {a.discountAmount > 0 && (
                 <Row label={`Coupon ${a.couponCode || ''}`}>
@@ -93,7 +93,7 @@ export default function BookingDetails() {
             </div>
 
             {!offline && b.payment?.status === 'paid' && (
-              <div className="card mt-4 divide-y divide-ink-500/10 px-5">
+              <div className="card mt-4 divide-y divide-line px-5">
                 <Row label="Platform fee (incl. GST)">{inr2(a.platformFee)}</Row>
                 <Row label="Owner payout (Phumsang → owner)">{inr2(a.ownerPayout)}</Row>
                 <Row label="Payout status">
@@ -114,7 +114,7 @@ export default function BookingDetails() {
           </div>
 
           <div>
-            <h2 className="font-display text-xl text-ink-900">Send messages</h2>
+            <h2 className="font-semibold text-xl text-ink-900">Send messages</h2>
             <p className="text-sm text-ink-500">Nothing is sent automatically. Review, then send from WhatsApp or SMS.</p>
             <div className="mt-3 flex flex-col gap-4">
               {b.messages.length === 0 && <p className="text-sm text-ink-500">No messages for a booking in this state.</p>}

@@ -1,30 +1,33 @@
+import { Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { PageSkeleton } from '../components/common/Skeleton';
 import AppLayout from '../components/layout/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
+import lazyPage from '../utils/lazyPage';
 
 import Login from '../pages/auth';
 import Handoff from '../pages/auth/Handoff';
-import NotApproved from '../pages/auth/NotApproved';
+const NotApproved = lazyPage(() => import('../pages/auth/NotApproved'));
 import Dashboard from '../pages/dashboard/Dashboard';
-import HomestaysList from '../pages/homestays/HomestaysList';
-import HomestayDetailPage from '../pages/homestays/HomestayDetailPage';
-import HomestayWizard from '../pages/homestays/HomestayWizard';
-import Calendar from '../pages/calendar/Calendar';
-import Bookings from '../pages/bookings/Bookings';
-import BookingDetailPage from '../pages/bookings/BookingDetailPage';
-import History from '../pages/history/History';
-import Customers from '../pages/customers/Customers';
-import Settings from '../pages/settings/Settings';
-import Support from '../pages/settings/Support';
-import AcceptInvite from '../pages/auth/AcceptInvite';
-import NewBooking from '../pages/bookings/NewBooking';
-import CustomerDetails from '../pages/customers/CustomerDetails';
-import Pricing from '../pages/pricing/Pricing';
-import Discounts from '../pages/discounts/Discounts';
-import Share from '../pages/share/Share';
-import Reports from '../pages/reports/Reports';
-import Notifications from '../pages/notifications/Notifications';
-import Plan from '../pages/plan/Plan';
+const HomestaysList = lazyPage(() => import('../pages/homestays/HomestaysList'));
+const HomestayDetailPage = lazyPage(() => import('../pages/homestays/HomestayDetailPage'));
+const HomestayWizard = lazyPage(() => import('../pages/homestays/HomestayWizard'));
+const Calendar = lazyPage(() => import('../pages/calendar/Calendar'));
+const Bookings = lazyPage(() => import('../pages/bookings/Bookings'));
+const BookingDetailPage = lazyPage(() => import('../pages/bookings/BookingDetailPage'));
+const History = lazyPage(() => import('../pages/history/History'));
+const Customers = lazyPage(() => import('../pages/customers/Customers'));
+const Settings = lazyPage(() => import('../pages/settings/Settings'));
+const Support = lazyPage(() => import('../pages/settings/Support'));
+const AcceptInvite = lazyPage(() => import('../pages/auth/AcceptInvite'));
+const NewBooking = lazyPage(() => import('../pages/bookings/NewBooking'));
+const CustomerDetails = lazyPage(() => import('../pages/customers/CustomerDetails'));
+const Pricing = lazyPage(() => import('../pages/pricing/Pricing'));
+const Discounts = lazyPage(() => import('../pages/discounts/Discounts'));
+const Share = lazyPage(() => import('../pages/share/Share'));
+const Reports = lazyPage(() => import('../pages/reports/Reports'));
+const Notifications = lazyPage(() => import('../pages/notifications/Notifications'));
+const Plan = lazyPage(() => import('../pages/plan/Plan'));
 import ProGate, { AddHomestayGate } from '../components/common/ProGate';
 
 const CUSTOMERS_PITCH =
@@ -33,6 +36,7 @@ const REPORTS_PITCH = 'Monthly bookings, revenue, payouts and offline bookings â
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<div className="page"><PageSkeleton /></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/not-approved" element={<NotApproved />} />
@@ -104,5 +108,6 @@ export default function AppRoutes() {
         <Route path="/support" element={<Support />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

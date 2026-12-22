@@ -1,4 +1,5 @@
 const { Resend } = require('resend');
+const { withTimeout } = require('../utils/withTimeout');
 const env = require('../config/env');
 
 // Transactional email through Resend (free plan: 3,000/month, 100/day).
@@ -27,7 +28,11 @@ const sendEmail = async ({ to, subject, html, text }) => {
   }
 
   try {
-    const { data, error } = await getClient().emails.send({ from: env.mailFrom, to, subject, html, text });
+    const { data, error } = await withTimeout(
+      getClient().emails.send({ from: env.mailFrom, to, subject, html, text }),
+      10000,
+      'Email'
+    );
     if (error) throw new Error(error.message || 'Resend rejected the email.');
     return { status: 'sent', id: data && data.id };
   } catch (err) {

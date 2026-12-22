@@ -17,6 +17,7 @@ import { priceFor } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
 import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
+import { cldUrl } from '../utils/image';
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DATE_STRIP_LENGTH = 13;
@@ -584,7 +585,7 @@ export default function HomestayDetail() {
             onTouchEnd={handleTouchEnd}
           >
             <img
-              src={allPhotos[photoIndex]?.url}
+              src={cldUrl(allPhotos[photoIndex]?.url, 900)}
               alt={`${homestay.title} photo ${photoIndex + 1}`}
               className="h-full w-full select-none object-cover"
               draggable={false}
@@ -803,7 +804,7 @@ export default function HomestayDetail() {
               onClick={openPhotoViewer}
               className={`group relative overflow-hidden bg-surface-container ${gallery.length ? 'col-span-2 row-span-2' : 'col-span-4 row-span-2'}`}
             >
-              <img src={homestay.coverImage?.url} alt={homestay.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+              <img src={cldUrl(homestay.coverImage?.url, 1200)} alt={homestay.title} fetchpriority="high" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
             </button>
             {gallery.slice(0, 4).map((img, i) => (
               <button
@@ -817,7 +818,7 @@ export default function HomestayDetail() {
                   gallery.length === 1 ? 'col-span-2 row-span-2' : gallery.length === 2 ? 'col-span-2' : gallery.length === 3 && i === 2 ? 'col-span-2' : ''
                 }`}
               >
-                <img src={img.url} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                <img src={cldUrl(img.url, 600)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                 {i === 3 && gallery.length > 4 && (
                   <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-[24px] text-white font-display font-bold">
                     +{gallery.length - 4} more
@@ -1033,7 +1034,7 @@ export default function HomestayDetail() {
             onTouchEnd={handleTouchEnd}
           >
             <img
-              src={allPhotos[photoIndex]?.url}
+              src={cldUrl(allPhotos[photoIndex]?.url, 1600)}
               alt={`${homestay.title} photo ${photoIndex + 1}`}
               className="h-auto max-h-full w-auto max-w-full select-none rounded-md object-contain"
               draggable={false}

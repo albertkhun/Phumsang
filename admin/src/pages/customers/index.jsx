@@ -4,8 +4,8 @@ import { listCustomers } from '../../api/adminApi';
 export default function Customers() {
   return (
     <PeopleList
-      title="Customer Management"
-      subtitle="Registered customers. Bookings made without an account appear under Booking Management."
+      title="Customers"
+      subtitle="Registered customers. Bookings made without an account are under Bookings."
       fetcher={listCustomers}
       basePath="/customers"
       extraColumns={[{ key: 'bookings', header: 'Bookings', render: (u) => u.bookingCount }]}

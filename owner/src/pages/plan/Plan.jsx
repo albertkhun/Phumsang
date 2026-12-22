@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
-import Loader from '../../components/common/Loader';
 import Icon from '../../components/common/Icon';
 import usePlan from '../../hooks/usePlan';
 import { useAuth } from '../../context/AuthContext';
 import { startSubscriptionCheckout, setListedHomestay } from '../../api/ownerApi';
 import { inr, fmtDate } from '../../utils/format';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 // What each plan includes (kept in step with backend/services/subscriptionService.js).
 // What each plan includes (kept in step with backend/services/subscriptionService.js).
@@ -69,7 +69,7 @@ export default function Plan() {
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error && !data) return <p className="page text-sm text-red-600">{error}</p>;
-  if (!data) return <Loader />;
+  if (!data) return <div className="page"><PageSkeleton /></div>;
 
   return (
     <div className="page">

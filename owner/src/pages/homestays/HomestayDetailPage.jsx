@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { publicListingUrl, inr } from '../../utils/format';
 import useOwnerHomestays from './useOwnerHomestays';
-import Loader from '../../components/common/Loader';
 import PageHeader, { BackLink } from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import LocationMap from '../../components/common/LocationMap';
@@ -10,6 +9,8 @@ import Status from '../../components/common/Status';
 import SlotDot from '../../components/common/SlotDot';
 import { getAmenityIcon } from '../../utils/amenityIcons';
 import { homestayStatusTone, homestayStatusLabel } from './HomestaysList';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 function Row({ label, children }) {
   return (
@@ -25,7 +26,7 @@ export default function HomestayDetailPage() {
   const { homestays, loading, error } = useOwnerHomestays();
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  if (loading) return <Loader label="Loading homestay" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
   if (error) return <p className="page text-sm text-red-600">{error}</p>;
 
   const homestay = homestays.find((h) => h._id === id);
@@ -73,7 +74,7 @@ export default function HomestayDetailPage() {
           <div className="mt-6 sm:hidden">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sand-100">
               <img
-                src={allPhotos[photoIndex]?.url}
+                src={cldUrl(allPhotos[photoIndex]?.url, 800)}
                 alt={`${homestay.title} photo ${photoIndex + 1}`}
                 className="h-full w-full object-cover"
               />
@@ -105,11 +106,11 @@ export default function HomestayDetailPage() {
 
           <div className="mt-6 hidden h-96 gap-2 overflow-hidden rounded-xl sm:grid sm:grid-cols-[3fr_2fr_2fr] sm:grid-rows-2">
             <div className="col-start-1 row-span-2 overflow-hidden bg-sand-100">
-              <img src={allPhotos[0]?.url} alt={homestay.title} className="h-full w-full object-cover" />
+              <img src={cldUrl(allPhotos[0]?.url, 1200)} alt={homestay.title} className="h-full w-full object-cover" />
             </div>
             {allPhotos.slice(1, 5).map((img, i) => (
               <div key={img.publicId || i} className="overflow-hidden bg-sand-100">
-                <img src={img.url} alt="" className="h-full w-full object-cover" />
+                <img src={cldUrl(img.url, 500)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover" />
               </div>
             ))}
           </div>

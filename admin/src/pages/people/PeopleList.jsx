@@ -1,38 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setUserStatus } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, useDebounced } from '../../components/ui';
+import { Page, SearchInput, FilterPills, DataList, Badge, LoadMore, useDebounced } from '../../components/ui';
+import usePagedList from '../../hooks/usePagedList';
 import { fmtShortDate, formatPhone } from '../../utils/format';
 
-// Shared list for Customer Management and Owner Management.
+// Shared list for the Customers and Owners pages.
 export default function PeopleList({ title, subtitle, fetcher, basePath, extraFilters, extraColumns = [], cardExtra }) {
   const [status, setStatus] = useState('all');
   const [extra, setExtra] = useState('all');
   const [q, setQ] = useState('');
   const debouncedQ = useDebounced(q);
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [togglingId, setTogglingId] = useState(null);
+  const [toggleError, setToggleError] = useState('');
   const navigate = useNavigate();
 
-  const load = useCallback(() => {
-    setLoading(true);
-    fetcher({ status, q: debouncedQ, ...(extraFilters ? { [extraFilters.param]: extra } : {}) })
-      .then((res) => setRows(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [fetcher, status, debouncedQ, extra, extraFilters]);
-  useEffect(load, [load]);
+  const params = useMemo(
+    () => ({ status, q: debouncedQ, ...(extraFilters ? { [extraFilters.param]: extra } : {}) }),
+    [status, debouncedQ, extra, extraFilters]
+  );
+  const { rows, setRows, loading, loadingMore, error: loadError, hasMore, loadMore } = usePagedList(fetcher, params);
+  const error = loadError || toggleError;
 
   const toggle = async (e, u) => {
     e.stopPropagation();
     setTogglingId(u._id);
+    setToggleError('');
+    // Show the new status straight away; undo it if the server refuses.
+    const flip = (isActive) => setRows((prev) => prev.map((r) => (r._id === u._id ? { ...r, isActive } : r)));
+    flip(!u.isActive);
     try {
       await setUserStatus(u._id, !u.isActive);
-      load();
     } catch (err) {
-      setError(err.message);
+      flip(u.isActive);
+      setToggleError(err.message);
     } finally {
       setTogglingId(null);
     }
@@ -41,7 +42,7 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
     <button
       onClick={(e) => toggle(e, u)}
       disabled={togglingId === u._id}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium ${u.isActive ? 'bg-red-50 text-red-600' : 'bg-lake-50 text-lake-700'}`}
+      className={u.isActive ? 'btn-sm-danger' : 'btn-sm-success'}
     >
       {u.isActive ? 'Deactivate' : 'Activate'}
     </button>
@@ -51,8 +52,8 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
     <Page title={title} subtitle={subtitle}>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap gap-2">
-          <FilterPills value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
-          {extraFilters && <FilterPills value={extra} onChange={setExtra} options={extraFilters.options} />}
+          <FilterPills label="Status" value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
+          {extraFilters && <FilterPills label="Plan" value={extra} onChange={setExtra} options={extraFilters.options} />}
         </div>
         <SearchInput value={q} onChange={setQ} placeholder="Name, phone or email" className="md:w-80" />
       </div>
@@ -62,6 +63,7 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
           loading={loading}
           error={error}
           emptyTitle="No one found"
+          emptyIcon="person_search"
           onRowClick={(u) => navigate(`${basePath}/${u._id}`)}
           columns={[
             { key: 'name', header: 'Name', render: (u) => <><p className="font-medium text-ink-900">{u.fullName || '—'}</p><p className="text-xs text-ink-500">{u.email}</p></> },
@@ -84,6 +86,7 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
             </>
           )}
         />
+        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
       </div>
     </Page>
   );

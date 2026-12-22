@@ -14,6 +14,7 @@ const { Coupon, CouponHomestay } = require('./Coupon');
 const Banner = require('./Banner');
 const OwnerSubscription = require('./OwnerSubscription');
 const HomestayDiscount = require('./HomestayDiscount');
+const PushSubscription = require('./PushSubscription');
 
 // Homestay → owner
 Homestay.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'RESTRICT' });
@@ -42,6 +43,10 @@ Favorite.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelet
 
 // Notifications
 Notification.belongsTo(User, { as: 'recipient', foreignKey: 'recipientId', onDelete: 'CASCADE' });
+
+// Web Push devices (removed with their user)
+PushSubscription.belongsTo(User, { as: 'user', foreignKey: 'userId', onDelete: 'CASCADE' });
+User.hasMany(PushSubscription, { as: 'pushSubscriptions', foreignKey: 'userId' });
 
 // Partner applications
 PartnerApplication.belongsTo(User, {
@@ -99,4 +104,5 @@ module.exports = {
   Banner,
   OwnerSubscription,
   HomestayDiscount,
+  PushSubscription,
 };

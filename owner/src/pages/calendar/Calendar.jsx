@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useCalendarFlow from './useCalendarFlow';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PhoneInput from '../../components/common/PhoneInput';
 import PageHeader from '../../components/common/PageHeader';
@@ -11,6 +10,7 @@ import { PeriodToggle } from '../../components/common/PeriodToggle';
 import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
 import { CHANNELS, inr, todayLocal } from '../../utils/format';
 import { priceOn, hasDiscountOn } from '../../utils/pricing';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -68,7 +68,7 @@ export default function Calendar() {
 
   const [selectedDate, setSelectedDate] = useState(null);
 
-  if (loading) return <Loader label="Loading calendar" />;
+  if (loading) return <div className="page"><PageSkeleton /></div>;
 
   if (homestays.length === 0) {
     return (

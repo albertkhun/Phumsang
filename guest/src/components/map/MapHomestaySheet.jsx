@@ -4,6 +4,7 @@ import HomestayCard from '../common/HomestayCard';
 import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from '../common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../common/OfferBadge';
+import { cldUrl } from '../../utils/image';
 
 // Space the mobile BottomNav takes at the bottom of the screen.
 export const NAV_SPACE = 'calc(max(10px, env(safe-area-inset-bottom)) + 72px)';
@@ -41,7 +42,7 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
     <article className="flex gap-3">
       <div className="relative h-[116px] w-[116px] shrink-0">
         <Link to={`/homestays/${id}`} className="block h-full w-full overflow-hidden rounded-2xl bg-surface-container">
-          <img alt={homestay.title} className="h-full w-full object-cover" src={homestay.coverImage?.url} />
+          <img alt={homestay.title} className="h-full w-full object-cover" src={cldUrl(homestay.coverImage?.url, 600)} decoding="async" />
         </Link>
         <FavoriteButton
           isFavorite={isFavorite}

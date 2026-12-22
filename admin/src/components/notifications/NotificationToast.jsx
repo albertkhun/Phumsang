@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../context/NotificationContext';
 import { notificationLink } from './NotificationItem';
 import BookingAlertSummary, { SourceBadge } from './BookingAlertSummary';
+import Icon from '../common/Icon';
 
 // Pop-up shown the instant a new notification arrives over the socket.
 export default function NotificationToast() {
@@ -22,12 +23,12 @@ export default function NotificationToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 top-4 z-[60] w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl bg-white p-4 shadow-2xl ring-1 ring-lake-600/30"
+      className="fixed right-4 top-[calc(env(safe-area-inset-top)+1rem)] z-[60] w-[22rem] max-w-[calc(100vw-2rem)] animate-rise rounded-xl border border-line bg-white p-4 shadow-lift"
     >
       <div className="flex items-start justify-between gap-2">
         <button onClick={go} className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-sm font-semibold text-ink-900">{toast.title}</p>
+            <p className="text-sm font-medium text-ink-900">{toast.title}</p>
             {isBooking && <SourceBadge source={toast.data?.source} />}
           </div>
           {isBooking ? (
@@ -35,12 +36,13 @@ export default function NotificationToast() {
           ) : (
             <p className="mt-1 text-xs text-ink-700">{toast.message}</p>
           )}
-          <p className="mt-2 text-xs font-medium text-lake-700">
-            {toast.entity?.kind === 'application' ? 'View application' : toast.entity?.kind === 'owner' ? 'View owner' : 'View booking'} &rarr;
+          <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-lake-800">
+            {toast.entity?.kind === 'application' ? 'View application' : toast.entity?.kind === 'owner' ? 'View owner' : 'View booking'}
+            <Icon name="chevron_right" size={16} />
           </p>
         </button>
-        <button onClick={dismissToast} aria-label="Dismiss" className="text-lg leading-none text-ink-500 hover:text-ink-900">
-          &times;
+        <button onClick={dismissToast} aria-label="Dismiss" className="btn-ghost -mr-2 -mt-2 h-9 w-9 shrink-0 px-0">
+          <Icon name="close" />
         </button>
       </div>
     </div>

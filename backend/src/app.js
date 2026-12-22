@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const compression = require('compression');
 const env = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -24,6 +25,8 @@ const app = express();
 if (env.trustProxy) app.set('trust proxy', env.trustProxy);
 
 app.use(helmet());
+// Gzip JSON responses; list endpoints shrink to a fraction of their size.
+app.use(compression());
 app.use(
   cors({
     origin: env.corsOrigin,
@@ -37,7 +40,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 if (env.nodeEnv !== 'test') {
-  app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
+  // `combined` plus response time, so slow endpoints show up in the logs.
+  app.use(morgan(env.nodeEnv === 'production' ? ':remote-addr ":method :url HTTP/:http-version" :status :res[content-length] - :response-time ms ":user-agent"' : 'dev'));
 }
 
 // /api/health is the same check reachable through the Vercel /api proxy.

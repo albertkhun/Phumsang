@@ -107,6 +107,20 @@ const env = {
   // API starts cloudflared next to itself so the tunnel's public hostname
   // (e.g. https://api.phumsang.in) reaches this process. Unset = no tunnel.
   cloudflareTunnelToken: (process.env.CLOUDFLARE_TUNNEL_TOKEN || '').trim() || undefined,
+
+  // Web Push (VAPID) for browser/phone alerts. Free, no third-party account:
+  // generate a pair once with `npx web-push generate-vapid-keys`. Without the
+  // keys, push is off and notifications stay in-app only. The subject must be
+  // an https: URL or a mailto: address; it is sent to the browser push
+  // services so they can contact the sender if something goes wrong.
+  push: (() => {
+    const publicKey = (process.env.VAPID_PUBLIC_KEY || '').trim();
+    const privateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
+    const adminUrl = process.env.ADMIN_PORTAL_URL || '';
+    const subject = (process.env.VAPID_SUBJECT || '').trim()
+      || (/^https:\/\//.test(adminUrl) ? adminUrl : 'mailto:admin@phumsang.in');
+    return { publicKey, privateKey, subject, enabled: !!(publicKey && privateKey) };
+  })(),
 };
 
 // The value handed to cors() and Socket.IO. Production never allows every

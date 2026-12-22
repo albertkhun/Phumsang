@@ -7,8 +7,8 @@ const planBadge = (u) => <Badge tone={u.plan === 'pro' ? 'violet' : 'ink'}>{u.pl
 export default function Owners() {
   return (
     <PeopleList
-      title="Owner Management"
-      subtitle="Approved homestay owners. Switch plans after payment is received outside the app."
+      title="Owners"
+      subtitle="Approved homestay owners. Change a plan once payment is received outside the app."
       fetcher={listOwners}
       basePath="/owners"
       extraFilters={{ param: 'plan', options: [{ value: 'all', label: 'Any plan' }, { value: 'basic', label: 'Basic' }, { value: 'pro', label: 'Pro' }] }}

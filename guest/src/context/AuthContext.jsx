@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { getMe } from '../api/authApi';
 
 const AuthContext = createContext(null);
@@ -52,10 +52,15 @@ export function AuthProvider({ children }) {
   // Google sign-ups must add a phone number before using the app.
   const needsPhone = !!user && !user.phone;
 
+  // Same object until something in it changes, so consumers don't re-render
+  // every time the provider does.
+  const value = useMemo(
+    () => ({ user, isAuthenticated: !!user, needsPhone, loading, login, logout, updateUser }),
+    [user, needsPhone, loading, login, logout, updateUser]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{ user, isAuthenticated: !!user, needsPhone, loading, login, logout, updateUser }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

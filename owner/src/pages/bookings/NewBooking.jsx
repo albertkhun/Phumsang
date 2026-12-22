@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyHomestays, createOfflineBooking } from '../../api/ownerApi';
 import PhoneInput from '../../components/common/PhoneInput';
-import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
@@ -11,6 +10,7 @@ import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
 import { inr, CHANNELS, todayLocal } from '../../utils/format';
 import { formatDate } from './bookingDisplay';
 import { priceOn, hasDiscountOn } from '../../utils/pricing';
+import { PageSkeleton } from '../../components/common/Skeleton';
 
 // Add manual booking: phone / WhatsApp / walk-in / Instagram bookings.
 // Saved as an offline booking; the selected slots are blocked automatically.
@@ -91,7 +91,7 @@ export default function NewBooking() {
     }
   };
 
-  if (!homestays && !error) return <Loader />;
+  if (!homestays && !error) return <div className="page"><PageSkeleton /></div>;
   if (homestays && homestays.length === 0) {
     return (
       <div className="page">

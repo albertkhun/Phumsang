@@ -6,7 +6,11 @@ export default function FoundingPartnerBanner() {
   return (
     <div className="grid overflow-hidden rounded-3xl bg-[#FFF0F0] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-center xl:grid-cols-[280px_minmax(0,1fr)_auto]">
       <img
-        src="/founding-partner-house.jpg"
+        src="/founding-partner-house.webp"
+        width="512"
+        height="512"
+        loading="lazy"
+        decoding="async"
         alt="Illustration of a wooden stilt house on Loktak Lake"
         className="mx-auto w-full max-w-md mix-blend-multiply [mask-image:radial-gradient(ellipse_at_center,black_62%,transparent_100%)]"
       />

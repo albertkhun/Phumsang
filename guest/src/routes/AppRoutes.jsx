@@ -1,28 +1,31 @@
+import { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import ProtectedRoute from './ProtectedRoute';
+import lazyPage from '../utils/lazyPage';
 import { useAuth } from '../context/AuthContext';
 
 import Home from '../pages/Home';
-import Explore from '../pages/Explore';
-import ExploreMap from '../pages/ExploreMap';
-import SearchHomestays from '../pages/SearchHomestays';
-import SearchResults from '../pages/SearchResults';
-import HomestayDetail from '../pages/HomestayDetail';
-import BookingDetails from '../pages/BookingDetails';
-import BookingConfirmation from '../pages/BookingConfirmation';
-import BookingSuccess from '../pages/BookingSuccess';
-import BookingFailure from '../pages/BookingFailure';
-import Favorites from '../pages/Favorites';
-import MyBookings from '../pages/MyBookings';
-import Profile from '../pages/Profile';
-import BecomePartnerForm from '../pages/BecomePartnerForm';
-import ApplicationSubmitted from '../pages/ApplicationSubmitted';
-import PartnerStatus from '../pages/PartnerStatus';
-import Login from '../pages/Login';
-import CreateAccount from '../pages/CreateAccount';
-import CompleteProfile from '../pages/CompleteProfile';
-import Terms from '../pages/Terms';
-import Privacy from '../pages/Privacy';
+const Explore = lazyPage(() => import('../pages/Explore'));
+const ExploreMap = lazyPage(() => import('../pages/ExploreMap'));
+const SearchHomestays = lazyPage(() => import('../pages/SearchHomestays'));
+const SearchResults = lazyPage(() => import('../pages/SearchResults'));
+const HomestayDetail = lazyPage(() => import('../pages/HomestayDetail'));
+const BookingDetails = lazyPage(() => import('../pages/BookingDetails'));
+const BookingConfirmation = lazyPage(() => import('../pages/BookingConfirmation'));
+const BookingSuccess = lazyPage(() => import('../pages/BookingSuccess'));
+const BookingFailure = lazyPage(() => import('../pages/BookingFailure'));
+const Favorites = lazyPage(() => import('../pages/Favorites'));
+const MyBookings = lazyPage(() => import('../pages/MyBookings'));
+const Profile = lazyPage(() => import('../pages/Profile'));
+const BecomePartnerForm = lazyPage(() => import('../pages/BecomePartnerForm'));
+const ApplicationSubmitted = lazyPage(() => import('../pages/ApplicationSubmitted'));
+const PartnerStatus = lazyPage(() => import('../pages/PartnerStatus'));
+const Login = lazyPage(() => import('../pages/Login'));
+const CreateAccount = lazyPage(() => import('../pages/CreateAccount'));
+const CompleteProfile = lazyPage(() => import('../pages/CompleteProfile'));
+const Terms = lazyPage(() => import('../pages/Terms'));
+const Privacy = lazyPage(() => import('../pages/Privacy'));
 
 // Every account needs a phone number. Google sign-ups that haven't added one
 // yet are sent to /complete-profile from any page.
@@ -35,9 +38,23 @@ function ProfileGate({ children }) {
   return children;
 }
 
+// Shown for the moment a page's code is loading.
+function PageFallback() {
+  return (
+    <div className="mx-auto min-h-dvh w-full max-w-7xl px-4 pt-24 md:px-8" role="status" aria-label="Loading">
+      <div className={CARD_GRID}>
+        <CardSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+      </div>
+    </div>
+  );
+}
+
 export default function AppRoutes() {
   return (
     <ProfileGate>
+      <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<Home />} />
@@ -120,6 +137,7 @@ export default function AppRoutes() {
           }
         />
       </Routes>
+      </Suspense>
     </ProfileGate>
   );
 }

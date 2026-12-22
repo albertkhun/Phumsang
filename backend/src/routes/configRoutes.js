@@ -12,6 +12,8 @@ const router = express.Router();
 // mapProvider: 'google' only when G_MAP=on and a Maps key is set; otherwise
 // every map (guest + owner) uses Leaflet with satellite tiles, and no key is sent.
 router.get('/', asyncHandler(async (req, res) => {
+  // Same for every visitor and rarely changes: let browsers reuse it briefly.
+  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   const mapProvider = env.googleMapsEnabled && env.googleMapsApiKey ? 'google' : 'leaflet';
   return success(res, 200, 'Public config fetched.', {
     ...(await settingsService.publicSettings()),

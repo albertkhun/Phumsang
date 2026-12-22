@@ -5,6 +5,7 @@ import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import { PageHeader, EmptyState, StatusChip } from '../components/common/PageBits';
 import { getMyUpcomingBookings, getMyBookingHistory } from '../api/bookingApi';
+import { cldUrl } from '../utils/image';
 
 const TABS = ['Upcoming', 'Completed', 'Cancelled'];
 
@@ -28,7 +29,7 @@ function BookingCard({ booking }) {
       {/* Image + date stamp */}
       <Link to={`/bookings/${booking.bookingId}`} className="relative block aspect-[16/9] flex-shrink-0 overflow-hidden bg-surface-container sm:aspect-auto sm:w-[220px]">
         {booking.homestay?.coverImage?.url && (
-          <img src={booking.homestay.coverImage.url} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+          <img src={cldUrl(booking.homestay.coverImage.url, 600)} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
         )}
         {d && (
           <span className="absolute left-3 top-3 flex w-14 flex-col items-center rounded-md bg-surface-bright/95 py-1.5 text-on-surface shadow-sm backdrop-blur">

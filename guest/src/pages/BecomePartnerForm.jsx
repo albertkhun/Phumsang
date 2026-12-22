@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
@@ -15,10 +15,8 @@ const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 export default function BecomePartnerForm() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const fileInputRef = useRef(null);
 
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', homestayName: '', location: '' });
-  const [photos, setPhotos] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -34,10 +32,6 @@ export default function BecomePartnerForm() {
   }, [user]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const handleFileChange = (e) => {
-    setPhotos(Array.from(e.target.files || []).slice(0, 6));
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,7 +50,6 @@ export default function BecomePartnerForm() {
       formData.append('email', form.email.trim());
       formData.append('homestayName', form.homestayName.trim());
       formData.append('location', form.location.trim());
-      photos.forEach((file) => formData.append('photos', file));
 
       await submitApplication(formData);
       navigate('/become-partner/submitted', { state: { email: form.email.trim() } });
@@ -95,7 +88,7 @@ export default function BecomePartnerForm() {
               List your floating homestay on PHUMSANG and welcome guests to Loktak Lake. No account needed to apply.
             </p>
             <div className="relative mt-8 hidden aspect-[4/3] overflow-hidden rounded-lg lg:block">
-              <img src="/loktak-lake-hero.jpg" alt="" className="h-full w-full object-cover" />
+              <img src="/loktak-lake-hero.webp" alt="" className="h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/70 to-transparent" />
               <ul className="absolute bottom-5 left-5 right-5 space-y-2 font-body-md text-[14px] text-white">
                 {['Free to list', 'Verified by our local team', 'Guests pay an advance online'].map((t) => (
@@ -150,26 +143,6 @@ export default function BecomePartnerForm() {
               <div>
                 <label className={label} htmlFor="bp-location">Homestay location</label>
                 <input id="bp-location" className={input} value={form.location} onChange={set('location')} placeholder="Village / area on Loktak Lake" />
-              </div>
-              <div>
-                <span className={label}>
-                  Photos <span className="font-normal text-on-surface-variant">(optional, up to 6)</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`w-full rounded-md border-2 border-dashed px-4 py-8 text-center transition-colors ${
-                    photos.length
-                      ? 'border-secondary/50 bg-secondary-container/50 text-on-secondary-container'
-                      : 'border-outline-variant text-on-surface-variant hover:border-primary hover:bg-surface-container-low hover:text-primary'
-                  }`}
-                >
-                  <span className="material-symbols-outlined mb-1 block text-[32px]">{photos.length ? 'photo_library' : 'add_photo_alternate'}</span>
-                  <span className="font-body-md text-[15px] font-medium">
-                    {photos.length ? `${photos.length} photo${photos.length > 1 ? 's' : ''} selected` : 'Add photos of your homestay'}
-                  </span>
-                </button>
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={handleFileChange} />
               </div>
             </div>
 

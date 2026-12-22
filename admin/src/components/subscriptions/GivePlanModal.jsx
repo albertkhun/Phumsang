@@ -81,8 +81,8 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
       onClose={onClose}
       footer={
         <>
-          <button className="btn-secondary !px-4 !py-2" onClick={onClose}>Cancel</button>
-          <button className="btn-primary !px-4 !py-2" disabled={saving || !owner} onClick={save}>
+          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={saving || !owner} onClick={save}>
             {saving ? 'Activating…' : 'Activate Pro'}
           </button>
         </>
@@ -100,7 +100,7 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
           <div>
             <SearchInput value={q} onChange={setQ} placeholder="Search owner by name, email or phone" />
             {results.length > 0 && (
-              <ul className="mt-2 divide-y divide-ink-500/10 rounded-xl border border-ink-500/10">
+              <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
                 {results.map((o) => (
                   <li key={o._id}>
                     <button className="w-full px-3 py-2 text-left hover:bg-lake-50" onClick={() => setOwner(o)}>

@@ -8,6 +8,8 @@ import Icon from '../../components/common/Icon';
 import { inr } from '../../utils/format';
 import DiscountCard from './DiscountCard';
 import DiscountForm from './DiscountForm';
+import { PageSkeleton } from '../../components/common/Skeleton';
+import { cldUrl } from '../../utils/image';
 
 // Discounts: separate Day / Night prices on chosen dates, a date range,
 // weekdays, or every day. Managed per homestay; normal prices stay unchanged.
@@ -81,7 +83,7 @@ export default function Discounts() {
   };
 
   if (error && !homestays) return <p className="page text-sm text-red-600">{error}</p>;
-  if (!homestays) return <Loader />;
+  if (!homestays) return <div className="page"><PageSkeleton /></div>;
 
   if (homestays.length === 0) {
     return (
@@ -131,7 +133,7 @@ export default function Discounts() {
             </label>
           ) : (
             <div className="flex min-w-0 items-center gap-3">
-              {homestay?.coverImage?.url && <img src={homestay.coverImage.url} alt="" className="h-10 w-14 rounded-md object-cover" />}
+              {homestay?.coverImage?.url && <img src={cldUrl(homestay.coverImage.url, 120)} loading="lazy" decoding="async" alt="" className="h-10 w-14 rounded-md object-cover" />}
               <p className="truncate text-base font-medium text-ink-900">{homestay?.title}</p>
             </div>
           )}

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
 import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import { listHomestays } from '../api/homestayApi';
-import { listFavoriteIds, addFavorite, removeFavorite } from '../api/favoriteApi';
-import { useAuth } from '../context/AuthContext';
+import useFavorites from '../hooks/useFavorites';
 
 function formatDate(dateStr) {
   if (!dateStr) return null;
@@ -23,8 +22,6 @@ function formatTypes(typesStr) {
 }
 
 export default function SearchResults() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const dateLabel = formatDate(searchParams.get('date'));
@@ -33,7 +30,6 @@ export default function SearchResults() {
   const [homestays, setHomestays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -53,34 +49,7 @@ export default function SearchResults() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    listFavoriteIds()
-      .then((res) => setFavoriteIds(new Set(res.data)))
-      .catch(() => {});
-  }, [isAuthenticated]);
-
-  const handleToggleFavorite = async (homestayId) => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    const isFav = favoriteIds.has(homestayId);
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      isFav ? next.delete(homestayId) : next.add(homestayId);
-      return next;
-    });
-    try {
-      isFav ? await removeFavorite(homestayId) : await addFavorite(homestayId);
-    } catch {
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        isFav ? next.add(homestayId) : next.delete(homestayId);
-        return next;
-      });
-    }
-  };
+  const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">

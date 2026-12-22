@@ -94,8 +94,10 @@ const listApplications = asyncHandler(async (req, res) => {
       { location: like },
     ];
   }
-  const applications = await PartnerApplication.findAll({ where, include: withPeople, order: [['createdAt', 'DESC']] });
-  const counts = await PartnerApplication.count({ group: ['status'] });
+  const [applications, counts] = await Promise.all([
+    PartnerApplication.findAll({ where, include: withPeople, order: [['createdAt', 'DESC']] }),
+    PartnerApplication.count({ group: ['status'] }),
+  ]);
   return success(res, 200, 'Applications fetched.', {
     items: applications,
     counts: Object.fromEntries(counts.map((c) => [c.status, c.count])),
