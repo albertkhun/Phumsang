@@ -21,14 +21,23 @@ const listIncludes = () => [include.slots, include.guest(), include.homestay(['i
 // @access Private (owner)
 // Operational summary only - no revenue, per MVP spec.
 const getOwnerDashboard = asyncHandler(async (req, res) => {
-  const homestayIds = await ownerHomestayIds(req.user.id);
+  const homestays = await Homestay.findAll({
+    where: { ownerId: req.user.id },
+    attributes: ['id', 'title', 'status'],
+    order: [['createdAt', 'DESC']],
+  });
+  const homestayIds = homestays.map((h) => h.id);
 
   // "Today", this week (Sunday–Saturday) and this month, in India time.
   const today = todayIST();
   const weekStart = startOfWeek(today);
   const active = { homestayId: homestayIds, status: 'confirmed' };
 
-  const [monthlyBookings, weeklyBookings, todaysBookings, upcomingBookings] = await Promise.all([
+  // The dashboard's "next 14 days" strip, so it needs no calendar request per
+  // homestay. Starts a day early in case the browser's date is behind India's.
+  const occupancyDates = Array.from({ length: 16 }, (_, i) => addDays(today, i - 1));
+
+  const [monthlyBookings, weeklyBookings, todaysBookings, upcomingBookings, occupancySlots] = await Promise.all([
     Booking.count({ where: { ...active, id: idsWithSlotBetween(startOfMonth(today), endOfMonth(today)) } }),
     Booking.count({ where: { ...active, id: idsWithSlotBetween(weekStart, addDays(weekStart, 6)) } }),
     // Every stay that has a slot today — never truncated, so no arrival is missed.
@@ -44,6 +53,7 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
       order: [[firstSlotDate, 'ASC'], ['createdAt', 'ASC']],
       limit: 10,
     }),
+    Promise.all(homestayIds.map((id) => slotService.getSlotsForRange(id, occupancyDates))),
   ]);
 
   return success(res, 200, 'Dashboard summary fetched.', {
@@ -54,6 +64,9 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
     todaysEntries: todaysBookings.length,
     todaysBookings,
     upcomingBookings,
+    homestays: homestays.map((h) => ({ _id: h.id, title: h.title, status: h.status })),
+    // { [homestayId]: [{ date, day: { status, ... }, night: { status, ... } }] }
+    occupancy: Object.fromEntries(homestayIds.map((id, i) => [id, occupancySlots[i]])),
   });
 });
 

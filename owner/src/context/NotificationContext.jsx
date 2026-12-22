@@ -85,11 +85,20 @@ export function NotificationProvider({ children }) {
       // never connect there; a direct HTTPS API (tunnel) still upgrades.
       transports: ['polling', 'websocket'],
     });
+    // The mount already loaded the list: only catch up after a reconnect,
+    // when alerts may have been missed while offline.
+    let connectedBefore = false;
+    let live = false;
     socket.on('connect', () => {
       setConnected(true);
-      refresh();
+      live = true;
+      if (connectedBefore) refresh();
+      connectedBefore = true;
     });
-    socket.on('disconnect', () => setConnected(false));
+    socket.on('disconnect', () => {
+      setConnected(false);
+      live = false;
+    });
     socket.on('notification:new', ({ notification, unreadCount: count }) => {
       setItems((prev) => merge(prev, [notification]));
       setUnreadCount(count);
@@ -98,7 +107,10 @@ export function NotificationProvider({ children }) {
       toastTimer.current = setTimeout(() => setToast(null), 8000);
     });
 
-    const poll = setInterval(refresh, 60000);
+    // Fallback only: while the socket is live, new alerts arrive over it.
+    const poll = setInterval(() => {
+      if (!live) refresh();
+    }, 60000);
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
     return () => {

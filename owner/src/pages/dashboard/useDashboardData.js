@@ -10,10 +10,13 @@ export default function useDashboardData() {
   const load = useCallback(() => {
     setLoading(true);
     setError('');
-    Promise.all([getDashboard(), getMyHomestays()])
-      .then(([dashboardRes, homestaysRes]) => {
+    // One request: the dashboard now carries the homestay list and the
+    // 14-day occupancy. The extra call is only for a backend not yet updated.
+    getDashboard()
+      .then(async (dashboardRes) => {
+        const list = dashboardRes.data?.homestays || (await getMyHomestays()).data;
         setData(dashboardRes.data);
-        setHomestays(homestaysRes.data || []);
+        setHomestays(list || []);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));

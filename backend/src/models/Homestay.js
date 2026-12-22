@@ -87,7 +87,7 @@ Homestay.init(
 
     // Step 1 - Basic Information
     title: { type: DataTypes.STRING(200), allowNull: false },
-    description: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: true },
 
     // Step 2 - Location
     address: { type: DataTypes.STRING(500), allowNull: false },
@@ -95,8 +95,9 @@ Homestay.init(
     lng: { type: DataTypes.DOUBLE, allowNull: true },
 
     // Step 3 - Capacity & Pricing
-    rooms: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1 } },
-    maxGuests: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1 } },
+    // Optional: null when the owner skips them (no guest limit is enforced).
+    rooms: { type: DataTypes.INTEGER, allowNull: true, validate: { min: 1 } },
+    maxGuests: { type: DataTypes.INTEGER, allowNull: true, validate: { min: 1 } },
     dayPrice: money(),
     nightPrice: money(),
 

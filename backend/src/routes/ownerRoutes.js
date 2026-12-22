@@ -58,12 +58,7 @@ router.post(
   uploadHomestayImages,
   [
     body('title').notEmpty().withMessage('Homestay name is required.'),
-    body('description').notEmpty().withMessage('Description is required.'),
     body('address').notEmpty().withMessage('Address / village is required.'),
-    body('lat').notEmpty().withMessage('Map pin latitude is required.'),
-    body('lng').notEmpty().withMessage('Map pin longitude is required.'),
-    body('rooms').isInt({ min: 1 }).withMessage('Number of rooms must be at least 1.'),
-    body('maxGuests').isInt({ min: 1 }).withMessage('Maximum guests must be at least 1.'),
     body('dayPrice').isNumeric().withMessage('Day stay price must be a number.'),
     body('nightPrice').isNumeric().withMessage('Night stay price must be a number.'),
     body('contactName').notEmpty().withMessage('Owner name is required.'),

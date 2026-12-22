@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { getMe } from '../api/authApi';
+import { clearApiCache } from '../api/apiClient';
 
 const AuthContext = createContext(null);
 
@@ -11,11 +12,16 @@ export function AuthProvider({ children }) {
     const raw = localStorage.getItem(USER_KEY);
     return raw ? JSON.parse(raw) : null;
   });
-  const [loading, setLoading] = useState(true);
+  // A signed-in owner with a saved account opens straight away; the account
+  // is re-checked in the background. Only wait when there is nothing saved.
+  const [loading, setLoading] = useState(
+    () => !!localStorage.getItem(TOKEN_KEY) && !localStorage.getItem(USER_KEY)
+  );
 
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
+      setUser(null);
       setLoading(false);
       return;
     }
@@ -24,10 +30,13 @@ export function AuthProvider({ children }) {
         setUser(res.data);
         localStorage.setItem(USER_KEY, JSON.stringify(res.data));
       })
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        setUser(null);
+      .catch((err) => {
+        // Sign out only when the session is rejected, not on a network blip.
+        if (err?.statusCode === 401 || !localStorage.getItem(USER_KEY)) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+          setUser(null);
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -47,6 +56,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    clearApiCache();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setUser(null);

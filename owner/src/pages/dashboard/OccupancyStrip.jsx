@@ -32,39 +32,48 @@ function Half({ status, side }) {
 
 // The next 14 days (7 on phones), one row per homestay. Each date is split
 // into its day slot (left) and night slot (right), like the calendar.
-export default function OccupancyStrip({ homestays }) {
+// Slot list(s) from the server → { [homestayId]: { [date]: slot } }.
+const indexSlots = (entries) => {
+  const map = {};
+  entries.forEach(([homestayId, slots]) => {
+    const byDate = {};
+    (slots || []).forEach((s) => {
+      byDate[s.date] = s;
+    });
+    map[homestayId] = byDate;
+  });
+  return map;
+};
+
+// occupancy: the slots sent with the dashboard ({ [homestayId]: slots[] }).
+// Without it (an older backend), each homestay's calendar is fetched here.
+export default function OccupancyStrip({ homestays, occupancy }) {
   const isMobile = useIsMobile();
   const days = useMemo(() => nextDays(isMobile ? 7 : 14), [isMobile]);
   const from = localDateStr(days[0]);
   const to = localDateStr(days[days.length - 1]);
-  const [byHomestay, setByHomestay] = useState(null);
+  const given = useMemo(() => (occupancy ? indexSlots(Object.entries(occupancy)) : null), [occupancy]);
+  const [fetched, setFetched] = useState(null);
   const [failed, setFailed] = useState(false);
+  const byHomestay = given || fetched;
 
   const ids = homestays.map((h) => h._id).join(',');
 
   useEffect(() => {
-    if (!ids) return;
+    if (!ids || occupancy) return;
     let cancelled = false;
     setFailed(false);
     Promise.all(homestays.map((h) => getOwnerCalendar(h._id, from, to)))
       .then((results) => {
         if (cancelled) return;
-        const map = {};
-        results.forEach((res, i) => {
-          const slots = {};
-          (res.data?.slots || []).forEach((s) => {
-            slots[s.date] = s;
-          });
-          map[homestays[i]._id] = slots;
-        });
-        setByHomestay(map);
+        setFetched(indexSlots(results.map((res, i) => [homestays[i]._id, res.data?.slots])));
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids, from, to]);
+  }, [ids, from, to, occupancy]);
 
   if (homestays.length === 0) return null;
 

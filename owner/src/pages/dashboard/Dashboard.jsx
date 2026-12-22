@@ -93,7 +93,7 @@ export default function Dashboard() {
       </section>
 
       <div className="mt-6">
-        <OccupancyStrip homestays={homestays} />
+        <OccupancyStrip homestays={homestays} occupancy={data.occupancy} />
       </div>
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

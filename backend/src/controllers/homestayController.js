@@ -147,8 +147,8 @@ const createHomestay = asyncHandler(async (req, res) => {
   let numbers;
   try {
     numbers = {
-      rooms: parseCount(rooms, 'Number of rooms'),
-      maxGuests: parseCount(maxGuests, 'Maximum guests'),
+      rooms: parseOptionalCount(rooms, 'Number of rooms'),
+      maxGuests: parseOptionalCount(maxGuests, 'Maximum guests'),
       dayPrice: parsePrice(dayPrice, 'Day stay price'),
       nightPrice: parsePrice(nightPrice, 'Night stay price'),
       kitchenCharge: parseCharge(kitchenCharge, 'Kitchen charge'),
@@ -167,7 +167,7 @@ const createHomestay = asyncHandler(async (req, res) => {
     ownerId: req.user.id,
     pausedForPlan,
     title: String(title).trim(),
-    description,
+    description: textOrNull(description),
     address,
     lat: toNumberOrNull(lat),
     lng: toNumberOrNull(lng),
@@ -199,6 +199,16 @@ const parseCount = (value, label) => {
     throw httpError(400, `${label} must be a whole number of at least 1.`);
   }
   return n;
+};
+// Optional counts (rooms, max guests): blank means not set (null).
+const parseOptionalCount = (value, label) => {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  return parseCount(value, label);
+};
+// Optional text (description): blank means not set (null).
+const textOrNull = (value) => {
+  const text = value === undefined || value === null ? '' : String(value).trim();
+  return text || null;
 };
 const parsePrice = (value, label) => {
   const n = Number(String(value).trim());
@@ -257,14 +267,14 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
       changes.title = String(title).trim();
       if (!changes.title) throw httpError(400, 'Homestay name is required.');
     }
-    if (description !== undefined) changes.description = description;
+    if (description !== undefined) changes.description = textOrNull(description);
     if (address !== undefined) changes.address = address;
     if (lat !== undefined && lng !== undefined) {
       changes.lat = toNumberOrNull(lat);
       changes.lng = toNumberOrNull(lng);
     }
-    if (rooms !== undefined) changes.rooms = parseCount(rooms, 'Number of rooms');
-    if (maxGuests !== undefined) changes.maxGuests = parseCount(maxGuests, 'Maximum guests');
+    if (rooms !== undefined) changes.rooms = parseOptionalCount(rooms, 'Number of rooms');
+    if (maxGuests !== undefined) changes.maxGuests = parseOptionalCount(maxGuests, 'Maximum guests');
     if (dayPrice !== undefined) changes.dayPrice = parsePrice(dayPrice, 'Day stay price');
     if (nightPrice !== undefined) changes.nightPrice = parsePrice(nightPrice, 'Night stay price');
     if (amenities !== undefined) changes.amenities = parseAmenities(amenities);

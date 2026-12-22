@@ -7,6 +7,7 @@ import {
   deleteHomestayImage,
 } from '../../api/ownerApi';
 import { AMENITIES } from '../../constants/amenities';
+import { resizeImage } from '../../utils/image';
 
 export const STEP_COUNT = 8;
 
@@ -200,19 +201,17 @@ export default function useHomestayWizard(homestayId) {
     1: () => {
       const errs = {};
       if (!form.title.trim()) errs.title = 'Homestay name is required.';
-      if (!form.description.trim()) errs.description = 'Description is required.';
       return errs;
     },
     2: () => {
       const errs = {};
       if (!form.address.trim()) errs.address = 'Address / village is required.';
-      if (form.lat === '' || form.lng === '') errs.pin = 'Please drop a pin on the map.';
       return errs;
     },
     3: () => {
       const errs = {};
-      if (!form.rooms || Number(form.rooms) < 1) errs.rooms = 'Number of rooms is required.';
-      if (!form.maxGuests || Number(form.maxGuests) < 1) errs.maxGuests = 'Maximum guests is required.';
+      if (form.rooms !== '' && Number(form.rooms) < 1) errs.rooms = 'Number of rooms must be at least 1.';
+      if (form.maxGuests !== '' && Number(form.maxGuests) < 1) errs.maxGuests = 'Maximum guests must be at least 1.';
       if (form.dayPrice === '' || Number(form.dayPrice) < 0) errs.dayPrice = 'Day stay price is required.';
       if (form.nightPrice === '' || Number(form.nightPrice) < 0)
         errs.nightPrice = 'Night stay price is required.';
@@ -304,8 +303,12 @@ export default function useHomestayWizard(homestayId) {
       formData.append('contactName', form.contactName);
       formData.append('contactPhone', form.contactPhone);
 
-      if (coverImageFile) formData.append('coverImage', coverImageFile);
-      newGalleryFiles.forEach((file) => formData.append('galleryImages', file));
+      // Smaller photos upload much faster; the server keeps 1600px either way.
+      const [cover, ...gallery] = await Promise.all(
+        [coverImageFile, ...newGalleryFiles].map((file) => (file ? resizeImage(file) : null))
+      );
+      if (cover) formData.append('coverImage', cover);
+      gallery.forEach((file) => formData.append('galleryImages', file));
 
       let res;
       if (homestay) {
