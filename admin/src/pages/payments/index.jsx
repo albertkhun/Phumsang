@@ -35,7 +35,7 @@ export default function Payments() {
   const exportAs = async (format) => {
     setExporting(format);
     try {
-      await downloadFile('/admin/payments', { ...filters, format }, `phumdhix-payments.${format}`);
+      await downloadFile('/admin/payments', { ...filters, format }, `phumsang-payments.${format}`);
     } catch (err) {
       setError(err.message || 'Export failed.');
     } finally {
@@ -47,7 +47,7 @@ export default function Payments() {
   return (
     <Page
       title="Payment Management"
-      subtitle="Advance payments collected through PayU and the payouts PhumdhiX sends to owners. Refunds are handled manually in PayU."
+      subtitle="Advance payments collected through PayU and the payouts Phumsang sends to owners. Refunds are handled manually in PayU."
       actions={
         <>
           <button className="btn-secondary !px-4 !py-2" disabled={!!exporting} onClick={() => exportAs('xlsx')}>
@@ -196,7 +196,7 @@ function PaymentModal({ p, onClose, onSaved }) {
             <Line k="Platform fee (incl. GST)" v={`−${inr2(p.platformFee)}`} />
             {p.discountAmount > 0 && (
               <Line
-                k={`Coupon ${p.couponCode || ''} (${p.discountFundedBy === 'platform' ? 'PhumdhiX-funded' : 'owner-funded'})`}
+                k={`Coupon ${p.couponCode || ''} (${p.discountFundedBy === 'platform' ? 'Phumsang-funded' : 'owner-funded'})`}
                 v={p.discountFundedBy === 'platform' ? `+${inr(p.discountAmount)}` : 'not added'}
               />
             )}

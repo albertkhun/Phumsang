@@ -80,8 +80,8 @@ function PlatformForm({ initial }) {
         </div>
         <div className="mt-3 rounded-lg bg-white p-3 text-sm text-ink-700">
           <p className="font-medium text-ink-900">Example: one slot, advance {inr2(advance)}</p>
-          <p className="mt-1">Fee {inr2(fee)} + GST {inr2(gst)} = <strong>{inr2(fee + gst)}</strong> kept by PhumdhiX</p>
-          <p>Owner payout <strong>{inr2(payout)}</strong> (plus the discount when PhumdhiX funds a coupon)</p>
+          <p className="mt-1">Fee {inr2(fee)} + GST {inr2(gst)} = <strong>{inr2(fee + gst)}</strong> kept by Phumsang</p>
+          <p>Owner payout <strong>{inr2(payout)}</strong> (plus the discount when Phumsang funds a coupon)</p>
         </div>
       </div>
 

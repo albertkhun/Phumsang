@@ -12,7 +12,7 @@ const { createHandoffCode, consumeHandoffCode } = require('../services/sessionHa
 const BCRYPT_ROUNDS = 10;
 // Compared against when the email doesn't exist, so response time doesn't
 // reveal which emails have accounts.
-const DUMMY_HASH = bcrypt.hashSync('phumdhix-timing-guard', BCRYPT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync('phumsang-timing-guard', BCRYPT_ROUNDS);
 
 // The user object every auth endpoint returns.
 const authUser = (user) => ({

@@ -124,7 +124,7 @@ export default function BookingDetailPage() {
                 </a>
               </Field>
               <Field label="Booked via">
-                {booking.source === 'offline' ? `Offline · ${titleCase(booking.channel || 'phone')}` : 'PhumdhiX (online)'}
+                {booking.source === 'offline' ? `Offline · ${titleCase(booking.channel || 'phone')}` : 'Phumsang (online)'}
               </Field>
             </dl>
           </section>
@@ -158,7 +158,7 @@ export default function BookingDetailPage() {
             </Row>
             {booking.discountAmount > 0 && (
               <Row
-                label={`Coupon ${booking.coupon?.code || ''} (${booking.coupon?.fundedBy === 'platform' ? 'PhumdhiX funded' : 'you fund'})`}
+                label={`Coupon ${booking.coupon?.code || ''} (${booking.coupon?.fundedBy === 'platform' ? 'Phumsang funded' : 'you fund'})`}
               >
                 −{inr(booking.discountAmount)}
               </Row>
@@ -175,13 +175,13 @@ export default function BookingDetailPage() {
           {booking.payout && booking.payout.status !== 'not_applicable' && (
             <div className="mt-4 rounded-lg border border-line px-4 py-3">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm text-ink-700">Payout from PhumdhiX</span>
+                <span className="text-sm text-ink-700">Payout from Phumsang</span>
                 <span className="text-sm font-medium text-ink-900">{inr2(booking.payout.amount)}</span>
               </div>
               <p className="mt-1 text-xs leading-5 text-ink-500">
                 Advance {inr(booking.advanceAmount)} − platform fee {inr2((booking.platformFee || 0) + (booking.platformFeeGst || 0))}
                 {booking.coupon?.fundedBy === 'platform' && booking.discountAmount > 0
-                  ? ` + coupon ${inr(booking.discountAmount)} (PhumdhiX funded)`
+                  ? ` + coupon ${inr(booking.discountAmount)} (Phumsang funded)`
                   : ''}
               </p>
               <div className="mt-2">
@@ -190,7 +190,7 @@ export default function BookingDetailPage() {
                     ? `Sent ${fmtDateTime(booking.payout.paidAt)} · ${titleCase(booking.payout.method)}${
                         booking.payout.reference ? ` · ${booking.payout.reference}` : ''
                       }`
-                    : 'Pending, PhumdhiX will transfer this to you'}
+                    : 'Pending, Phumsang will transfer this to you'}
                 </Status>
               </div>
             </div>

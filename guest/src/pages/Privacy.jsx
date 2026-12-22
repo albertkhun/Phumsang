@@ -134,7 +134,7 @@ const SECTIONS = [
     body: (
       <p>
         Data is sent over encrypted connections (HTTPS), passwords are hashed, and access to admin tools is limited to authorised
-        PhumdhiX staff. No system is perfectly secure, so please use a strong password and tell us at once if you suspect
+        Phumsang staff. No system is perfectly secure, so please use a strong password and tell us at once if you suspect
         unauthorised access to your account.
       </p>
     ),

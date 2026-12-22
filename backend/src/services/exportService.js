@@ -43,7 +43,7 @@ const sheetName = (title, used) => {
 
 const toXlsx = async (report) => {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'PhumdhiX';
+  wb.creator = 'Phumsang';
   wb.created = new Date();
   const used = new Set();
 
@@ -95,7 +95,7 @@ const toPdf = (report) =>
       if (doc.y + h > bottom()) doc.addPage();
     };
 
-    doc.font('Helvetica-Bold').fontSize(16).fillColor('#00342b').text('PhumdhiX', left, doc.y);
+    doc.font('Helvetica-Bold').fontSize(16).fillColor('#00342b').text('Phumsang', left, doc.y);
     doc.font('Helvetica-Bold').fontSize(13).fillColor('#191c1d').text(report.title);
     if (report.subtitle) doc.font('Helvetica').fontSize(9).fillColor('#555555').text(report.subtitle);
     doc.moveDown(0.8);

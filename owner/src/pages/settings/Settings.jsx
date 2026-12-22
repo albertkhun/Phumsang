@@ -15,7 +15,7 @@ export default function Settings() {
       <section className="card mt-6 max-w-2xl">
         <div className="p-5 md:p-6">
           <h2 className="text-base font-medium text-ink-900">Account</h2>
-          <p className="mt-1 text-sm text-ink-500">Your name and phone are managed on the PhumdhiX website</p>
+          <p className="mt-1 text-sm text-ink-500">Your name and phone are managed on the Phumsang website</p>
         </div>
 
         <dl className="divide-y divide-line border-t border-line">
@@ -51,7 +51,7 @@ export default function Settings() {
         </Link>
         <a href={GUEST_SITE_URL} className="flex h-14 items-center gap-3 px-5 text-sm text-ink-900 transition-colors hover:bg-sand-50 md:px-6">
           <Icon name="arrow_back" className="text-ink-500" />
-          <span className="flex-1">Back to PhumdhiX</span>
+          <span className="flex-1">Back to Phumsang</span>
           <Icon name="open_in_new" className="text-ink-300" />
         </a>
         <button

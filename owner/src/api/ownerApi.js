@@ -50,7 +50,7 @@ export const getOwnerBooking = (id) => apiClient.get(`/owner/bookings/${encodeUR
 
 export const getOwnerCustomers = () => apiClient.get('/owner/customers');
 
-// Booking taken outside PhumdhiX (phone / WhatsApp / walk-in).
+// Booking taken outside Phumsang (phone / WhatsApp / walk-in).
 // payload: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount }
 // Returns: { booking, slots } (slots = updated calendar entries)
 export const createOfflineBooking = (homestayId, payload) =>
@@ -72,5 +72,5 @@ export const getSubscription = () => apiClient.get('/owner/subscription');
 // Returns { subscription, payuParams, payuEndpoint } to POST to PayU.
 export const startSubscriptionCheckout = (months) => apiClient.post('/owner/subscription/checkout', { months });
 
-// Basic plan: choose which homestay is listed on phumdix.in.
+// Basic plan: choose which homestay is listed on phumsang.in.
 export const setListedHomestay = (homestayId) => apiClient.patch(`/owner/homestays/${homestayId}/listed`);

@@ -209,7 +209,7 @@ const initiateBooking = asyncHandler(async (req, res) => {
     amount: advanceAmount.toFixed(2), // e.g. "500.00"
     productinfo: `Advance booking - ${homestay.title}`,
     firstname: payuFirstName(guestName),
-    email: (req.user && req.user.email) || `${contactPhone.replace(/\D/g, '')}@phumdix.in`,
+    email: (req.user && req.user.email) || `${contactPhone.replace(/\D/g, '')}@phumsang.in`,
     phone: contactPhone,
     surl,
     furl,

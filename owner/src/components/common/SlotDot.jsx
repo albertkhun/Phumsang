@@ -1,4 +1,4 @@
-// Signature detail: PhumdhiX sells a day slot and a night slot for every
+// Signature detail: Phumsang sells a day slot and a night slot for every
 // date. The dot's left half is the day, the right half is the night.
 // Booked halves are filled in lake teal, blocked halves in grey, open
 // halves stay empty.

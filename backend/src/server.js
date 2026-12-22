@@ -77,7 +77,7 @@ const start = async () => {
   await connectDB();
 
   server = app.listen(env.port, () => {
-    console.log(`[server] PhumdhiX backend running on port ${env.port} (${env.nodeEnv})`);
+    console.log(`[server] Phumsang backend running on port ${env.port} (${env.nodeEnv})`);
   });
 
   // Real-time channel (Socket.IO) for notifications.

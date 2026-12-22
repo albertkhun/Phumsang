@@ -11,7 +11,7 @@ import { inr, fmtDate } from '../../utils/format';
 // What each plan includes (kept in step with backend/services/subscriptionService.js).
 // What each plan includes (kept in step with backend/services/subscriptionService.js).
 export const BASIC_FEATURES = [
-  'One homestay, listed on phumdix.in',
+  'One homestay, listed on phumsang.in',
   'Calendar and day / night slot blocking',
   'Online bookings with PayU advance',
   'Manual (phone / walk-in) bookings',
@@ -23,7 +23,7 @@ export const PRO_FEATURES = [
   { icon: 'holiday_village', label: 'Several homestays, managed in one portal' },
   { icon: 'group', label: 'Customers list' },
   { icon: 'bar_chart', label: 'Reports with Excel / PDF export' },
-  { icon: 'trending_up', label: 'Featured first on phumdix.in and the map' },
+  { icon: 'trending_up', label: 'Featured first on phumsang.in and the map' },
   { icon: 'verified', label: 'Pro badge on your listings' },
 ];
 
@@ -308,7 +308,7 @@ function ProCard({ plan }) {
           {paying ? 'Opening PayU…' : `${current ? 'Renew' : 'Upgrade'} — pay ${chosen ? inr(chosen.amount) : ''}`}
         </button>
         <p className="mt-3 text-center text-xs text-ink-500">
-          Prefer UPI or cash? Pay phumdix.in directly and we&apos;ll switch on Pro for you.{' '}
+          Prefer UPI or cash? Pay phumsang.in directly and we&apos;ll switch on Pro for you.{' '}
           <Link to="/support" className="link">
             Contact us
           </Link>
@@ -339,7 +339,7 @@ function Listings({ plan, onChange }) {
 
   return (
     <section className="card mt-6 p-6">
-      <h2 className="font-display text-lg font-bold text-ink-900">Your homestays on phumdix.in</h2>
+      <h2 className="font-display text-lg font-bold text-ink-900">Your homestays on phumsang.in</h2>
       <p className="mt-1 text-sm text-ink-500">
         {plan.isPro
           ? 'All your homestays are listed while you are on Pro.'
@@ -351,7 +351,7 @@ function Listings({ plan, onChange }) {
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink-900">{h.title}</p>
               <p className={`text-xs ${h.listed ? 'text-green-700' : 'text-ink-500'}`}>
-                {h.listed ? 'Listed on phumdix.in' : 'Not listed — Basic plan'}
+                {h.listed ? 'Listed on phumsang.in' : 'Not listed — Basic plan'}
               </p>
             </div>
             {!plan.isPro && !h.listed && (
@@ -396,7 +396,7 @@ function History({ history }) {
                 <td className="px-4 py-3 text-ink-700">
                   {s.status === 'active' && s.startsAt ? `${fmtDate(s.startsAt, true)} – ${fmtDate(s.endsAt, true)}` : '—'}
                 </td>
-                <td className="px-4 py-3 text-ink-700">{s.source === 'online' ? 'Online (PayU)' : 'By phumdix.in'}</td>
+                <td className="px-4 py-3 text-ink-700">{s.source === 'online' ? 'Online (PayU)' : 'By phumsang.in'}</td>
                 <td className="px-4 py-3 text-right font-medium text-ink-900">{inr(s.amount)}</td>
                 <td className="px-4 py-3">
                   <span className={`badge ${STATUS_TONE[s.status] || ''}`}>{STATUS_LABEL[s.status] || s.status}</span>

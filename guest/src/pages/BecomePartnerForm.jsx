@@ -9,7 +9,7 @@ import { isValidLocalPhone, sanitizeLocalPhone, toApiPhone, toLocalPhone } from 
 
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
-// Anyone can apply — no account needed. phumdix.in verifies the applicant
+// Anyone can apply — no account needed. phumsang.in verifies the applicant
 // (phone call, visit…) and, once approved, emails a link to create the
 // owner account.
 export default function BecomePartnerForm() {

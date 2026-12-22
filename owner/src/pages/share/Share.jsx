@@ -53,7 +53,7 @@ function ShareCard({ homestay }) {
   const url = publicListingUrl(homestay._id);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
-  const shareText = `Book ${homestay.title} on PhumdhiX — a floating homestay on Loktak Lake: ${url}`;
+  const shareText = `Book ${homestay.title} on Phumsang — a floating homestay on Loktak Lake: ${url}`;
 
   useEffect(() => {
     QRCode.toDataURL(url, { width: 512, margin: 2, color: { dark: '#e85d04', light: '#ffffff' } })

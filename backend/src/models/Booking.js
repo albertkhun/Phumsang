@@ -133,12 +133,12 @@ Booking.init(
     discountAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
     discountFundedBy: { type: DataTypes.ENUM('platform', 'owner'), allowNull: true },
 
-    // PhumdhiX platform fee on the online advance (fee + GST on it).
+    // Phumsang platform fee on the online advance (fee + GST on it).
     platformFee: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
     platformFeeGst: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
 
-    // What PhumdhiX owes the owner for an online booking, paid manually:
-    // advance − (fee + GST) + discount if PhumdhiX funded it.
+    // What Phumsang owes the owner for an online booking, paid manually:
+    // advance − (fee + GST) + discount if Phumsang funded it.
     ownerPayoutAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
     payoutStatus: {
       type: DataTypes.ENUM('pending', 'paid', 'not_applicable'),

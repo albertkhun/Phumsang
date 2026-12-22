@@ -70,7 +70,7 @@ export default function AppRoutes() {
         />
 
         {/*
-          /booking/success/:bookingId — renders the phumdix.in success UI.
+          /booking/success/:bookingId — renders the phumsang.in success UI.
           The browser is redirected here by the backend after PayU callback verification.
           This is a FRONTEND route only; it fetches booking data from GET /api/bookings/:bookingId.
           Public: the ?access= token in the redirect URL lets guests who booked

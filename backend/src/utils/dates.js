@@ -1,4 +1,4 @@
-// Calendar dates ('YYYY-MM-DD') in the business timezone. PhumdhiX runs on
+// Calendar dates ('YYYY-MM-DD') in the business timezone. Phumsang runs on
 // Loktak Lake, so "today" means today in India — not UTC, which is 5½ hours
 // behind and would show yesterday between midnight and 05:30 IST.
 const BUSINESS_TZ = 'Asia/Kolkata';

@@ -33,6 +33,7 @@ router.get('/dashboard', admin.getAdminDashboard);
 
 // 2. Partner Applications
 router.get('/partner-applications', applications.listApplications);
+router.post('/partner-applications', applications.createOwnerInvite);
 router.get('/partner-applications/:id', applications.getApplication);
 router.patch('/partner-applications/:id/approve', [body('reviewNote').optional().isString()], validate, applications.approveApplication);
 router.patch('/partner-applications/:id/reject', [body('reviewNote').optional().isString()], validate, applications.rejectApplication);

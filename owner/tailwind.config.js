@@ -7,7 +7,7 @@ const FALLBACK = ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto',
 const BRAND = ['Outfit', ...FALLBACK];
 const HEADING = ['Sora', ...FALLBACK];
 const BODY = ['"Plus Jakarta Sans"', ...FALLBACK, '"Apple Color Emoji"', '"Segoe UI Emoji"'];
-// phumdix.in guest — YumVR brand system (github.com/albertkhun/Yum): red
+// phumsang.in guest — YumVR brand system (github.com/albertkhun/Yum): red
 // #D71A27 on gray-50, Tailwind grays, 12/16/18/24px radii.
 // Token names follow the original Material-style scheme so existing markup
 // keeps working; only the values (and fonts/radii/shadows) changed.
@@ -85,12 +85,35 @@ export default {
         'tertiary-fixed-dim': '#FFC2C2',
         'on-tertiary-fixed': '#4A0000',
         'on-tertiary-fixed-variant': '#8A0F17',
+        // Numbered shades: "needs attention" / pending states (yellow badge),
+        // kept apart from the brand red. Named keys: brand-red accent.
         accent: {
           DEFAULT: '#D71A27',
           hover: '#A8121C',
           soft: '#FFF0F0',
           ink: '#8A0F17',
+          50: '#FEFCE8',
+          100: '#FEF9C3',
+          400: '#EAB308',
+          500: '#EAB308',
+          600: '#A16207',
         },
+
+        // Owner-portal tokens used throughout owner/src markup.
+        // lake = brand accent (primary action, selection, links; 500 fills
+        // booked slots), now on the red scale.
+        lake: {
+          50: '#FFF0F0', 100: '#FFE0E0', 200: '#FFC2C2', 300: '#FF9999',
+          400: '#FF6B6B', 500: '#D71A27', 600: '#BF1621', 700: '#A8121C',
+          800: '#D71A27', 900: '#6B0B12',
+        },
+        closed: { 50: '#F3F4F6', 400: '#9CA3AF', 500: '#6B7280', 600: '#4B5563' },
+        // Surfaces: Tailwind grays, gray-50 page.
+        sand: { 50: '#F9FAFB', 100: '#F3F4F6', 200: '#E5E7EB', 300: '#D1D5DB' },
+        // Text roles: 900 primary, 700 secondary, 500 muted.
+        ink: { 900: '#111827', 700: '#374151', 500: '#6B7280', 300: '#D1D5DB' },
+        // Hairline: primary text at 8%.
+        line: 'rgb(17 24 39 / 0.08)',
 
         error: '#B3261E',
         'on-error': '#FFFFFF',
@@ -107,6 +130,7 @@ export default {
         'body-lg': BODY,
         'body-md': BODY,
         'label-sm': BODY,
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
         'display-lg': ['56px', { lineHeight: '1.08', letterSpacing: '-0.025em', fontWeight: '700' }],
@@ -146,6 +170,20 @@ export default {
         brand: '0 2px 8px rgba(215, 26, 39, 0.18)', // logo mark
         'brand-hover': '0 4px 16px rgba(215, 26, 39, 0.35)',
         pill: '0 2px 4px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.25)',
+      },
+      keyframes: {
+        rise: {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        fade: {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+      },
+      animation: {
+        rise: 'rise 300ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        fade: 'fade 200ms cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

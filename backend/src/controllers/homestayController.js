@@ -181,7 +181,7 @@ const createHomestay = asyncHandler(async (req, res) => {
     res,
     201,
     pausedForPlan
-      ? 'Homestay saved. It is not listed on phumdix.in yet — the Basic plan lists one homestay. Upgrade to Pro to list them all.'
+      ? 'Homestay saved. It is not listed on phumsang.in yet — the Basic plan lists one homestay. Upgrade to Pro to list them all.'
       : 'Homestay created.',
     homestay
   );

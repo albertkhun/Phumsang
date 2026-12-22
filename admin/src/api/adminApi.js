@@ -15,6 +15,8 @@ export const approveApplication = (id, reviewNote) =>
 export const rejectApplication = (id, reviewNote) =>
   apiClient.patch(`/admin/partner-applications/${id}/reject`, { reviewNote });
 export const regenerateInvite = (id) => apiClient.post(`/admin/partner-applications/${id}/invite`);
+// Admin-created owner account link (no application needed).
+export const createOwnerInvite = (body) => apiClient.post('/admin/partner-applications', body);
 
 // 3. Homestay Management
 export const listAllHomestays = (params) => apiClient.get('/admin/homestays', { params: clean(params) });

@@ -2,7 +2,7 @@ const crypto = require('crypto');
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-// e.g. PHUMDHIX-HS21112026N7QX
+// e.g. PHUMSANG-HS21112026N7QX
 // Previously the random part came from Math.random().toString(36), whose
 // first character is always "0", leaving only ~1,300 IDs per day.
 const generateBookingId = (period) => {
@@ -15,7 +15,7 @@ const generateBookingId = (period) => {
 
   const randomPart = Array.from(crypto.randomBytes(3), (b) => ALPHABET[b % ALPHABET.length]).join('');
 
-  return `PHUMDHIX-HS${datePart}${periodPart}${randomPart}`;
+  return `PHUMSANG-HS${datePart}${periodPart}${randomPart}`;
 };
 
 module.exports = generateBookingId;

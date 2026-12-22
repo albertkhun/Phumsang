@@ -117,7 +117,7 @@ const applyPayUResult = async (r) => {
           paymentStatus: 'paid',
           status: 'confirmed',
           confirmedAt: new Date(),
-          // PhumdhiX now owes the owner their share of the advance.
+          // Phumsang now owes the owner their share of the advance.
           payoutStatus: 'pending',
         },
         { transaction: t }

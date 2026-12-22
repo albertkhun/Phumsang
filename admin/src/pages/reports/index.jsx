@@ -31,7 +31,7 @@ export default function Reports() {
   const exportAs = async (format) => {
     setExporting(format);
     try {
-      await downloadFile('/admin/reports', { ...range, format }, `phumdhix-report-${range.from}-to-${range.to}.${format}`);
+      await downloadFile('/admin/reports', { ...range, format }, `phumsang-report-${range.from}-to-${range.to}.${format}`);
     } catch (err) {
       setError(err.message || 'Export failed.');
     } finally {

@@ -41,7 +41,7 @@ if (env.nodeEnv !== 'test') {
 }
 
 // /api/health is the same check reachable through the Vercel /api proxy.
-app.get(['/health', '/api/health'], (req, res) => res.json({ status: 'ok', service: 'phumdhix-backend' }));
+app.get(['/health', '/api/health'], (req, res) => res.json({ status: 'ok', service: 'phumsang-backend' }));
 
 // ── Public routes ────────────────────────────────────────────────────────────
 app.use('/api/config', configRoutes);

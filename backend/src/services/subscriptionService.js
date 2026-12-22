@@ -151,7 +151,7 @@ const tellOwner = async (owner, { type, title, message, dedupeKey }) => {
     mailer
       .sendEmail({
         to: owner.email,
-        subject: `${title} — phumdix.in`,
+        subject: `${title} — phumsang.in`,
         text: `${message}\n\nManage your plan: ${ownerPortalUrl()}`,
         html: `<p>${message}</p><p><a href="${ownerPortalUrl()}">Manage your plan</a></p>`,
       })
@@ -223,7 +223,7 @@ const activate = async (sub, { paidAt = new Date(), payment = {} } = {}) => {
   await tellOwner(owner, {
     type: 'plan.activated',
     title: 'Pro plan active',
-    message: `Your Pro plan is active until ${fmtDate(endsAt)}. All your homestays are listed on phumdix.in.`,
+    message: `Your Pro plan is active until ${fmtDate(endsAt)}. All your homestays are listed on phumsang.in.`,
     dedupeKey: `plan.activated:${sub.id}`,
   });
   return result;
@@ -289,7 +289,7 @@ const startCheckout = async (owner, months) => {
   payu.assertPayUConfigured();
   const q = await quote(months);
   if (q.amount <= 0) {
-    const err = new Error('Pro is not priced yet. Please contact phumdix.in.');
+    const err = new Error('Pro is not priced yet. Please contact phumsang.in.');
     err.statusCode = 409;
     throw err;
   }
@@ -308,9 +308,9 @@ const startCheckout = async (owner, months) => {
     key: env.payu.key,
     txnid: sub.payuTxnId,
     amount: Number(q.amount).toFixed(2),
-    productinfo: `phumdix.in Pro - ${q.months} month${q.months > 1 ? 's' : ''}`,
+    productinfo: `phumsang.in Pro - ${q.months} month${q.months > 1 ? 's' : ''}`,
     firstname: payuFirstName(owner.fullName),
-    email: owner.email || `${String(owner.phone || '').replace(/\D/g, '')}@phumdix.in`,
+    email: owner.email || `${String(owner.phone || '').replace(/\D/g, '')}@phumsang.in`,
     phone: owner.phone || '',
     surl: `${env.backendUrl}/api/payment/payu/subscription/success`,
     furl: `${env.backendUrl}/api/payment/payu/subscription/failure`,

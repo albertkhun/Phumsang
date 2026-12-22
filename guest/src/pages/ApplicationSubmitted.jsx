@@ -11,7 +11,7 @@ export default function ApplicationSubmitted() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex justify-center py-6">
-        <Link to="/" aria-label="phumdix.in home" className="rounded-md">
+        <Link to="/" aria-label="phumsang.in home" className="rounded-md">
           <Logo />
         </Link>
       </header>

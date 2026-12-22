@@ -5,7 +5,7 @@ import { inr2, localDateStr as iso } from '../../utils/format';
 // The same structure is exported to Excel/PDF on the server.
 
 const SERIES = [
-  // Online (PhumdhiX) bookings carry the accent; offline ones sit in a neutral step.
+  // Online (Phumsang) bookings carry the accent; offline ones sit in a neutral step.
   { key: 'online', label: 'Online', color: '#f97316' },
   { key: 'offline', label: 'Offline', color: '#d1d5db' },
 ];

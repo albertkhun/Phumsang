@@ -120,7 +120,7 @@ export default function Bookings() {
         <div className="mt-6">
           <EmptyState
             title={bookings.length === 0 ? 'No active bookings' : 'No bookings match your filters'}
-            subtitle={bookings.length === 0 ? 'Confirmed PhumdhiX bookings appear here as guests book' : undefined}
+            subtitle={bookings.length === 0 ? 'Confirmed Phumsang bookings appear here as guests book' : undefined}
           />
         </div>
       )}

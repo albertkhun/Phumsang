@@ -560,7 +560,7 @@ export default function BookingConfirmation() {
               <StepHead
                 n="1"
                 title={isAuthenticated ? 'Your details' : 'Contact information'}
-                text={isAuthenticated ? 'From your phumdix.in account.' : 'Required to complete your booking.'}
+                text={isAuthenticated ? 'From your phumsang.in account.' : 'Required to complete your booking.'}
               />
               <div className="card p-5">
                 <ContactDetails variant="mobile" {...contactProps} />
@@ -611,7 +611,7 @@ export default function BookingConfirmation() {
                 <StepHead
                   n="1"
                   title={isAuthenticated ? 'Your details' : 'Contact information'}
-                  text={isAuthenticated ? 'From your phumdix.in account.' : 'Required to complete your booking.'}
+                  text={isAuthenticated ? 'From your phumsang.in account.' : 'Required to complete your booking.'}
                 />
                 <div className="card p-6">
                   <ContactDetails variant="desktop" {...contactProps} />

@@ -41,7 +41,7 @@ export default function CustomerDetails() {
             <a href={`tel:${customer.phone}`} className="link font-mono font-normal">
               {formatPhone(customer.phone)}
             </a>
-            <span>{customer.hasAccount ? 'PhumdhiX account' : 'Booked without an account'}</span>
+            <span>{customer.hasAccount ? 'Phumsang account' : 'Booked without an account'}</span>
           </span>
         }
       />

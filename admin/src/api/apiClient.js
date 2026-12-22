@@ -3,7 +3,7 @@ import axios from 'axios';
 // The one place the API base URL is read. Every request (and the Socket.IO
 // connection) derives from it. In production it is the public https URL,
 // e.g. https://<this-app>.vercel.app/api (Vercel proxy) or
-// https://api.phumdhix.in/api (Cloudflare tunnel); vite.config.js enforces it.
+// https://api.phumsang.in/api (Cloudflare tunnel); vite.config.js enforces it.
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
 const apiClient = axios.create({

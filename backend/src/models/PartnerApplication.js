@@ -15,6 +15,7 @@ class PartnerApplication extends Model {
       location: v.location,
       photos: v.photos,
       status: v.status,
+      source: v.source,
       reviewedBy: v.reviewedById,
       reviewNote: v.reviewNote,
       reviewedAt: v.reviewedAt,
@@ -59,6 +60,13 @@ PartnerApplication.init(
       type: DataTypes.ENUM('pending', 'approved', 'rejected'),
       allowNull: false,
       defaultValue: 'pending',
+    },
+    // 'website' = submitted on the guest site; 'admin' = created by an admin
+    // to send an owner account link directly (already approved).
+    source: {
+      type: DataTypes.ENUM('website', 'admin'),
+      allowNull: false,
+      defaultValue: 'website',
     },
     reviewedById: { type: DataTypes.UUID, allowNull: true, defaultValue: null },
     reviewNote: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },

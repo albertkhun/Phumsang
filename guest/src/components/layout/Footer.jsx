@@ -19,7 +19,7 @@ const COLUMNS = [
     ],
   },
   {
-    title: 'phumdix.in',
+    title: 'phumsang.in',
     links: [
       { label: 'About Loktak', href: '#' },
       { label: 'Contact us', href: '#' },

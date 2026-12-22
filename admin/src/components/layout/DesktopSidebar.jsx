@@ -10,7 +10,7 @@ export default function DesktopSidebar({ children }) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-ink-500/10 bg-white px-5 py-6">
         <div className="flex items-center justify-between">
-          <p className="px-2 font-display text-xl font-semibold italic text-lake-800">PhumdhiX</p>
+          <p className="px-2 font-display text-xl font-semibold italic text-lake-800">Phumsang</p>
           <NotificationBell />
         </div>
         <p className="px-2 text-xs font-medium uppercase tracking-wide text-ink-500">Admin Portal</p>

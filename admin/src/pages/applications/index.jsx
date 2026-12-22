@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, useDebounced } from '../../components/ui';
+import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite } from '../../api/adminApi';
+import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, useDebounced } from '../../components/ui';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { fmtShortDate, fmtDateTime, formatPhone } from '../../utils/format';
 import { whatsappLink, smsLink } from '../../utils/messageLinks';
@@ -16,6 +16,9 @@ export default function Applications() {
   const [data, setData] = useState({ items: [], counts: {} });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+  // Link returned when the admin creates one; shown once in the modal.
+  const [createdInvite, setCreatedInvite] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -30,13 +33,31 @@ export default function Applications() {
   const close = () => {
     params.delete('open');
     setParams(params, { replace: true });
+    setCreatedInvite(null);
+  };
+
+  const onCreated = (res) => {
+    const app = res.application;
+    setCreating(false);
+    setCreatedInvite({ id: app._id, inviteUrl: res.inviteUrl, email: res.email, messages: res.messages });
+    setStatus('approved');
+    setParams({ open: app._id });
+    load();
   };
 
   const counts = data.counts || {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
-    <Page title="Partner Applications" subtitle="People applying to list their floating homestays. Verify manually, then approve or reject.">
+    <Page
+      title="Partner Applications"
+      subtitle="People applying to list their floating homestays. Verify manually, then approve or reject."
+      actions={
+        <button className="btn-primary !px-4 !py-2" onClick={() => setCreating(true)}>
+          + Create owner link
+        </button>
+      }
+    >
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <FilterPills
           value={status}
@@ -71,7 +92,9 @@ export default function Applications() {
                     <span className="h-10 w-10 rounded-lg bg-sand-200" />
                   )}
                   <div>
-                    <p className="font-medium text-ink-900">{a.homestayName}</p>
+                    <p className="font-medium text-ink-900">
+                      {a.homestayName} {a.source === 'admin' && <AdminBadge />}
+                    </p>
                     <p className="text-xs text-ink-500">{a.location || '—'}</p>
                   </div>
                 </div>
@@ -88,26 +111,98 @@ export default function Applications() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-ink-900">{a.homestayName}</p>
-                  <Badge tone={statusTone[a.status]}>{a.status}</Badge>
+                  <div className="flex gap-1">
+                    {a.source === 'admin' && <AdminBadge />}
+                    <Badge tone={statusTone[a.status]}>{a.status}</Badge>
+                  </div>
                 </div>
                 <p className="text-sm text-ink-700">{a.fullName} · {formatPhone(a.contactNumber)}</p>
-                <p className="truncate text-xs text-ink-500">{a.location} · {fmtShortDate(a.createdAt)}</p>
+                <p className="truncate text-xs text-ink-500">{a.location || '—'} · {fmtShortDate(a.createdAt)}</p>
               </div>
             </div>
           )}
         />
       </div>
 
-      {openId && <ApplicationModal id={openId} onClose={close} onChanged={load} />}
+      {openId && (
+        <ApplicationModal
+          key={openId}
+          id={openId}
+          initialInvite={createdInvite && createdInvite.id === openId ? createdInvite : null}
+          onClose={close}
+          onChanged={load}
+        />
+      )}
+      {creating && <CreateInviteModal onClose={() => setCreating(false)} onCreated={onCreated} />}
     </Page>
   );
 }
 
-function ApplicationModal({ id, onClose, onChanged }) {
+const AdminBadge = () => <Badge tone="lake">Added by admin</Badge>;
+
+const EMPTY_FORM = { fullName: '', homestayName: '', email: '', contactNumber: '', location: '' };
+
+// Admin onboards an owner verified offline: creates an approved record and an
+// owner account link in one step.
+function CreateInviteModal({ onClose, onCreated }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await createOwnerInvite(form);
+      onCreated(res.data);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal open title="Create owner account link" onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <p className="text-sm text-ink-500">
+          For owners you have already verified. They get a single-use link (valid 7 days) by email to create their owner account.
+        </p>
+        <Field label="Owner name">
+          <input className="input" value={form.fullName} onChange={set('fullName')} autoComplete="off" required />
+        </Field>
+        <Field label="Homestay name">
+          <input className="input" value={form.homestayName} onChange={set('homestayName')} required />
+        </Field>
+        <Field label="Email" hint="The account link is sent here, and the owner account uses this email.">
+          <input className="input" type="email" value={form.email} onChange={set('email')} autoComplete="off" required />
+        </Field>
+        <Field label="Phone" hint="10-digit mobile number, for WhatsApp / SMS.">
+          <input className="input" type="tel" inputMode="numeric" value={form.contactNumber} onChange={set('contactNumber')} required />
+        </Field>
+        <Field label="Location (optional)">
+          <input className="input" value={form.location} onChange={set('location')} />
+        </Field>
+        {error && <Notice tone="red">{error}</Notice>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" disabled={busy}>
+            {busy ? 'Creating…' : 'Create & send link'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
   const [app, setApp] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [invite, setInvite] = useState(null); // { inviteUrl, email } right after approve/regenerate
+  const [invite, setInvite] = useState(initialInvite); // { inviteUrl, email, messages } right after create/approve/regenerate
   const [confirmReject, setConfirmReject] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -161,7 +256,8 @@ function ApplicationModal({ id, onClose, onChanged }) {
           <div>
             <div className="flex items-center gap-2">
               <Badge tone={statusTone[app.status]}>{app.status}</Badge>
-              <span className="text-xs text-ink-500">Submitted {fmtDateTime(app.createdAt)}</span>
+              {app.source === 'admin' && <AdminBadge />}
+              <span className="text-xs text-ink-500">{app.source === 'admin' ? 'Created' : 'Submitted'} {fmtDateTime(app.createdAt)}</span>
             </div>
             <dl className="mt-4 divide-y divide-ink-500/10 text-sm">
               {[
@@ -170,7 +266,7 @@ function ApplicationModal({ id, onClose, onChanged }) {
                 ['Email', app.email || '—'],
                 ['Homestay', app.homestayName],
                 ['Location', app.location || '—'],
-                ['Signed in when applying', app.applicant ? 'Yes' : 'No'],
+                ...(app.source === 'admin' ? [] : [['Signed in when applying', app.applicant ? 'Yes' : 'No']]),
                 ...(app.reviewedAt ? [['Reviewed', fmtDateTime(app.reviewedAt)]] : []),
                 ...(app.status === 'approved'
                   ? [[
@@ -190,8 +286,8 @@ function ApplicationModal({ id, onClose, onChanged }) {
               ))}
             </dl>
 
-            <p className="mt-4 text-sm font-medium text-ink-700">Photos</p>
-            {app.photos?.length ? (
+            {app.source !== 'admin' && <p className="mt-4 text-sm font-medium text-ink-700">Photos</p>}
+            {app.source === 'admin' ? null : app.photos?.length ? (
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {app.photos.map((p) => (
                   <a key={p.url} href={p.url} target="_blank" rel="noreferrer">

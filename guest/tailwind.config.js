@@ -7,7 +7,7 @@ const FALLBACK = ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto',
 const BRAND = ['Outfit', ...FALLBACK];
 const HEADING = ['Sora', ...FALLBACK];
 const BODY = ['"Plus Jakarta Sans"', ...FALLBACK, '"Apple Color Emoji"', '"Segoe UI Emoji"'];
-// phumdix.in guest — YumVR brand system (github.com/albertkhun/Yum): red
+// phumsang.in guest — YumVR brand system (github.com/albertkhun/Yum): red
 // #D71A27 on gray-50, Tailwind grays, 12/16/18/24px radii.
 // Token names follow the original Material-style scheme so existing markup
 // keeps working; only the values (and fonts/radii/shadows) changed.

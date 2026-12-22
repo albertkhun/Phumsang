@@ -77,7 +77,7 @@ const getOwnerCalendar = asyncHandler(async (req, res) => {
 // body: { date, period: 'day'|'night', status: 'available'|'booked'|'closed' }
 // @access Private (owner)
 // Lets an owner close a slot, mark it booked without details, or reopen it.
-// Units held by a PhumdhiX (online) booking can't be changed here. Reopening
+// Units held by a Phumsang (online) booking can't be changed here. Reopening
 // a unit held by an offline booking cancels that offline booking.
 const updateOwnerSlot = asyncHandler(async (req, res) => {
   const { date, period, status } = req.body;
@@ -99,7 +99,7 @@ const updateOwnerSlot = asyncHandler(async (req, res) => {
 
   if (holder && holder.status === 'confirmed') {
     if (holder.source === 'online') {
-      return failure(res, 409, 'This slot is held by a PhumdhiX booking and is managed automatically.');
+      return failure(res, 409, 'This slot is held by a Phumsang booking and is managed automatically.');
     }
     if (status === 'booked') {
       return success(res, 200, 'Slot updated.', (await slotService.getSlotsForRange(homestay.id, [date]))[0]);

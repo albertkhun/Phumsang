@@ -70,7 +70,7 @@ export function AddHomestayGate({ children }) {
   return (
     <ProUpsell
       feature="Manage several homestays"
-      description="The Basic plan covers one homestay. Upgrade to Pro to add more homestays, list them all on phumdix.in and manage them from one portal."
+      description="The Basic plan covers one homestay. Upgrade to Pro to add more homestays, list them all on phumsang.in and manage them from one portal."
     />
   );
 }

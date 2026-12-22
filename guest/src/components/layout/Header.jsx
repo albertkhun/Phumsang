@@ -62,7 +62,7 @@ export default function Header({ overlay = false }) {
       }`}
     >
       <div className="mx-auto flex h-[72px] max-w-container-max items-center justify-between px-margin-mobile md:px-gutter">
-        <Link to="/" aria-label="phumdix.in home" className="rounded-md">
+        <Link to="/" aria-label="phumsang.in home" className="rounded-md">
           <Logo tone={light ? 'light' : 'dark'} />
         </Link>
 

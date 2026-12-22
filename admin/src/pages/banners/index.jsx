@@ -238,7 +238,7 @@ function BannerForm({ banner, onClose, onSaved }) {
             </Field>
           )}
           {form.type === 'instagram' && (
-            <Field label="Instagram link"><input className="input" value={form.externalUrl} onChange={set('externalUrl')} placeholder="https://instagram.com/phumdhix" required /></Field>
+            <Field label="Instagram link"><input className="input" value={form.externalUrl} onChange={set('externalUrl')} placeholder="https://instagram.com/phumsang" required /></Field>
           )}
 
           <Field label="Banner image (desktop)" hint="Wide image, about 1600×600. JPG, PNG or WebP up to 5 MB.">

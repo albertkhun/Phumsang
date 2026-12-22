@@ -10,7 +10,7 @@ export default function LoginMobile() {
       <Logo suffix="Owner" />
       <div className="flex flex-1 flex-col justify-center py-12">
         <h1 className="text-[28px] font-medium leading-tight text-ink-900">Manage your homestay on the go</h1>
-        <p className="mt-2 text-sm text-ink-700">Sign in with the account you use on PhumdhiX</p>
+        <p className="mt-2 text-sm text-ink-700">Sign in with the account you use on Phumsang</p>
 
         <div className="mt-8">
           <LoginForm flow={flow} />

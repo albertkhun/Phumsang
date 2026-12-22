@@ -18,11 +18,11 @@ export default function NotApproved() {
         <p className="mt-3 text-sm leading-6 text-ink-700">
           {role === 'owner'
             ? 'Your partner application is still being reviewed.'
-            : "This account isn't registered as a PhumdhiX owner partner yet. Apply from the PhumdhiX website to get started."}
+            : "This account isn't registered as a Phumsang owner partner yet. Apply from the Phumsang website to get started."}
         </p>
         <div className="mt-6 flex items-center gap-2">
           <a href={GUEST_SITE_URL} className="btn-primary">
-            Back to PhumdhiX
+            Back to Phumsang
           </a>
           <button onClick={logout} className="btn-ghost">
             Log out

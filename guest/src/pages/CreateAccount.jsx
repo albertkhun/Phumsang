@@ -86,7 +86,7 @@ export default function CreateAccount() {
         </Link>
       }
     >
-      <p className="eyebrow mb-4">Join phumdix.in</p>
+      <p className="eyebrow mb-4">Join phumsang.in</p>
       <h1 className="mb-2 font-display-lg-mobile text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface md:text-[40px]">
         Create your account
       </h1>

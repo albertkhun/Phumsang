@@ -21,7 +21,7 @@ export default function Support() {
       <PageHeader
         back={{ to: '/settings', label: 'Settings' }}
         title="Help and support"
-        description="Questions about your listing, a booking or your account go to the PhumdhiX team"
+        description="Questions about your listing, a booking or your account go to the Phumsang team"
       />
 
       <div className="card mt-6 max-w-md divide-y divide-line overflow-hidden">
@@ -50,10 +50,10 @@ export default function Support() {
         {!supportPhone && !supportEmail && (
           <div className="p-5">
             <p className="text-sm text-ink-700">
-              For help with your listing, bookings or account, use the Contact us page on the PhumdhiX website.
+              For help with your listing, bookings or account, use the Contact us page on the Phumsang website.
             </p>
             <a href={GUEST_SITE_URL} className="btn-secondary mt-4">
-              Go to PhumdhiX
+              Go to Phumsang
               <Icon name="open_in_new" />
             </a>
           </div>

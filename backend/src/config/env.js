@@ -13,7 +13,7 @@ const env = {
     url: process.env.DATABASE_URL,
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
-    name: process.env.DB_NAME || 'phumdhix',
+    name: process.env.DB_NAME || 'phumsang',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     // Most hosted MySQL providers require TLS.
@@ -50,7 +50,7 @@ const env = {
   // Transactional email (owner account-creation links) via Resend.
   // Needs a domain verified in Resend; without a key, emails are only logged.
   resendApiKey: process.env.RESEND_API_KEY,
-  mailFrom: process.env.MAIL_FROM || 'PhumdhiX <onboarding@resend.dev>',
+  mailFrom: process.env.MAIL_FROM || 'Phumsang <onboarding@resend.dev>',
 
   // Public URLs of the portals, used in invite links and messages.
   ownerPortalUrl: process.env.OWNER_PORTAL_URL || 'http://localhost:3000',
@@ -105,7 +105,7 @@ const env = {
 
   // Cloudflare Tunnel token (Zero Trust → Networks → Tunnels). When set, the
   // API starts cloudflared next to itself so the tunnel's public hostname
-  // (e.g. https://api.phumdhix.in) reaches this process. Unset = no tunnel.
+  // (e.g. https://api.phumsang.in) reaches this process. Unset = no tunnel.
   cloudflareTunnelToken: (process.env.CLOUDFLARE_TUNNEL_TOKEN || '').trim() || undefined,
 };
 
@@ -147,7 +147,7 @@ if (env.nodeEnv === 'production') {
   if (env.corsOrigins.length === 0) problems.push('CORS_ORIGINS is not set');
   else if (env.corsOrigins.some(isLocal)) problems.push('CORS_ORIGINS contains a local/dev address');
   else if (env.corsOrigins.some((o) => !/^https:\/\/[^/]+$/.test(o))) {
-    problems.push('CORS_ORIGINS entries must be https:// origins with no path (e.g. https://phumdhix.vercel.app)');
+    problems.push('CORS_ORIGINS entries must be https:// origins with no path (e.g. https://phumsang.vercel.app)');
   }
 
   const secret = env.jwtSecret || '';

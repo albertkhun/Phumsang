@@ -161,7 +161,7 @@ const getOwnerCustomerBookings = asyncHandler(async (req, res) => {
 // @route POST /api/owner/homestays/:id/offline-bookings
 // body: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount, channel }
 // @access Private (owner)
-// Records a booking taken outside PhumdhiX (phone / WhatsApp / walk-in).
+// Records a booking taken outside Phumsang (phone / WhatsApp / walk-in).
 // It is confirmed immediately, occupies the calendar, and alerts admins as
 // an Offline Booking with the payment details the owner entered. No PayU.
 const createOfflineBooking = asyncHandler(async (req, res) => {

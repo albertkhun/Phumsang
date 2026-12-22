@@ -128,12 +128,12 @@ export default function AcceptInvite() {
                 {error && <p className="text-sm text-red-600">{error}</p>}
                 <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Creating account' : 'Create owner account'}</button>
                 <button type="button" onClick={() => { setMode('link'); setError(''); }} className="btn-ghost w-full text-lake-800">
-                  Already have a PhumdhiX account? Sign in to link it
+                  Already have a Phumsang account? Sign in to link it
                 </button>
               </form>
             ) : (
               <form onSubmit={linkExisting} className="space-y-4" noValidate>
-                <p className="text-sm text-ink-700">Sign in with your existing PhumdhiX account (or use Google above) to turn it into your owner account.</p>
+                <p className="text-sm text-ink-700">Sign in with your existing Phumsang account (or use Google above) to turn it into your owner account.</p>
                 <div>
                   <label className={label} htmlFor="ai-lemail">Email</label>
                   <input id="ai-lemail" type="email" className="input" value={linkForm.email} onChange={(e) => setLinkForm((f) => ({ ...f, email: e.target.value }))} />

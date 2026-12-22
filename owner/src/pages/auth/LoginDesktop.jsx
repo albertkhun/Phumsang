@@ -17,7 +17,7 @@ export default function LoginDesktop() {
             Manage your homestay's slots, bookings and guests
           </h1>
           <p className="mt-4 text-base leading-7 text-ink-700">
-            Sign in with the Google account or email you use on PhumdhiX. Your owner partner application must be approved
+            Sign in with the Google account or email you use on Phumsang. Your owner partner application must be approved
             first.
           </p>
         </div>

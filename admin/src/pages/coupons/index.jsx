@@ -7,7 +7,7 @@ import { inr, fmtShortDate, toLocalInput } from '../../utils/format';
 // Who bears the discount in the owner payout. (The old "depends on plan"
 // option is gone; plans no longer affect coupons.)
 const FUNDING = {
-  platform: 'PhumdhiX-funded',
+  platform: 'Phumsang-funded',
   owner: 'Owner-funded',
 };
 
@@ -64,12 +64,12 @@ export default function Coupons() {
           loading={loading}
           error={error}
           emptyTitle="No coupons yet"
-          emptySubtitle="Create codes like PHUMDHIX200OFF or DIWALI20."
+          emptySubtitle="Create codes like PHUMSANG200OFF or DIWALI20."
           onRowClick={(c) => setEditing(c)}
           columns={[
             { key: 'code', header: 'Code', render: (c) => <><p className="font-mono font-semibold text-ink-900">{c.code}</p><p className="text-xs text-ink-500">{c.description}</p></> },
             { key: 'discount', header: 'Discount', render: (c) => <><p>{discountText(c)}</p>{c.minBookingAmount > 0 && <p className="text-xs text-ink-500">min {inr(c.minBookingAmount)}</p>}</> },
-            { key: 'funded', header: 'Funded by', render: (c) => (c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner') },
+            { key: 'funded', header: 'Funded by', render: (c) => (c.fundedBy === 'platform' ? 'Phumsang' : 'Owner') },
             { key: 'valid', header: 'Valid', render: (c) => <span className="text-xs">{c.startsAt ? fmtShortDate(c.startsAt) : 'Now'} → {c.endsAt ? fmtShortDate(c.endsAt) : 'No expiry'}</span> },
             {
               key: 'usage',
@@ -100,7 +100,7 @@ export default function Coupons() {
                   <p className="font-mono font-semibold text-ink-900">{c.code}</p>
                   <Badge tone={v.tone}>{v.label}</Badge>
                 </div>
-                <p className="text-sm text-ink-700">{discountText(c)} · {c.fundedBy === 'platform' ? 'PhumdhiX' : 'Owner'}</p>
+                <p className="text-sm text-ink-700">{discountText(c)} · {c.fundedBy === 'platform' ? 'Phumsang' : 'Owner'}</p>
                 <div className="mt-2 flex items-center justify-between">
                   <button className="text-xs text-lake-700" onClick={(e) => { e.stopPropagation(); setUsageId(c._id); }}>
                     Used {c.usageCount}{c.totalUsageLimit ? ` / ${c.totalUsageLimit}` : ''} times
@@ -185,7 +185,7 @@ function CouponForm({ coupon, onClose, onSaved }) {
   return (
     <Modal open title={isNew ? 'New coupon' : `Edit ${coupon.code}`} onClose={onClose} wide>
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Field label="Coupon code" hint="Letters, numbers, - or _ (e.g. PHUMDHIX200OFF)">
+        <Field label="Coupon code" hint="Letters, numbers, - or _ (e.g. PHUMSANG200OFF)">
           <input className="input font-mono uppercase" value={form.code} onChange={set('code')} required />
         </Field>
         <Field label="Description (shown to guests)">
@@ -210,7 +210,7 @@ function CouponForm({ coupon, onClose, onSaved }) {
           <input className="input" type="number" min="0" value={form.minBookingAmount} onChange={set('minBookingAmount')} />
         </Field>
 
-        <Field label="Who funds the discount" className="md:col-span-2" hint="PhumdhiX-funded discounts are added to the owner's payout; owner-funded ones are not.">
+        <Field label="Who funds the discount" className="md:col-span-2" hint="Phumsang-funded discounts are added to the owner's payout; owner-funded ones are not.">
           <select className="input" value={form.fundedBy} onChange={set('fundedBy')}>
             {Object.entries(FUNDING).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>

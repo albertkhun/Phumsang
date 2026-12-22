@@ -50,7 +50,7 @@ export default function BookingDetails() {
             <div className="card mt-5 divide-y divide-ink-500/10 px-5">
               <Row label="Customer">
                 {b.guest?.fullName || b.guestName || 'Guest'}
-                {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No PhumdhiX account</span>}
+                {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No Phumsang account</span>}
               </Row>
               <Row label="Phone">{formatPhone(b.contactPhone || b.guest?.phone)}</Row>
               {b.guest?.email && <Row label="Email">{b.guest.email}</Row>}
@@ -84,18 +84,18 @@ export default function BookingDetails() {
                 <Row label={`Coupon ${a.couponCode || ''}`}>
                   −{inr(a.discountAmount)}
                   <span className="block text-xs font-normal text-ink-500">
-                    funded by {a.discountFundedBy === 'platform' ? 'PhumdhiX' : 'owner'} · off the at-homestay balance
+                    funded by {a.discountFundedBy === 'platform' ? 'Phumsang' : 'owner'} · off the at-homestay balance
                   </span>
                 </Row>
               )}
-              <Row label={offline ? 'Advance (received by owner)' : 'Advance paid (online via PhumdhiX)'}>{inr(a.advancePaid)}</Row>
+              <Row label={offline ? 'Advance (received by owner)' : 'Advance paid (online via Phumsang)'}>{inr(a.advancePaid)}</Row>
               <Row label="Remaining, payable to owner">{inr(a.remainingAmount)}</Row>
             </div>
 
             {!offline && b.payment?.status === 'paid' && (
               <div className="card mt-4 divide-y divide-ink-500/10 px-5">
                 <Row label="Platform fee (incl. GST)">{inr2(a.platformFee)}</Row>
-                <Row label="Owner payout (PhumdhiX → owner)">{inr2(a.ownerPayout)}</Row>
+                <Row label="Owner payout (Phumsang → owner)">{inr2(a.ownerPayout)}</Row>
                 <Row label="Payout status">
                   <Badge tone={payoutTone[b.payout?.status] || 'ink'}>{titleCase(b.payout?.status)}</Badge>
                   {b.payout?.status === 'paid' && (

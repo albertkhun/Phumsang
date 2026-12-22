@@ -2,7 +2,7 @@
 //
 // HostStack's Pterodactyl container exposes one plain-HTTP port and has no
 // TLS in front of it. A Cloudflare Tunnel gives the API a public HTTPS
-// hostname (e.g. https://api.phumdhix.in) with end-to-end encryption and
+// hostname (e.g. https://api.phumsang.in) with end-to-end encryption and
 // WebSockets, without opening any extra port: cloudflared dials out to
 // Cloudflare and forwards requests to http://localhost:<SERVER_PORT>.
 //

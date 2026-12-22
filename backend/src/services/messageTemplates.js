@@ -41,7 +41,7 @@ const bookingConfirmationCustomer = (b) => {
   const f = bookingFacts(b);
   return lines([
     `Hi ${f.customer},`,
-    `Your booking at ${f.homestayName} on PhumdhiX is confirmed!`,
+    `Your booking at ${f.homestayName} on Phumsang is confirmed!`,
     '',
     `Booking ID: ${b.bookingId}`,
     `Date: ${f.date}`,
@@ -53,7 +53,7 @@ const bookingConfirmationCustomer = (b) => {
       : `Advance paid: ${inr(f.a.advancePaid)}`,
     `Remaining amount: ${inr(f.a.remainingAmount)}, payable directly to the owner.`,
     '',
-    'Thank you for booking with PhumdhiX!',
+    'Thank you for booking with Phumsang!',
   ]);
 };
 
@@ -65,7 +65,7 @@ const paymentConfirmationCustomer = (b) => {
     b.payment && b.payment.payuMihpayid ? `Payment reference: ${b.payment.payuMihpayid}` : null,
     `Remaining ${inr(f.a.remainingAmount)} is payable directly to the owner at the homestay.`,
     '',
-    'Thank you for booking with PhumdhiX!',
+    'Thank you for booking with Phumsang!',
   ]);
 };
 
@@ -73,7 +73,7 @@ const ownerBookingAlert = (b) => {
   const f = bookingFacts(b);
   return lines([
     `Hello ${(f.owner && f.owner.fullName) || 'Partner'},`,
-    'You have a new booking on PhumdhiX!',
+    'You have a new booking on Phumsang!',
     '',
     `Homestay: ${f.homestayName}`,
     `Guest: ${f.customer}`,
@@ -99,7 +99,7 @@ const cancellationCustomer = (b) => {
       ? 'Our team will contact you about your advance payment.'
       : null,
     '',
-    '— PhumdhiX',
+    '— Phumsang',
   ]);
 };
 
@@ -110,7 +110,7 @@ const cancellationOwner = (b) => {
     `Booking ${b.bookingId} at ${f.homestayName} for ${f.customer} (${f.date}, ${f.slot}) has been cancelled.`,
     'The dates are open again on your calendar.',
     '',
-    '— PhumdhiX',
+    '— Phumsang',
   ]);
 };
 
@@ -144,37 +144,37 @@ const messagesForBooking = (b) => {
 const applicationReceived = (app) =>
   lines([
     `Hi ${app.fullName},`,
-    `Thank you for applying to list ${app.homestayName} on PhumdhiX!`,
+    `Thank you for applying to list ${app.homestayName} on Phumsang!`,
     'Our team will review your application and contact you soon for verification.',
     '',
-    '— PhumdhiX',
+    '— Phumsang',
   ]);
 
 const applicationApproved = (app, inviteUrl) =>
   lines([
     `Hi ${app.fullName},`,
-    `Great news: ${app.homestayName} has been approved as a PhumdhiX partner homestay!`,
+    `Great news: ${app.homestayName} has been approved as a Phumsang partner homestay!`,
     '',
     inviteUrl
       ? `Create your owner account here (link valid for 7 days, single use):\n${inviteUrl}`
       : 'We have emailed you a link to create your owner account.',
     '',
-    'Welcome to PhumdhiX!',
+    'Welcome to Phumsang!',
   ]);
 
 const applicationRejected = (app) =>
   lines([
     `Hi ${app.fullName},`,
-    `Thank you for your interest in listing ${app.homestayName} on PhumdhiX.`,
+    `Thank you for your interest in listing ${app.homestayName} on Phumsang.`,
     'After review, we are unable to approve the application at this time.',
     '',
-    '— PhumdhiX',
+    '— Phumsang',
   ]);
 
 const ownerWelcome = (user) =>
   lines([
     `Hello ${user.fullName || 'Partner'},`,
-    'Your PhumdhiX owner account is ready!',
+    'Your Phumsang owner account is ready!',
     `Sign in to the Owner Portal to add your homestay, manage your calendar and bookings: ${env.ownerPortalUrl}`,
     '',
     'Welcome aboard!',
@@ -206,19 +206,19 @@ const emailLayout = (heading, bodyHtml) => `<!doctype html>
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:28px">
 <tr><td>
-<p style="margin:0 0 16px;font-size:20px;font-weight:bold;font-style:italic;color:#00342b">PhumdhiX</p>
+<p style="margin:0 0 16px;font-size:20px;font-weight:bold;font-style:italic;color:#00342b">Phumsang</p>
 <h1 style="margin:0 0 16px;font-size:20px;color:#00342b">${heading}</h1>
 ${bodyHtml}
-<p style="margin:24px 0 0;font-size:12px;color:#6f7975">Floating homestays on Loktak Lake · PhumdhiX</p>
+<p style="margin:24px 0 0;font-size:12px;color:#6f7975">Floating homestays on Loktak Lake · Phumsang</p>
 </td></tr></table></td></tr></table></body></html>`;
 
 const approvalEmail = (app, inviteUrl) => ({
-  subject: `${app.homestayName} is approved — create your PhumdhiX owner account`,
+  subject: `${app.homestayName} is approved — create your Phumsang owner account`,
   text: applicationApproved(app, inviteUrl),
   html: emailLayout(
     'Your homestay is approved!',
     `<p>Hi ${escapeHtml(app.fullName)},</p>
-<p><strong>${escapeHtml(app.homestayName)}</strong> has been approved as a PhumdhiX partner homestay.</p>
+<p><strong>${escapeHtml(app.homestayName)}</strong> has been approved as a Phumsang partner homestay.</p>
 <p>Create your owner account to add your listing and start receiving bookings:</p>
 <p style="margin:24px 0"><a href="${escapeHtml(inviteUrl)}" style="background:#00342b;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;display:inline-block">Create owner account</a></p>
 <p style="font-size:13px;color:#3f4945">This link works once and expires in 7 days. If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all">${escapeHtml(inviteUrl)}</span></p>`
@@ -226,12 +226,12 @@ const approvalEmail = (app, inviteUrl) => ({
 });
 
 const rejectionEmail = (app) => ({
-  subject: 'Your PhumdhiX partner application',
+  subject: 'Your Phumsang partner application',
   text: applicationRejected(app),
   html: emailLayout(
     'About your application',
     `<p>Hi ${escapeHtml(app.fullName)},</p>
-<p>Thank you for your interest in listing <strong>${escapeHtml(app.homestayName)}</strong> on PhumdhiX.</p>
+<p>Thank you for your interest in listing <strong>${escapeHtml(app.homestayName)}</strong> on Phumsang.</p>
 <p>After review, we are unable to approve the application at this time.</p>`
   ),
 });

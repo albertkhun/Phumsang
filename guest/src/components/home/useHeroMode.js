@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 // Day (sunrise) / night (moonlight) choice for the homepage hero backdrop.
 // Defaults to day; the visitor's pick is remembered in localStorage.
 
-const STORAGE_KEY = 'phumdix_hero_mode';
+const STORAGE_KEY = 'phumsang_hero_mode';
 
 function readMode() {
   try {

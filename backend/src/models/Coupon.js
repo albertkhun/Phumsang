@@ -5,7 +5,7 @@ const { compact, plain } = require('./serialize');
 // Promotional discount codes, created by admins and applied at checkout.
 // The discount always comes off the balance the guest pays at the homestay
 // (never the online advance). `fundedBy` decides who bears it in the owner
-// payout: 'platform' (PhumdhiX) or 'owner'. (The old 'plan' option is gone;
+// payout: 'platform' (Phumsang) or 'owner'. (The old 'plan' option is gone;
 // existing rows are moved to 'owner' at startup by subscriptionService.)
 class Coupon extends Model {
   toJSON() {

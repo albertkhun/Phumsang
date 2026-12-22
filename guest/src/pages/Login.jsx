@@ -99,7 +99,7 @@ export default function Login() {
       </form>
 
       <p className="mt-6 text-center font-body-md text-[14px] text-on-surface-variant">
-        New to phumdix.in?{' '}
+        New to phumsang.in?{' '}
         <Link to="/create-account" state={location.state} className="font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
           Create an account
         </Link>

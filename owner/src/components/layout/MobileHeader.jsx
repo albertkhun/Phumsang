@@ -16,7 +16,7 @@ export default function MobileHeader({ onMenuClick }) {
           <Icon name="menu" size={22} />
         </button>
 
-        <Link to="/dashboard" aria-label="PhumdhiX dashboard">
+        <Link to="/dashboard" aria-label="Phumsang dashboard">
           <Logo />
         </Link>
 

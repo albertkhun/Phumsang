@@ -43,7 +43,7 @@ export function AuthLayout({ headerLink, children }) {
         <img src="/loktak-lake-hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/90 via-[#111827]/35 to-[#111827]/20" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
-          <Link to="/" aria-label="phumdix.in home" className="self-start rounded-md">
+          <Link to="/" aria-label="phumsang.in home" className="self-start rounded-md">
             <Logo tone="light" size="xl" tagline />
           </Link>
           <div>
@@ -62,7 +62,7 @@ export function AuthLayout({ headerLink, children }) {
       {/* Form */}
       <div className="flex min-h-screen flex-1 flex-col">
         <header className="flex w-full items-center justify-between px-margin-mobile py-5 md:px-10">
-          <Link to="/" aria-label="phumdix.in home" className="rounded-md lg:invisible">
+          <Link to="/" aria-label="phumsang.in home" className="rounded-md lg:invisible">
             <Logo />
           </Link>
           {headerLink}

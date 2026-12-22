@@ -3,7 +3,7 @@
 
 export const chipFor = (b) =>
   ({
-    new_homestay: 'New on PhumdhiX',
+    new_homestay: 'New on Phumsang',
     homestay_offer: 'Special offer',
     festival_offer: b.festivalName ? `${b.festivalName} offer` : 'Festival offer',
     promo_code: 'Promo code',

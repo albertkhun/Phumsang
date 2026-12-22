@@ -60,7 +60,7 @@ export default function MobileMoreDrawer({ open, onClose }) {
         <div className="mt-4 border-t border-line pt-4">
           <a href={GUEST_SITE_URL} className={`${row} text-ink-700 hover:bg-sand-100`}>
             <Icon name="arrow_back" className="text-ink-500" />
-            Back to PhumdhiX
+            Back to Phumsang
           </a>
           <button type="button" onClick={logout} className={`${row} w-full text-left text-red-700 hover:bg-red-50`}>
             <Icon name="logout" />

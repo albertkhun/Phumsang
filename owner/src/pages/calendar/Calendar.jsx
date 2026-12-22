@@ -114,7 +114,7 @@ export default function Calendar() {
     <div className="page">
       <PageHeader
         title="Calendar"
-        description="Add offline bookings and block slots. PhumdhiX bookings fill their slots on their own."
+        description="Add offline bookings and block slots. Phumsang bookings fill their slots on their own."
         actions={
           homestays.length > 1 && (
             <select
@@ -286,7 +286,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
   const offlineHeld = actionablePeriods.filter((p) => slot?.[p]?.status === 'booked' && slot?.[p]?.booking);
 
   const periodLabel = (p, status, locked) => {
-    if (locked) return 'Booked on PhumdhiX';
+    if (locked) return 'Booked on Phumsang';
     if (status === 'booked') return slot?.[p]?.booking ? 'Booked offline' : 'Booked manually';
     return statusLabelText[status];
   };
@@ -371,7 +371,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
 
           {dayLocked && nightLocked ? (
             <p className="mt-4 rounded-lg bg-sand-100 px-3 py-2 text-sm text-ink-700">
-              Both slots are booked through PhumdhiX and managed automatically.
+              Both slots are booked through Phumsang and managed automatically.
             </p>
           ) : (
             <>
@@ -408,7 +408,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
                 )}
               </div>
               <p className="mt-4 text-xs leading-5 text-ink-500">
-                Took a booking by phone, WhatsApp or walk-in? Add it here so the slot is blocked and PhumdhiX has the details.
+                Took a booking by phone, WhatsApp or walk-in? Add it here so the slot is blocked and Phumsang has the details.
               </p>
             </>
           )}
@@ -418,7 +418,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
   );
 }
 
-// Customer + payment details for a booking taken outside PhumdhiX.
+// Customer + payment details for a booking taken outside Phumsang.
 function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, onSubmit }) {
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');

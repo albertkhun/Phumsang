@@ -9,7 +9,7 @@ import Autoplay from 'embla-carousel-autoplay';
 
 const chipFor = (b) =>
   ({
-    new_homestay: 'New on phumdix.in',
+    new_homestay: 'New on phumsang.in',
     homestay_offer: 'Special offer',
     festival_offer: b.festivalName ? `${b.festivalName} offer` : 'Festival offer',
     promo_code: 'Promo code',
@@ -75,7 +75,7 @@ export default function BannerCarousel({ banners, variant = 'full' }) {
     <section
       className={`relative w-full ${framed ? 'overflow-hidden rounded-2xl shadow-card md:rounded-lg' : ''}`}
       aria-roledescription="carousel"
-      aria-label="phumdix.in offers"
+      aria-label="phumsang.in offers"
       onFocus={() => setAutoplay(false)}
       onBlur={(e) => {
         if (!paused && !e.currentTarget.contains(e.relatedTarget)) setAutoplay(true);

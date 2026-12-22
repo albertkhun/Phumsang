@@ -134,7 +134,7 @@ export default function Dashboard() {
 
           {data.upcomingBookings.length === 0 ? (
             <div className="p-5 md:p-6">
-              <EmptyState title="No upcoming bookings" subtitle="Confirmed PhumdhiX bookings appear here as guests book" />
+              <EmptyState title="No upcoming bookings" subtitle="Confirmed Phumsang bookings appear here as guests book" />
             </div>
           ) : (
             <UpcomingTable bookings={data.upcomingBookings} />

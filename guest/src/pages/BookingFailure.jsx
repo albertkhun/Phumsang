@@ -47,7 +47,7 @@ export default function BookingFailure() {
   return (
     <div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface antialiased">
       <header className="flex justify-center py-6">
-        <Link to="/" aria-label="phumdix.in home" className="rounded-md">
+        <Link to="/" aria-label="phumsang.in home" className="rounded-md">
           <Logo />
         </Link>
       </header>

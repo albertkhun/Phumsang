@@ -47,7 +47,7 @@ export default function Homestays() {
   );
 
   return (
-    <Page title="Homestay Management" subtitle="Every homestay listed on PhumdhiX. Inactive listings are hidden from guests.">
+    <Page title="Homestay Management" subtitle="Every homestay listed on Phumsang. Inactive listings are hidden from guests.">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <FilterPills value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
         <SearchInput value={q} onChange={setQ} placeholder="Homestay, address or owner" className="md:w-80" />

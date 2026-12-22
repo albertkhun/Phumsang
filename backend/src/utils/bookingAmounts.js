@@ -2,17 +2,17 @@
 // and reports use the same rules.
 //
 //   Total booking amount  = per-person price × guests, for each slot
-//   Advance               = advance per slot × slots → paid online to PhumdhiX
+//   Advance               = advance per slot × slots → paid online to Phumsang
 //   Coupon discount       → comes off the balance paid at the homestay, never
 //                           the advance (capped at that balance)
 //   Remaining             = total − discount − advance → paid to the owner
 //                           directly at the homestay
-//   Platform fee          = (fixed ₹ + % of advance) + GST on that, kept by PhumdhiX
+//   Platform fee          = (fixed ₹ + % of advance) + GST on that, kept by Phumsang
 //   Owner payout          = advance − platform fee (incl. GST)
-//                           + discount when PhumdhiX funds the coupon
-//                           → transferred to the owner manually by PhumdhiX
+//                           + discount when Phumsang funds the coupon
+//                           → transferred to the owner manually by Phumsang
 //
-// So the owner ends up with: total − fee (PhumdhiX-funded coupon) or
+// So the owner ends up with: total − fee (Phumsang-funded coupon) or
 // total − discount − fee (owner-funded coupon).
 //
 // Platform commission/GST and owner settlement stay separate from the
@@ -39,7 +39,7 @@ const computePlatformFee = (advance, settings) => {
   return { platformFee, platformFeeGst, totalFee: round2(platformFee + platformFeeGst) };
 };
 
-// What PhumdhiX transfers to the owner for an online booking.
+// What Phumsang transfers to the owner for an online booking.
 const computeOwnerPayout = ({ advance, totalFee, discountAmount = 0, discountFundedBy = null }) =>
   Math.max(round2(Number(advance) - Number(totalFee) + (discountFundedBy === 'platform' ? Number(discountAmount) : 0)), 0);
 

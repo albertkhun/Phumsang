@@ -1,6 +1,6 @@
-# PhumdhiX
+# Phumsang
 
-PhumdhiX is a booking platform for **floating homestays on Loktak Lake, Manipur**. Travellers book a day or night stay and pay a small advance online. They pay the rest to the homestay owner when they arrive. Owners manage their homestays, calendars and offline bookings in their own portal, and the PhumdhiX team runs the platform from an admin portal.
+Phumsang is a booking platform for **floating homestays on Loktak Lake, Manipur**. Travellers book a day or night stay and pay a small advance online. They pay the rest to the homestay owner when they arrive. Owners manage their homestays, calendars and offline bookings in their own portal, and the Phumsang team runs the platform from an admin portal.
 
 This document covers the product, its architecture, every portal's features, the main workflows, the API, and how to run it.
 
@@ -8,7 +8,7 @@ This document covers the product, its architecture, every portal's features, the
 
 ## Contents
 
-1. [What PhumdhiX does](#1-what-phumdhix-does)
+1. [What Phumsang does](#1-what-phumsang-does)
 2. [Architecture](#2-architecture)
 3. [Tech stack](#3-tech-stack)
 4. [Repository structure](#4-repository-structure)
@@ -26,7 +26,7 @@ This document covers the product, its architecture, every portal's features, the
 
 ---
 
-## 1. What PhumdhiX does
+## 1. What Phumsang does
 
 ### Who uses it
 
@@ -34,8 +34,8 @@ This document covers the product, its architecture, every portal's features, the
 |---|---|---|
 | **Visitor** | Anyone browsing, no account | Guest website: can browse and **book without an account** |
 | **Guest** | Traveller with an account | Guest website: also gets My Bookings, favourites, profile, partner application |
-| **Owner** | Homestay owner approved as a PhumdhiX partner | Owner portal |
-| **Admin** | PhumdhiX staff | Admin portal |
+| **Owner** | Homestay owner approved as a Phumsang partner | Owner portal |
+| **Admin** | Phumsang staff | Admin portal |
 
 ### How money works
 
@@ -44,19 +44,19 @@ Prices are set **per person**, separately for a **day stay** and a **night stay*
 | Amount | Formula | Who gets it |
 |---|---|---|
 | **Total booking amount** | per-person price × guests, for each slot booked | — |
-| **Advance** | advance per slot (Platform Settings, ₹500 default) × slots | Paid online to PhumdhiX via **PayU** |
+| **Advance** | advance per slot (Platform Settings, ₹500 default) × slots | Paid online to Phumsang via **PayU** |
 | **Coupon discount** | from a coupon code at checkout | Comes off the **balance paid at the homestay**, never the advance |
 | **Remaining** | total − discount − advance | Paid by the guest directly to the owner |
-| **Platform fee** | (₹50 + 2% of the advance) + 18% GST on that (editable in Platform Settings) | Kept by PhumdhiX |
-| **Owner payout** | advance − platform fee, plus the discount if PhumdhiX funded the coupon | Transferred to the owner **manually** (UPI / cash / bank) and recorded in Payment Management |
+| **Platform fee** | (₹50 + 2% of the advance) + 18% GST on that (editable in Platform Settings) | Kept by Phumsang |
+| **Owner payout** | advance − platform fee, plus the discount if Phumsang funded the coupon | Transferred to the owner **manually** (UPI / cash / bank) and recorded in Payment Management |
 
 *Example:* ₹1,000 night for 1 guest with a ₹200 coupon:
 - **Guest pays:** ₹500 online and ₹300 at the homestay.
 - **Platform fee:** (50 + 10) × 1.18 = ₹70.80.
-- **PhumdhiX-funded coupon:** PhumdhiX sends the owner ₹629.20, so the owner receives ₹929.20 in total (₹1,000 − fee).
-- **Owner-funded coupon:** PhumdhiX sends ₹429.20, so the owner receives ₹729.20 in total (₹800 − fee).
+- **Phumsang-funded coupon:** Phumsang sends the owner ₹629.20, so the owner receives ₹929.20 in total (₹1,000 − fee).
+- **Owner-funded coupon:** Phumsang sends ₹429.20, so the owner receives ₹729.20 in total (₹800 − fee).
 
-Each coupon is PhumdhiX-funded, owner-funded, or **"depends on plan"**: PhumdhiX funds it for **Pro** owners and the owner funds it for **Basic** owners. Basic/Pro is switched by an admin after payment outside the app; every feature is available on both. All amounts are calculated by the server and fixed on the booking when it's made. Offline (owner-entered) bookings have no platform fee or payout. Optional extras such as kitchen use and boat pickup are paid separately to the owner.
+Each coupon is Phumsang-funded, owner-funded, or **"depends on plan"**: Phumsang funds it for **Pro** owners and the owner funds it for **Basic** owners. Basic/Pro is switched by an admin after payment outside the app; every feature is available on both. All amounts are calculated by the server and fixed on the booking when it's made. Offline (owner-entered) bookings have no platform fee or payout. Optional extras such as kitchen use and boat pickup are paid separately to the owner.
 
 ---
 
@@ -133,7 +133,7 @@ flowchart LR
 ## 4. Repository structure
 
 ```
-PhumdhiX/
+Phumsang/
 ├── backend/
 │   ├── .env.example            # every backend setting, documented
 │   └── src/
@@ -190,7 +190,7 @@ erDiagram
 |---|---|
 | `users` | Everyone with an account. `full_name`, `email` (unique, sign-in ID), `phone` (required to book; empty until a Google sign-up adds it), `password_hash` (empty for Google-only accounts), `google_id`, `avatar_url`, `email_verified`, `role` (`guest`/`owner`/`admin`), `is_approved_owner`, `is_active` |
 | `homestays` | Listings. `owner_id`, `title`, `description`, `address`, `lat`/`lng`, `rooms`, `max_guests`, `day_price` and `night_price` (per person), `amenities` (JSON), `kitchen_charge`, `boat_pickup_charge`, `cover_image` (JSON), `images` (JSON, 5–20), `contact_name`, `contact_phone`, `status` (`active`/`inactive`) |
-| `bookings` | One row per booking. `booking_id` (public reference, e.g. `PHUMDHIX-HS22112026N7QX`), `guest_id` (empty for bookings made without an account and for offline bookings), `guest_name` and `contact_phone` (snapshot at booking time), `homestay_id`, `guest_count`, `source` (`online`/`offline`), `total_amount`, `advance_amount`, coupon (`coupon_id`, `coupon_code`, `discount_amount`, `discount_funded_by`), `platform_fee` + `platform_fee_gst`, owner payout (`owner_payout_amount`, `payout_status`, `payout_method`, `payout_reference`, `payout_paid_at`), offline `channel`, PayU fields (`payu_txn_id`, `payu_mihpayid`, `payu_mode`), `payment_status`, `status`, `confirmed_at`, `access_token` (secret for no-account access, never returned by the API) |
+| `bookings` | One row per booking. `booking_id` (public reference, e.g. `PHUMSANG-HS22112026N7QX`), `guest_id` (empty for bookings made without an account and for offline bookings), `guest_name` and `contact_phone` (snapshot at booking time), `homestay_id`, `guest_count`, `source` (`online`/`offline`), `total_amount`, `advance_amount`, coupon (`coupon_id`, `coupon_code`, `discount_amount`, `discount_funded_by`), `platform_fee` + `platform_fee_gst`, owner payout (`owner_payout_amount`, `payout_status`, `payout_method`, `payout_reference`, `payout_paid_at`), offline `channel`, PayU fields (`payu_txn_id`, `payu_mihpayid`, `payu_mode`), `payment_status`, `status`, `confirmed_at`, `access_token` (secret for no-account access, never returned by the API) |
 | `booking_slots` | The `(date, period)` units a booking covers. One row each, so bookings can be filtered by date. |
 | `slots` | Calendar availability per `(homestay, date, period)`, unique. `status` (`available`/`booked`/`closed`), `booking_id`, `manually_booked`. A row exists only once a slot is touched; no row means *available*. |
 | `favorites` | `guest_id` + `homestay_id` (unique pair) |
@@ -221,7 +221,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 | Who | Sign-up | Sign-in |
 |---|---|---|
 | Guest | Guest website: **Google**, or **name + email + phone + password + confirm password** | Google or email + password |
-| Owner | Applies on the guest website (no account needed). After an admin approves, they get a single-use account link by email, then create the owner account (Google or password), or link an existing PhumdhiX account with that email. | Owner portal: Google or email + password |
+| Owner | Applies on the guest website (no account needed). After an admin approves, they get a single-use account link by email, then create the owner account (Google or password), or link an existing Phumsang account with that email. | Owner portal: Google or email + password |
 | Admin | Created by an operator with `npm run seed:admin` (no public sign-up) | Admin portal: Google or email + password |
 
 **Rules**
@@ -310,19 +310,19 @@ The owner records a phone, WhatsApp or walk-in booking from the calendar (see [O
 
 ## 9. Owner portal
 
-Owners get their account from the **invite link** emailed after their partner application is approved (`/accept-invite`). They can create it with Google or a password, or sign in to link an existing PhumdhiX account with the same email. They then sign in with Google or email + password.
+Owners get their account from the **invite link** emailed after their partner application is approved (`/accept-invite`). They can create it with Google or a password, or sign in to link an existing Phumsang account with the same email. They then sign in with Google or email + password.
 
 | # | Module | Features |
 |---|---|---|
 | 1 | **Dashboard** | Today, this week, this month, active homestays; today's and upcoming bookings; quick actions (Add booking, Share listing, Calendar, Bookings) |
 | 2 | **My Homestay** | View details and **public listing**; 8-step add/edit wizard (description, photos, amenities, location, prices, contact). The first homestay is pre-filled from the approved application. |
 | 3 | **Add Manual Booking** | Phone / WhatsApp / walk-in / Instagram bookings: homestay, date, day/night, guest name and phone, channel, guests, amount (pre-filled from prices), advance received. The slots are blocked automatically. |
-| 4 | **Booking Calendar** | 30-day day/night view; add offline bookings from a date; block / reopen dates (reopening an offline booking's date cancels it); view the booking on a booked slot. Slots paid through PhumdhiX are locked. |
+| 4 | **Booking Calendar** | 30-day day/night view; add offline bookings from a date; block / reopen dates (reopening an offline booking's date cancels it); view the booking on a booked slot. Slots paid through Phumsang are locked. |
 | 5 | **Customers** | Names, phones, booking count, last booking; per-customer booking history (customers without an account are grouped by phone) |
 | 6 | **Pricing & Management** | Day/night price, guest capacity, rooms, kitchen and boat pickup charges per homestay |
 | 7 | **Share Link & QR** | Public listing link, copy, **QR code** (download PNG), share sheet / WhatsApp |
 | 8 | **Reports** | Booking, monthly, customers, payments & payouts, offline bookings; Excel and PDF export |
-| — | Bookings, history, notifications, settings | Booking details show the coupon, amount to collect, and the **payout from PhumdhiX** (pending / sent). Live **notification bell** for new online bookings and cancellations. No WhatsApp/SMS buttons (admins handle messaging). |
+| — | Bookings, history, notifications, settings | Booking details show the coupon, amount to collect, and the **payout from Phumsang** (pending / sent). Live **notification bell** for new online bookings and cancellations. No WhatsApp/SMS buttons (admins handle messaging). |
 
 ---
 
@@ -456,7 +456,7 @@ cd ../admin && npm install
 ### 2. Create the database
 
 ```sql
-CREATE DATABASE phumdhix CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE phumsang CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 Tables are created on the backend's first start.
@@ -521,7 +521,7 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
 ### 8. Set up email (Resend)
 1. Create a free Resend account and add your domain.
 2. Add the DNS records Resend shows at your domain registrar and wait for it to verify.
-3. Create an API key and set `RESEND_API_KEY`, and `MAIL_FROM` to an address on that domain (e.g. `PhumdhiX <noreply@phumdix.in>`).
+3. Create an API key and set `RESEND_API_KEY`, and `MAIL_FROM` to an address on that domain (e.g. `Phumsang <noreply@phumsang.in>`).
 
 ### 9. First walk-through
 1. Apply under *Become a Partner* on the guest website (no account needed).
@@ -553,8 +553,8 @@ The HostStack container serves plain HTTP on its one allocated port, so the API 
 | | Vercel proxy (no domain, current) | Cloudflare Tunnel (needs a domain on Cloudflare) |
 |---|---|---|
 | How | Each `vercel.json` rewrites `/api/*` and `/socket.io/*` to the backend | The backend runs `cloudflared` itself when `CLOUDFLARE_TUNNEL_TOKEN` is set |
-| `VITE_API_URL` (per app) | `https://<that-app>.vercel.app/api` | `https://api.phumdhix.in/api` |
-| `BACKEND_URL` | `https://<guest-app>.vercel.app` | `https://api.phumdhix.in` |
+| `VITE_API_URL` (per app) | `https://<that-app>.vercel.app/api` | `https://api.phumsang.in/api` |
+| `BACKEND_URL` | `https://<guest-app>.vercel.app` | `https://api.phumsang.in` |
 | Encryption | Browser→Vercel only; Vercel→HostStack is plain HTTP | End to end |
 | Live alerts | Socket.IO over HTTP long-polling | WebSocket |
 

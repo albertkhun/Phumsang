@@ -184,7 +184,7 @@ const buildAdminReport = async (range) => {
       { header: 'Month', key: 'month', width: 9 },
       { header: 'Advance collected', key: 'collected', type: 'money', width: 13 },
       { header: 'Platform fee + GST', key: 'fees', type: 'money', width: 13 },
-      { header: 'PhumdhiX-funded discounts', key: 'funded', type: 'money', width: 15 },
+      { header: 'Phumsang-funded discounts', key: 'funded', type: 'money', width: 15 },
       { header: 'Owner payouts', key: 'payouts', type: 'money', width: 12 },
       { header: 'Payouts pending', key: 'pending', type: 'money', width: 12 },
     ],
@@ -328,7 +328,7 @@ const buildAdminReport = async (range) => {
 const getAdminReport = asyncHandler(async (req, res) => {
   const range = resolveRange(req.query);
   const report = await buildAdminReport(range);
-  return sendReport(res, report, req.query.format, `phumdhix-report-${range.from}-to-${range.to}`);
+  return sendReport(res, report, req.query.format, `phumsang-report-${range.from}-to-${range.to}`);
 });
 
 // ── Owner ──────────────────────────────────────────────────────────────────
@@ -348,8 +348,8 @@ const buildOwnerReport = async (ownerId, range) => {
     { label: 'Booking value (after discounts)', value: sum(live, 'payableAmount'), type: 'money' },
     { label: 'To collect at homestay', value: sum(live, 'remainingAmount'), type: 'money' },
     { label: 'Advance received offline', value: sum(offline, 'advancePaid'), type: 'money' },
-    { label: 'Payout due from PhumdhiX', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'), type: 'money' },
-    { label: 'Payout received from PhumdhiX', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'), type: 'money' },
+    { label: 'Payout due from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'), type: 'money' },
+    { label: 'Payout received from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'), type: 'money' },
     { label: 'Guests hosted', value: sum(live, 'guests'), type: 'number' },
   ];
 
@@ -415,7 +415,7 @@ const buildOwnerReport = async (ownerId, range) => {
     rows: [...online].reverse().map((r) => ({
       ...r,
       couponText: r.discountAmount
-        ? `${r.couponCode || ''} −${r.discountAmount} (${r.discountFundedBy === 'platform' ? 'PhumdhiX' : 'you'})`
+        ? `${r.couponCode || ''} −${r.discountAmount} (${r.discountFundedBy === 'platform' ? 'Phumsang' : 'you'})`
         : '',
     })),
   };
@@ -451,7 +451,7 @@ const buildOwnerReport = async (ownerId, range) => {
 const getOwnerReport = asyncHandler(async (req, res) => {
   const range = resolveRange(req.query);
   const report = await buildOwnerReport(req.user.id, range);
-  return sendReport(res, report, req.query.format, `phumdhix-owner-report-${range.from}-to-${range.to}`);
+  return sendReport(res, report, req.query.format, `phumsang-owner-report-${range.from}-to-${range.to}`);
 });
 
 module.exports = { getAdminReport, getOwnerReport };

@@ -102,7 +102,7 @@ export default function Profile() {
               </span>
               <div className="min-w-0">
                 <p className="mb-1 font-label-sm text-[11px] uppercase tracking-[0.18em] text-primary-fixed">
-                  {user.isApprovedOwner ? 'phumdix.in Partner' : 'Guest'}
+                  {user.isApprovedOwner ? 'phumsang.in Partner' : 'Guest'}
                 </p>
                 <h1 className="truncate font-display-lg-mobile text-[32px] font-bold leading-tight tracking-[-0.02em] md:text-[44px]">
                   {user.fullName || 'Your Profile'}
@@ -213,8 +213,8 @@ export default function Profile() {
                 {user.isApprovedOwner ? (
                   <div className="rounded-lg bg-inverse-surface p-6 text-inverse-on-surface">
                     <p className="eyebrow mb-3 text-primary-fixed">Partner</p>
-                    <h2 className="mb-2 font-headline-md text-[22px] font-bold">Partner with phumdix.in</h2>
-                    <p className="mb-1 font-body-md text-[14px] text-inverse-on-surface/90">You are a phumdix.in Partner.</p>
+                    <h2 className="mb-2 font-headline-md text-[22px] font-bold">Partner with phumsang.in</h2>
+                    <p className="mb-1 font-body-md text-[14px] text-inverse-on-surface/90">You are a phumsang.in Partner.</p>
                     <p className="mb-6 font-body-md text-[14px] text-inverse-on-surface/70">Manage your homestays, bookings, availability, and earnings.</p>
                     <a href={OWNER_PORTAL_URL} className="btn border border-white/40 bg-btn py-3 text-white hover:bg-brand">
                       Open Owner Portal
@@ -236,8 +236,8 @@ export default function Profile() {
                 ) : (
                   <div className="card p-6">
                     <p className="eyebrow mb-3">Not a partner yet?</p>
-                    <h2 className="mb-2 font-headline-md text-[22px] font-bold text-on-surface">Partner with phumdix.in</h2>
-                    <p className="mb-6 font-body-md text-[14px] text-on-surface-variant">List your floating homestay on phumdix.in and start welcoming guests.</p>
+                    <h2 className="mb-2 font-headline-md text-[22px] font-bold text-on-surface">Partner with phumsang.in</h2>
+                    <p className="mb-6 font-body-md text-[14px] text-on-surface-variant">List your floating homestay on phumsang.in and start welcoming guests.</p>
                     <Link to="/become-partner" className="btn-accent w-full py-3">
                       Apply to become a partner
                     </Link>

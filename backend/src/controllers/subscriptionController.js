@@ -47,7 +47,7 @@ const checkout = asyncHandler(async (req, res) => {
 
 // @route PATCH /api/owner/homestays/:id/listed
 // @access Private (owner)
-// Basic owners choose which one homestay is listed on phumdix.in.
+// Basic owners choose which one homestay is listed on phumsang.in.
 const setListedHomestay = asyncHandler(async (req, res) => {
   const homestay = await Homestay.findOne({ where: { id: req.params.id, ownerId: req.user.id } });
   if (!homestay) return failure(res, 404, 'Homestay not found.');

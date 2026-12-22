@@ -197,7 +197,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         </m.div>
 
         {chips.length > 0 && (
-          <m.ul {...fadeIn(1.3)} className="mt-8 hidden flex-wrap justify-center gap-3 md:flex" aria-label="phumdix.in at a glance">
+          <m.ul {...fadeIn(1.3)} className="mt-8 hidden flex-wrap justify-center gap-3 md:flex" aria-label="phumsang.in at a glance">
             {chips.map((chip) => (
               <li
                 key={chip.icon}

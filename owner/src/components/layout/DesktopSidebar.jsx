@@ -42,7 +42,7 @@ export default function DesktopSidebar({ children }) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-line bg-white">
         <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
-          <Link to="/dashboard" aria-label="PhumdhiX owner portal">
+          <Link to="/dashboard" aria-label="Phumsang owner portal">
             <Logo suffix={user?.plan === 'pro' ? 'Pro owner' : 'Owner'} />
           </Link>
         </div>
@@ -72,7 +72,7 @@ export default function DesktopSidebar({ children }) {
             ))}
             <a href={GUEST_SITE_URL} className={`${rowBase} text-ink-700 hover:bg-sand-100/70 hover:text-ink-900`}>
               <Icon name="arrow_back" className="text-ink-500" />
-              Back to PhumdhiX
+              Back to Phumsang
             </a>
             <button
               type="button"

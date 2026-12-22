@@ -42,7 +42,7 @@ export default function Reports() {
   const exportAs = async (format) => {
     setExporting(format);
     try {
-      await downloadFile('/owner/reports', { ...range, format }, `phumdhix-owner-report-${range.from}-to-${range.to}.${format}`);
+      await downloadFile('/owner/reports', { ...range, format }, `phumsang-owner-report-${range.from}-to-${range.to}.${format}`);
     } catch (err) {
       setError(err.message || 'Export failed.');
     } finally {
@@ -54,7 +54,7 @@ export default function Reports() {
     <div className="page">
       <PageHeader
         title="Reports"
-        description="Bookings confirmed in the selected period, including payouts from PhumdhiX"
+        description="Bookings confirmed in the selected period, including payouts from Phumsang"
         actions={
           <>
             <button className="btn-secondary" disabled={!!exporting || readOnly} onClick={() => exportAs('xlsx')}>

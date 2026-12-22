@@ -49,7 +49,7 @@ export default function HomestaysList() {
         description={
           homestays.length === 0
             ? "You haven't listed a homestay yet"
-            : `${listed} ${listed === 1 ? 'homestay' : 'homestays'} listed on phumdix.in${unlisted ? ` · ${unlisted} not listed` : ''}`
+            : `${listed} ${listed === 1 ? 'homestay' : 'homestays'} listed on phumsang.in${unlisted ? ` · ${unlisted} not listed` : ''}`
         }
         actions={homestays.length > 0 && addButton}
       />
@@ -71,7 +71,7 @@ export default function HomestaysList() {
         <div className="mt-6">
           <EmptyState
             title="List your first homestay"
-            subtitle="Add photos, prices and details to start taking bookings through PhumdhiX"
+            subtitle="Add photos, prices and details to start taking bookings through Phumsang"
             action={addButton}
           />
         </div>

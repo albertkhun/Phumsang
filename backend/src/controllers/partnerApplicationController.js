@@ -174,6 +174,63 @@ const regenerateInvite = asyncHandler(async (req, res) => {
   return success(res, 200, 'New owner account link created.', reviewPayload(application, invite));
 });
 
+// @route POST /api/admin/partner-applications
+// @access Private (admin) — onboard an owner verified offline: creates an
+// already-approved record and issues the same single-use account link.
+const createOwnerInvite = asyncHandler(async (req, res) => {
+  const fullName = String(req.body.fullName || '').trim();
+  const contactNumber = normalizePhone(req.body.contactNumber);
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const homestayName = String(req.body.homestayName || '').trim();
+  const location = String(req.body.location || '').trim();
+
+  if (!fullName) return failure(res, 400, 'Owner name is required.');
+  if (!homestayName) return failure(res, 400, 'Homestay name is required.');
+  if (!isEmail(email)) return failure(res, 400, 'Enter a valid email address.');
+  if (!contactNumber) return failure(res, 400, 'Enter a valid 10-digit mobile number.');
+
+  const existingUser = await User.findOne({ where: { email } });
+  if (existingUser && existingUser.role === 'admin') {
+    return failure(res, 409, 'This email belongs to an admin account and cannot be used for an owner.');
+  }
+  if (existingUser && existingUser.role === 'owner') {
+    return failure(res, 409, 'An owner account with this email already exists.');
+  }
+
+  const pending = await PartnerApplication.findOne({
+    where: { status: 'pending', [Op.or]: [{ email }, { contactNumber }] },
+  });
+  if (pending) {
+    return failure(res, 409, `There is already a pending application from this person (${pending.homestayName}). Approve that application instead.`);
+  }
+
+  const unused = await PartnerApplication.findOne({
+    where: { status: 'approved', email, inviteUsedAt: null, ownerUserId: null },
+  });
+  if (unused) {
+    return failure(res, 409, `An account link for this email already exists (${unused.homestayName}). Open it under Approved to create a new link.`);
+  }
+
+  const application = await PartnerApplication.create({
+    fullName,
+    contactNumber,
+    email,
+    homestayName,
+    location: location || null,
+    photos: [],
+    status: 'approved',
+    source: 'admin',
+    reviewedById: req.user.id,
+    reviewedAt: new Date(),
+    reviewNote: 'Created by admin',
+  });
+  const invite = await issueInvite(application);
+
+  background('application.approved', () => notificationService.notifyApplicationReviewed(application, req.user));
+
+  return success(res, 201, 'Owner account link created.', reviewPayload(application, invite));
+});
+
 // @route PATCH /api/admin/partner-applications/:id/reject
 // @access Private (admin). No reason required.
 const rejectApplication = asyncHandler(async (req, res) => {
@@ -207,7 +264,7 @@ const findApplicationByInvite = async (token) => {
   if (!application || application.status !== 'approved') return { error: [404, 'This invite link is not valid.'] };
   if (application.inviteUsedAt) return { error: [410, 'This invite link has already been used. Please sign in to the Owner Portal.'] };
   if (application.inviteExpiresAt && application.inviteExpiresAt < new Date()) {
-    return { error: [410, 'This invite link has expired. Please ask PhumdhiX for a new link.'] };
+    return { error: [410, 'This invite link has expired. Please ask Phumsang for a new link.'] };
   }
   return { application };
 };
@@ -244,6 +301,7 @@ module.exports = {
   getApplication,
   approveApplication,
   regenerateInvite,
+  createOwnerInvite,
   rejectApplication,
   getInvite,
   getMyApprovedApplication,

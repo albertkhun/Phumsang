@@ -51,7 +51,7 @@ const onAuthFailure = (fn) => {
 
 const injectScript = (key) =>
   new Promise((resolve, reject) => {
-    const callback = '__phumdhixMapsReady';
+    const callback = '__phumsangMapsReady';
     window[callback] = () => {
       delete window[callback];
       resolve(window.google.maps);

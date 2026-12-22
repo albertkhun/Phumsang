@@ -8,7 +8,7 @@ const { sendReport } = require('../services/exportService');
 const { recordRefund, canRecordRefund } = require('../services/paymentService');
 
 // Payment Management: online advances collected through PayU and the manual
-// payouts PhumdhiX makes to owners. Refunds are made manually in the PayU
+// payouts Phumsang makes to owners. Refunds are made manually in the PayU
 // dashboard and then recorded here.
 
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -135,7 +135,7 @@ const listPayments = asyncHandler(async (req, res) => {
         sections: [{ key: 'payments', title: 'Payments', columns, rows }],
       },
       req.query.format,
-      `phumdhix-payments-${new Date().toISOString().slice(0, 10)}`
+      `phumsang-payments-${new Date().toISOString().slice(0, 10)}`
     );
   }
 
