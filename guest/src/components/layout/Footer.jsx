@@ -42,7 +42,7 @@ export default function Footer() {
           <div className="col-span-5">
             <Logo tone="light" size="xl" tagline />
             <p className="mt-6 max-w-sm text-[26px] font-display font-bold leading-snug text-white">
-              Slow mornings on the <span className="text-brand-gradient-light">phumdis</span> of Loktak Lake.
+              Discover beautiful places. <span className="text-brand-gradient-light">Experience nature.</span> Make memories.
             </p>
           </div>
           {COLUMNS.map((col, i) => (

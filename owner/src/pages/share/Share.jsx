@@ -56,7 +56,7 @@ function ShareCard({ homestay }) {
   const shareText = `Book ${homestay.title} on Phumsang — a floating homestay on Loktak Lake: ${url}`;
 
   useEffect(() => {
-    QRCode.toDataURL(url, { width: 512, margin: 2, color: { dark: '#e85d04', light: '#ffffff' } })
+    QRCode.toDataURL(url, { width: 512, margin: 2, color: { dark: '#D71A27', light: '#ffffff' } })
       .then(setQr)
       .catch(() => setQr(''));
   }, [url]);

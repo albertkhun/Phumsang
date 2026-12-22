@@ -47,4 +47,8 @@ if (import.meta.env.PROD && !import.meta.env.VITE_GUEST_SITE_URL) {
 export const localDateStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const todayLocal = () => localDateStr(new Date());
-export const publicListingUrl = (homestayId) => `${GUEST_SITE_URL}/homestays/${homestayId}`;
+// Public domain guests see. Listing links, share text and printed QR codes
+// always use it in production builds, whatever VITE_GUEST_SITE_URL is set to
+// (e.g. a *.vercel.app address); dev builds keep the local guest site.
+export const PUBLIC_SITE_URL = import.meta.env.PROD ? 'https://phumsang.in' : GUEST_SITE_URL;
+export const publicListingUrl = (homestayId) => `${PUBLIC_SITE_URL}/homestays/${homestayId}`;

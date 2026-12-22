@@ -13,9 +13,9 @@ import useHeroMode from './useHeroMode';
 // As the page scrolls, the photo moves slower than the page and the content
 // lifts and fades. Everything is still under "reduce motion".
 
-const LINE_ONE = ['Where', 'the', 'Loktak lake'];
-const LINE_ONE_ACCENT = ['becomes', 'your', 'home.'];
-const LINE_TWO = ['Floating', 'homestays.'];
+const LINE_ONE = ['Where', 'nature', 'becomes'];
+const LINE_ONE_ACCENT = ['your', 'destination.'];
+const LINE_TWO = ['Nature', 'stays.'];
 const LINE_TWO_END = ['Timeless', 'experiences.'];
 
 const headline = { hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.25 } } };
@@ -99,7 +99,7 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
   const fade = { duration: reduce ? 0 : 1.2, ease: EASE_OUT };
 
   const chips = [
-    homestayCount > 0 && { icon: 'cottage', node: <><CountUp value={homestayCount} /> floating {homestayCount === 1 ? 'homestay' : 'homestays'}</> },
+    homestayCount > 0 && { icon: 'cottage', node: <><CountUp value={homestayCount} /> {homestayCount === 1 ? 'stay' : 'stays'} to explore</> },
     { icon: 'routine', node: 'Day & night stays' },
     advance > 0 && { icon: 'lock', node: <><CountUp value={advance} prefix="₹" /> advance to book</> },
   ].filter(Boolean);
@@ -184,8 +184,8 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         </m.h1>
 
         <m.p {...fadeIn(0.9)} className="mx-auto mt-4 max-w-lg font-body-lg text-sm leading-relaxed text-white/80 md:mt-6 md:max-w-xl md:text-[17px]">
-          Discover the extraordinary beauty of Loktak Lake. Find unique floating stays, experience local hospitality, and
-          make memories beyond the ordinary.
+          Discover beautiful stays and nature experiences. From the floating wonders of Loktak Lake to peaceful retreats
+          and scenic escapes, find your perfect getaway with PHUMSANG.
         </m.p>
 
         <m.div {...fadeIn(1)} className="mt-6 flex flex-wrap justify-center gap-3 md:mt-8">

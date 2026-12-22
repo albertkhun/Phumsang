@@ -11,7 +11,9 @@ function toISODate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-// Date + stay-type search shown in the homepage hero. Navigates to
+// Date + visit-type search shown in the homepage hero. The wording is kept
+// generic (not homestay-only) so it fits every destination category —
+// homestays today, resorts, picnic spots and eco parks later. Navigates to
 // /search/results with ?date=YYYY-MM-DD&types=day,night (or /search when
 // nothing is picked).
 export default function HeroSearch() {
@@ -52,7 +54,7 @@ export default function HeroSearch() {
         ? 'Day Stay'
         : stayTypes.night
           ? 'Night Stay'
-          : 'Select stay type';
+          : 'Day or night';
 
   const fieldLabel = 'font-label-sm text-[10px] md:text-[11px] text-on-surface-variant uppercase tracking-[0.16em] truncate';
   const fieldValue = 'font-bold text-[15px] md:text-[17px] text-on-surface truncate';
@@ -68,7 +70,7 @@ export default function HeroSearch() {
           className="flex w-full items-center rounded-2xl px-3 py-2 text-left transition-colors hover:bg-gray-50 md:rounded-md md:px-6 md:py-2.5"
         >
           <div className="flex min-w-0 flex-col">
-            <span className={fieldLabel}>Select Date</span>
+            <span className={fieldLabel}>When</span>
             <div className="mt-1 flex items-center gap-1.5 md:gap-2">
               <span className="material-symbols-outlined text-[18px] text-tertiary md:text-[20px]">calendar_today</span>
               <span className={fieldValue}>{selectedDate ? formatShortDate(selectedDate) : 'Add dates'}</span>
@@ -95,7 +97,7 @@ export default function HeroSearch() {
         className="group relative flex min-w-0 flex-1 cursor-pointer items-center rounded-2xl px-3 py-2 text-left outline-none transition-colors before:absolute before:-left-1 before:top-1/4 before:hidden before:h-1/2 before:w-px before:bg-outline-variant hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary/40 md:rounded-md md:px-6 md:py-2.5 md:before:block"
       >
         <div className="flex w-full min-w-0 flex-col">
-          <span className={fieldLabel}>Type of Stay</span>
+          <span className={fieldLabel}>Day or Night</span>
           <div className="mt-1 flex items-center justify-between gap-1">
             <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
               <span className="material-symbols-outlined text-[18px] text-tertiary md:text-[20px]">water</span>
@@ -129,7 +131,7 @@ export default function HeroSearch() {
       <button
         type="button"
         onClick={handleSearch}
-        aria-label="Search"
+        aria-label="Search destinations"
         className="flex h-12 w-12 flex-shrink-0 items-center justify-center gap-2 rounded-md bg-btn font-body-md text-[15px] font-semibold text-white transition-all hover:bg-brand active:scale-95 md:h-14 md:w-auto md:px-8"
       >
         <span className="material-symbols-outlined text-[22px]">search</span>

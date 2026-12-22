@@ -19,9 +19,9 @@ import { getPublicConfig } from '../api/configApi';
 const MIN_HOMESTAYS = 1;
 
 const WHY = [
-  { icon: 'verified', title: 'Verified Homestays', text: 'Every homestay is reviewed by our team before it goes live.' },
-  { icon: 'bolt', title: 'Secure Booking', text: 'Reserve your stay with a secure advance payment, no hidden fees.' },
-  { icon: 'favorite', title: 'Loktak Local', text: 'Built specifically for floating homestays on Loktak Lake.' },
+  { icon: 'verified', title: 'Curated Destinations', text: 'Every stay and destination is reviewed by our team before it goes live.' },
+  { icon: 'bolt', title: 'Easy Booking', text: 'Book in a few taps with a secure advance payment and no hidden fees.' },
+  { icon: 'favorite', title: 'Closer to Nature', text: 'From the floating phumdis of Loktak Lake to peaceful retreats, every place puts nature first.' },
 ];
 
 function SectionHeading({ eyebrow, title, text, action }) {
@@ -64,13 +64,14 @@ function PartnerCta() {
                 Partner with <span className="font-brand font-extrabold">PHUMSANG</span>
               </h2>
               <p className="mb-8 max-w-md font-body-lg text-[16px] text-white/90 md:text-body-lg">
-                List your floating homestay on PHUMSANG and welcome guests to Loktak Lake.
+                Have a homestay, resort or nature destination? List your property on PHUMSANG and connect with travellers
+                looking for their next getaway.
               </p>
               <Link
                 to="/become-partner"
                 className="group inline-flex items-center gap-2 rounded-md bg-white px-8 py-3.5 font-body-md text-sm font-bold text-brand transition-colors hover:bg-orange-50 sm:text-base"
               >
-              Apply to Become a Partner
+                Become a Partner
                 <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
               </Link>
             </div>
@@ -138,7 +139,7 @@ export default function Home() {
             {/* Offers & new stays — Admin → Banner Management. Hidden when none is live. */}
             {hasBanners && (
               <section id="offers" className="mx-auto max-w-container-max scroll-mt-24 px-margin-mobile pt-12 md:px-gutter md:pt-section-padding">
-                <SectionHeading eyebrow="Offers & new stays" title="What's new on the lake" />
+                <SectionHeading eyebrow="Offers & new stays" title="What's new on PHUMSANG" />
                 <Reveal y={40} delay={0.05}>
                   <BannerCarousel banners={banners} variant="framed" />
                 </Reveal>
@@ -153,8 +154,8 @@ export default function Home() {
                 <>
                   <SectionHeading
                     eyebrow="Featured stays"
-                    title="Available Homestays"
-                    text="Handpicked stays right on the lake."
+                    title="Explore Destinations"
+                    text="Discover beautiful stays and destinations for your next getaway."
                     action={
                       <Link
                         to="/explore"
@@ -210,7 +211,7 @@ export default function Home() {
                       to="/explore"
                       className="btn-ghost text-[14px]"
                     >
-                      View all homestays
+                      View all destinations
                     </Link>
                   </div>
 
@@ -231,7 +232,7 @@ export default function Home() {
                 <Reveal className="md:col-span-4">
                   <p className="eyebrow mb-4">Why PHUMSANG</p>
                   <h2 className="font-headline-md text-[30px] font-bold leading-[1.1] tracking-[-0.02em] text-on-surface md:text-[40px]">
-                    Made for the lake, <span className="text-primary">by the lake.</span>
+                    Made for <span className="text-primary">nature lovers.</span>
                   </h2>
                 </Reveal>
                 <Stagger as="ol" className="grid gap-8 md:col-span-8 md:grid-cols-3 md:gap-8" amount={0.3}>

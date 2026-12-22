@@ -13,19 +13,22 @@ export default function HowItWorks({ advance }) {
 
   const steps = [
     {
-      icon: 'event_available',
-      title: 'Pick a date & stay',
-      text: 'Choose your day, then a day stay, a night stay — or both.',
+      icon: 'explore',
+      title: 'Discover your destination',
+      text: 'Browse stays and nature spots, from Loktak Lake to quiet retreats, and pick the one for you.',
     },
     {
       icon: 'lock',
-      title: advance > 0 ? `Pay  advance online` : 'Pay a small advance online',
-      text: 'A secure online advance per stay confirms your booking. No login needed.',
+      title: 'Choose and book',
+      text:
+        advance > 0
+          ? `Pick your date and a day or night stay, then confirm with a secure ₹${advance.toLocaleString('en-IN')} online advance. No login needed.`
+          : 'Pick your date and a day or night stay, then confirm with a small, secure online advance. No login needed.',
     },
     {
       icon: 'sailing',
-      title: 'Pay the rest at the homestay',
-      text: 'Settle the remaining amount on arrival. Have a coupon? It comes off this part.',
+      title: 'Enjoy your experience',
+      text: 'Pay the rest on arrival and enjoy your time close to nature. Have a coupon? It comes off this part.',
     },
   ];
 
@@ -34,7 +37,7 @@ export default function HowItWorks({ advance }) {
       <Reveal className="mb-12 max-w-2xl md:mb-16">
         <p className="eyebrow mb-4">How booking works</p>
         <h2 className="font-headline-md text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-on-surface md:text-[48px]">
-          Three steps to a <span className="text-primary">night on the lake</span>
+          Your next getaway <span className="text-primary">in three simple steps</span>
         </h2>
       </Reveal>
 
