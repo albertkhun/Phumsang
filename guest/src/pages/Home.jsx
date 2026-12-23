@@ -6,6 +6,7 @@ import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
 import BannerCarousel from '../components/home/BannerCarousel';
+import CategoryStrip from '../components/home/CategoryStrip';
 import CinematicHero from '../components/home/CinematicHero';
 import FoundingPartnerBanner from '../components/home/FoundingPartnerBanner';
 import HowItWorks from '../components/home/HowItWorks';
@@ -28,7 +29,7 @@ function SectionHeading({ eyebrow, title, text, action }) {
   return (
     <Reveal className="mb-8 flex items-end justify-between gap-4 md:mb-12">
       <div className="max-w-2xl">
-        <p className="eyebrow mb-4">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
         <h2 className="font-headline-md text-[32px] font-bold leading-[1.1] tracking-[-0.02em] text-on-surface md:text-[48px]">{title}</h2>
         {text && <p className="mt-3 font-body-md text-[15px] text-on-surface-variant md:text-[17px]">{text}</p>}
       </div>
@@ -148,12 +149,14 @@ export default function Home() {
 
             {/* Featured homestays */}
             <section id="stays" className="mx-auto max-w-container-max scroll-mt-24 px-margin-mobile py-12 md:px-gutter md:pt-section-padding md:pb-6">
+              <Reveal as="p" className="eyebrow mb-5 md:mb-4">Featured stays</Reveal>
+              <CategoryStrip />
+
               {noStays ? (
                 <FoundingPartnerBanner />
               ) : (
                 <>
                   <SectionHeading
-                    eyebrow="Featured stays"
                     title="Explore Destinations"
                     text="Discover beautiful stays and destinations for your next getaway."
                     action={
@@ -187,7 +190,7 @@ export default function Home() {
                   {!loading && !error && homestays.length > 0 && (
                     <>
                       {/* Mobile: swipeable row */}
-                      <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+                      <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory scroll-px-margin-mobile gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
                         {homestays.map((homestay) => (
                           <StaggerItem key={homestay._id} className="w-[80vw] max-w-[340px] flex-shrink-0 snap-start">
                             <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={handleToggleFavorite} />

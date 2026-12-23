@@ -116,21 +116,21 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
       <div className="absolute inset-0 overflow-hidden bg-inverse-surface md:[clip-path:inset(0)]" aria-hidden="true">
         {/* Sunrise and moonlight photos stacked; the toggle crossfades them. */}
         <m.div style={{ y: bgY }} className="absolute inset-x-0 -top-[4%] h-[118%] md:fixed md:inset-0 md:h-screen">
+          {/* Night is the opening view, so it loads first. The day photo is low
+              priority but still loaded up front, so switching to day is instant. */}
           <m.img
             src="/hero-loktak-day.webp"
             alt=""
-            fetchpriority="high"
+            fetchpriority="low"
             initial={false}
             animate={{ opacity: night ? 0 : 1 }}
             transition={fade}
             className="animate-kenburns absolute inset-0 h-full w-full object-cover object-[68%_50%] md:object-center"
           />
-          {/* Low priority so it doesn't compete with the day photo, but loaded
-              up front so switching to night is instant. */}
           <m.img
             src="/hero-loktak-night.webp"
             alt=""
-            fetchpriority="low"
+            fetchpriority="high"
             initial={false}
             animate={{ opacity: night ? 1 : 0 }}
             transition={fade}
