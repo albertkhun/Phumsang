@@ -1,10 +1,14 @@
 const { sequelize } = require('../models');
+const { todayIST } = require('../utils/dates');
 
-// A booking is "ended" once every one of its slot dates is in the past.
+// A booking is "ended" once every one of its slot dates is in the past, in
+// India time (a stay on the 13th completes just after midnight IST on the
+// 14th). Only confirmed bookings, online or entered by the owner, are
+// completed; unpaid (pending/expired) and cancelled ones are left alone.
 // Runs periodically (see server.js) rather than on-demand, so guest/owner
 // "history" lists stay correct even if nobody opens the app that day.
 const completeEndedBookings = async () => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   try {
     const [result] = await sequelize.query(
       `UPDATE bookings b

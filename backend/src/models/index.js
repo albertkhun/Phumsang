@@ -14,6 +14,7 @@ const { Coupon, CouponHomestay } = require('./Coupon');
 const Banner = require('./Banner');
 const OwnerSubscription = require('./OwnerSubscription');
 const HomestayDiscount = require('./HomestayDiscount');
+const { PlatformDiscount, PlatformDiscountHomestay, BookingPlatformDiscount } = require('./PlatformDiscount');
 const PushSubscription = require('./PushSubscription');
 
 // Homestay → owner
@@ -23,6 +24,20 @@ User.hasMany(Homestay, { as: 'homestays', foreignKey: 'ownerId' });
 // Homestay → owner discounts (separate Day/Night prices on a schedule)
 HomestayDiscount.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
 Homestay.hasMany(HomestayDiscount, { as: 'discounts', foreignKey: 'homestayId' });
+
+// Admin discounts (Phumsang offers): all homestays or selected ones, and the
+// bookings they priced (for the "first N bookings per homestay" limit).
+PlatformDiscount.belongsToMany(Homestay, {
+  as: 'homestays',
+  through: PlatformDiscountHomestay,
+  foreignKey: 'platformDiscountId',
+  otherKey: 'homestayId',
+});
+PlatformDiscount.belongsTo(User, { as: 'createdBy', foreignKey: { name: 'createdById', allowNull: true }, onDelete: 'SET NULL' });
+BookingPlatformDiscount.belongsTo(PlatformDiscount, { as: 'discount', foreignKey: 'platformDiscountId', onDelete: 'CASCADE' });
+BookingPlatformDiscount.belongsTo(Booking, { as: 'booking', foreignKey: 'bookingId', onDelete: 'CASCADE' });
+BookingPlatformDiscount.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
+PlatformDiscount.hasMany(BookingPlatformDiscount, { as: 'usages', foreignKey: 'platformDiscountId' });
 
 // Booking → guest (nullable for bookings made without an account), homestay
 Booking.belongsTo(User, { as: 'guest', foreignKey: { name: 'guestId', allowNull: true }, onDelete: 'SET NULL' });
@@ -104,5 +119,8 @@ module.exports = {
   Banner,
   OwnerSubscription,
   HomestayDiscount,
+  PlatformDiscount,
+  PlatformDiscountHomestay,
+  BookingPlatformDiscount,
   PushSubscription,
 };

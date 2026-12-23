@@ -6,6 +6,7 @@ import BottomNav from '../components/layout/BottomNav';
 import { PageHeader, EmptyState, StatusChip } from '../components/common/PageBits';
 import { getMyUpcomingBookings, getMyBookingHistory } from '../api/bookingApi';
 import { cldUrl } from '../utils/image';
+import { bookingKitchen, chargeText } from '../utils/homestay';
 
 const TABS = ['Upcoming', 'Completed', 'Cancelled'];
 
@@ -21,7 +22,8 @@ function BookingCard({ booking }) {
   const perPersonPrice = period === 'night' ? booking.homestay?.nightPrice : booking.homestay?.dayPrice;
   const totalStayAmount = booking.totalAmount ?? (perPersonPrice || 0) * booking.guestCount; // stored at booking time
   const remaining = Math.max(totalStayAmount - (booking.discountAmount || 0) - booking.advanceAmount, 0);
-  const hasOptionalCharges = booking.homestay?.kitchenCharge > 0 || booking.homestay?.boatPickupCharge > 0;
+  const kitchen = bookingKitchen(booking);
+  const hasOptionalCharges = !!kitchen || booking.homestay?.boatPickupCharge > 0;
   const d = booking.slots[0]?.date ? new Date(`${booking.slots[0].date}T00:00:00`) : null;
 
   return (
@@ -68,7 +70,7 @@ function BookingCard({ booking }) {
           <p className="mt-3 font-body-md text-[12px] text-on-surface-variant">
             Optional extras (not included):{' '}
             {[
-              booking.homestay.kitchenCharge > 0 && `Kitchen ₹${inr(booking.homestay.kitchenCharge)}`,
+              kitchen && `Kitchen ${chargeText(kitchen.charge)}${kitchen.discounted ? ' (offer)' : ''}`,
               booking.homestay.boatPickupCharge > 0 && `Boat pickup ₹${inr(booking.homestay.boatPickupCharge)}`,
             ]
               .filter(Boolean)

@@ -23,6 +23,7 @@ export const NAV_GROUPS = [
       { to: '/payments', label: 'Payments', icon: 'payments' },
       { to: '/subscriptions', label: 'Owner plans', icon: 'workspace_premium' },
       { to: '/coupons', label: 'Coupons', icon: 'sell' },
+      { to: '/discounts', label: 'Discounts', icon: 'percent' },
     ],
   },
   {

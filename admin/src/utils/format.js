@@ -55,3 +55,10 @@ export const inr2 = (n) => {
 };
 
 export const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+// 'YYYY-MM-DD' of a Date in the device's local timezone (India).
+// Never use toISOString() for this: it gives the UTC date, which is the
+// previous day between midnight and 05:30 IST.
+export const localDateStr = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const todayLocal = () => localDateStr(new Date());

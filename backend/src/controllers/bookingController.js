@@ -1,7 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, Booking, Homestay } = require('../models');
+const { sequelize, Booking, Homestay, BookingPlatformDiscount } = require('../models');
 const payuConfig = require('../config/payu');
 const env = require('../config/env');
 const slotService = require('../services/slotService');
@@ -191,6 +191,8 @@ const initiateBooking = asyncHandler(async (req, res) => {
       platformFee: quote.platformFee,
       platformFeeGst: quote.platformFeeGst,
       ownerPayoutAmount: quote.ownerPayoutAmount,
+      kitchenCharge: quote.kitchenCharge,
+      kitchenChargeOriginal: quote.kitchenChargeOriginal,
       payoutStatus: 'not_applicable', // becomes 'pending' once paid
       payuTxnId,
       paymentStatus: 'pending',
@@ -198,6 +200,18 @@ const initiateBooking = asyncHandler(async (req, res) => {
     },
     slots
   );
+
+  // Admin discounts that priced this booking: counted (once confirmed)
+  // towards their "first N bookings per homestay" limit.
+  if (quote.platformDiscountIds.length) {
+    await BookingPlatformDiscount.bulkCreate(
+      quote.platformDiscountIds.map((platformDiscountId) => ({
+        bookingId: booking.id,
+        platformDiscountId,
+        homestayId: homestay.id,
+      }))
+    );
+  }
 
   // surl/furl must be publicly reachable backend endpoints.
   const surl = `${env.backendUrl}/api/payment/payu/callback/success`;
@@ -231,6 +245,7 @@ const initiateBooking = asyncHandler(async (req, res) => {
       discountAmount: quote.discountAmount,
       couponCode: quote.couponCode,
       remainingAmount: quote.remainingAmount,
+      kitchen: booking.toJSON().kitchen,
       status: booking.status,
     },
     payuParams,

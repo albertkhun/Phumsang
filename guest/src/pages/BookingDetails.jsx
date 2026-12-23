@@ -6,6 +6,7 @@ import BottomNav from '../components/layout/BottomNav';
 import { EmptyState, StatusChip } from '../components/common/PageBits';
 import { getBookingById, cancelBooking } from '../api/bookingApi';
 import { cldUrl } from '../utils/image';
+import { bookingKitchen, chargeText } from '../utils/homestay';
 
 function formatDate(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -190,13 +191,18 @@ export default function BookingDetails() {
                   <span className="text-[26px] font-display font-bold text-tertiary">₹{inr(remaining)}</span>
                 </div>
 
-                {(booking.homestay?.kitchenCharge > 0 || booking.homestay?.boatPickupCharge > 0) && (
+                {(bookingKitchen(booking) || booking.homestay?.boatPickupCharge > 0) && (
                   <div className="mt-5 rounded-md bg-surface-container-low p-4">
                     <p className="font-semibold text-on-surface">Optional extras</p>
-                    {booking.homestay.kitchenCharge > 0 && (
+                    {bookingKitchen(booking) && (
                       <div className="mt-2 flex justify-between">
                         <span className="text-on-surface-variant">Kitchen usage</span>
-                        <span className="text-on-surface">₹{inr(booking.homestay.kitchenCharge)}</span>
+                        <span className="text-on-surface">
+                        {bookingKitchen(booking).discounted && (
+                          <span className="mr-1.5 text-on-surface-variant line-through">₹{inr(bookingKitchen(booking).originalCharge)}</span>
+                        )}
+                        {chargeText(bookingKitchen(booking).charge)}
+                      </span>
                       </div>
                     )}
                     {booking.homestay.boatPickupCharge > 0 && (

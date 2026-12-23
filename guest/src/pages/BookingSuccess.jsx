@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import QRCode from 'qrcode';
 import { getBookingById } from '../api/bookingApi';
 import { useAuth } from '../context/AuthContext';
 import { formatPhone } from '../utils/phone';
 import Logo from '../components/common/Logo';
 import { EmptyState } from '../components/common/PageBits';
 import { cldUrl } from '../utils/image';
+import { bookingKitchen, chargeText } from '../utils/homestay';
 
 function formatDate(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -24,6 +26,9 @@ export default function BookingSuccess() {
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // QR of this page's own link (with its access key), for the host to scan
+  // at check-in. Hidden when the page was opened without the key.
+  const [qr, setQr] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +46,18 @@ export default function BookingSuccess() {
       cancelled = true;
     };
   }, [bookingId, access]);
+
+  useEffect(() => {
+    if (!booking || !access) return undefined;
+    let cancelled = false;
+    const url = `${window.location.origin}/booking/success/${encodeURIComponent(booking.bookingId)}?access=${encodeURIComponent(access)}`;
+    QRCode.toDataURL(url, { width: 512, margin: 1, color: { dark: '#D71A27', light: '#ffffff' } })
+      .then((data) => !cancelled && setQr(data))
+      .catch(() => !cancelled && setQr(''));
+    return () => {
+      cancelled = true;
+    };
+  }, [booking, access]);
 
   if (loading) {
     return (
@@ -124,6 +141,15 @@ export default function BookingSuccess() {
               </Row>
             </dl>
 
+            {qr && (
+              <div className="flex flex-col items-center border-t border-outline-variant/60 px-6 pb-5 pt-6 text-center">
+                <img src={qr} alt={`QR code for booking ${booking.bookingId}`} width="160" height="160" className="h-40 w-40" />
+                <p className="mt-3 font-label-sm text-[10px] uppercase tracking-[0.16em] text-on-surface-variant">Booking ID</p>
+                <p className="mt-1 font-mono text-[17px] font-semibold tracking-wider text-on-surface">{booking.bookingId}</p>
+                <p className="mt-1 text-[13px] text-on-surface-variant">Show this to your host at check-in</p>
+              </div>
+            )}
+
             {/* perforation */}
             <div className="relative flex items-center" aria-hidden="true">
               <span className="-ml-3 h-6 w-6 rounded-full bg-background ring-1 ring-outline-variant/60" />
@@ -157,14 +183,19 @@ export default function BookingSuccess() {
                 <span className="text-[28px] font-display font-bold text-tertiary">₹{inr(remaining)}</span>
               </div>
 
-              {(booking.homestay?.kitchenCharge > 0 || booking.homestay?.boatPickupCharge > 0) && (
+              {(bookingKitchen(booking) || booking.homestay?.boatPickupCharge > 0) && (
                 <div className="mt-5 rounded-md bg-surface-container-low p-4 text-[14px]">
                   <p className="font-semibold text-on-surface">Optional extras</p>
                   <p className="mb-2 text-[12px] text-on-surface-variant">Paid separately to the host.</p>
-                  {booking.homestay.kitchenCharge > 0 && (
+                  {bookingKitchen(booking) && (
                     <div className="flex justify-between py-1">
                       <span className="text-on-surface-variant">Kitchen usage</span>
-                      <span className="text-on-surface">₹{inr(booking.homestay.kitchenCharge)}</span>
+                      <span className="text-on-surface">
+                        {bookingKitchen(booking).discounted && (
+                          <span className="mr-1.5 text-on-surface-variant line-through">₹{inr(bookingKitchen(booking).originalCharge)}</span>
+                        )}
+                        {chargeText(bookingKitchen(booking).charge)}
+                      </span>
                     </div>
                   )}
                   {booking.homestay.boatPickupCharge > 0 && (

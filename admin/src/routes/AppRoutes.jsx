@@ -16,6 +16,7 @@ const Bookings = lazyPage(() => import('../pages/bookings'));
 const BookingDetails = lazyPage(() => import('../pages/bookingDetails'));
 const Payments = lazyPage(() => import('../pages/payments'));
 const Coupons = lazyPage(() => import('../pages/coupons'));
+const Discounts = lazyPage(() => import('../pages/discounts'));
 const Banners = lazyPage(() => import('../pages/banners'));
 const Customers = lazyPage(() => import('../pages/customers'));
 const CustomerDetails = lazyPage(() => import('../pages/customers/Details'));
@@ -50,6 +51,7 @@ export default function AppRoutes() {
         <Route path="/bookings/:bookingId" element={<BookingDetails />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/coupons" element={<Coupons />} />
+        <Route path="/discounts" element={<Discounts />} />
         <Route path="/banners" element={<Banners />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/customers/:id" element={<CustomerDetails />} />

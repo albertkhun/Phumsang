@@ -27,6 +27,13 @@ class Booking extends Model {
       advanceAmount: v.advanceAmount,
       coupon: v.couponCode ? { code: v.couponCode, discountAmount: v.discountAmount, fundedBy: v.discountFundedBy } : undefined,
       discountAmount: v.discountAmount,
+      // Kitchen use charge quoted at booking time (paid at the homestay, not
+      // part of the total). null on older/offline bookings: use the
+      // homestay's current charge.
+      kitchen:
+        v.kitchenCharge === undefined || v.kitchenCharge === null
+          ? undefined
+          : { charge: v.kitchenCharge, originalCharge: v.kitchenChargeOriginal },
       platformFee: v.platformFee,
       platformFeeGst: v.platformFeeGst,
       payout:
@@ -132,6 +139,12 @@ Booking.init(
     couponCode: { type: DataTypes.STRING(40), allowNull: true },
     discountAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
     discountFundedBy: { type: DataTypes.ENUM('platform', 'owner'), allowNull: true },
+
+    // Kitchen use charge the guest was quoted (owner or Phumsang discount
+    // included) and the normal charge at that time. Paid at the homestay and
+    // never part of totalAmount. null = not recorded (older / offline).
+    kitchenCharge: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
+    kitchenChargeOriginal: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
 
     // Phumsang platform fee on the online advance (fee + GST on it).
     platformFee: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },

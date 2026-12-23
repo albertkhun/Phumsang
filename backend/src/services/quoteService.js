@@ -39,10 +39,14 @@ const assertBookableDates = async (slots) => {
  */
 const quoteOnlineBooking = async ({ homestay, slots, guestCount, couponCode, userId, contactPhone }) => {
   const settings = await settingsService.getAll();
-  // Owner discounts replace the normal per-person price on the dates they
-  // cover; the server is the only place that decides what a guest is charged.
-  const discounts = await discountService.loadActive(homestay.id);
+  // Owner and admin discounts replace the normal per-person price on the
+  // dates they cover (lowest wins); the server is the only place that decides
+  // what a guest is charged.
+  const discounts = await discountService.loadForGuest(homestay.id);
   const totalAmount = discountService.computeTotal(slots, guestCount, homestay, discounts);
+  // Kitchen use charge: quoted only (paid at the homestay, not in the total).
+  const kitchen = discountService.resolveKitchen(homestay, discounts, slots);
+  const platformDiscountIds = discountService.platformDiscountsUsed(slots, homestay, discounts, kitchen);
   const advanceAmount = round2(slots.length * settings.advancePerSlot);
 
   let coupon = null;
@@ -81,6 +85,9 @@ const quoteOnlineBooking = async ({ homestay, slots, guestCount, couponCode, use
     platformFee: fee.platformFee,
     platformFeeGst: fee.platformFeeGst,
     ownerPayoutAmount,
+    kitchenCharge: kitchen ? kitchen.charge : null,
+    kitchenChargeOriginal: kitchen ? kitchen.originalCharge : null,
+    platformDiscountIds,
   };
 };
 

@@ -34,7 +34,8 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
     homestay.maxGuests && `Up to ${homestay.maxGuests} guests`,
     homestay.rooms && `${homestay.rooms} ${homestay.rooms === 1 ? 'room' : 'rooms'}`,
   ].filter(Boolean);
-  // Owner discounts: the nearest upcoming offer per slot (null when none).
+  // Owner / Phumsang discounts: the nearest upcoming offer per slot (null
+  // when none). A kitchen-only offer also earns the badge.
   const dayOffer = offerFor(homestay, 'day');
   const nightOffer = offerFor(homestay, 'night');
 

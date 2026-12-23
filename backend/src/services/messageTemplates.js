@@ -19,6 +19,16 @@ const fmtDate = (d) =>
 const slotLabel = (slots = []) =>
   slots.map((s) => `${fmtDate(s.date)} (${s.period === 'day' ? 'Day' : 'Night'})`).join(', ');
 
+// "Kitchen use (offer): ₹0, normally ₹500" when the booking was quoted a
+// discounted kitchen charge; null otherwise.
+const kitchenOfferLine = (b) => {
+  const k = b.kitchen;
+  if (!k || k.charge === null || k.charge === undefined) return null;
+  if (!(Number(k.charge) < Number(k.originalCharge))) return null;
+  const price = Number(k.charge) === 0 ? 'Free' : inr(k.charge);
+  return `Kitchen use (offer): ${price}, normally ${inr(k.originalCharge)}, payable at the homestay if used`;
+};
+
 const lines = (arr) => arr.filter((l) => l !== null && l !== undefined && l !== false).join('\n');
 
 // ── Booking templates (b = booking JSON with homestay + owner populated) ───
@@ -52,6 +62,7 @@ const bookingConfirmationCustomer = (b) => {
       ? `Advance received: ${inr(f.a.advancePaid)}`
       : `Advance paid: ${inr(f.a.advancePaid)}`,
     `Remaining amount: ${inr(f.a.remainingAmount)}, payable directly to the owner.`,
+    kitchenOfferLine(b),
     '',
     'Thank you for booking with Phumsang!',
   ]);
@@ -84,6 +95,7 @@ const ownerBookingAlert = (b) => {
     `Advance payment: ${inr(f.a.advancePaid)}`,
     f.a.discountAmount > 0 ? `Coupon discount: ${inr(f.a.discountAmount)}` : null,
     `To collect from guest: ${inr(f.a.remainingAmount)}`,
+    kitchenOfferLine(b),
     `Booking ID: ${b.bookingId}`,
     '',
     'Please check your Owner Portal for booking details.',

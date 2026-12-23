@@ -13,7 +13,7 @@ import { getAmenityIcon } from '../utils/amenityIcons';
 import { EmptyState } from '../components/common/PageBits';
 import ProBadge from '../components/common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
-import { priceFor } from '../utils/homestay';
+import { priceFor, chargeText } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
 import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
@@ -504,6 +504,9 @@ export default function HomestayDetail() {
     </div>
   );
 
+  // Kitchen use charge for the selected date, owner / Phumsang offers included.
+  const kitchenPrice = priceFor(homestay, selectedDate, 'kitchen');
+
   const renderExtras = () =>
     (homestay.kitchenCharge > 0 || homestay.boatPickupCharge > 0) && (
       <div className="rounded-md bg-surface-container-low p-4">
@@ -516,7 +519,16 @@ export default function HomestayDetail() {
                 <span className="material-symbols-outlined text-[18px]">skillet</span>
                 Kitchen usage
               </dt>
-              <dd className="font-semibold text-on-surface">₹{inr(homestay.kitchenCharge)}</dd>
+              <dd className="text-right">
+                <span className="font-semibold text-on-surface">{chargeText(kitchenPrice.price)}</span>
+                {kitchenPrice.discounted && (
+                  <DiscountMeta
+                    originalPrice={kitchenPrice.originalPrice}
+                    percentOff={kitchenPrice.percentOff}
+                    className="mt-0.5 justify-end"
+                  />
+                )}
+              </dd>
             </div>
           )}
           {homestay.boatPickupCharge > 0 && (

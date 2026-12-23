@@ -48,7 +48,12 @@ export default function BookingDetailPage() {
   }
 
   const homestay = booking.homestay || {};
-  const hasKitchenCharge = homestay.kitchenCharge > 0;
+  // Kitchen charge quoted at booking time (discount included) when recorded;
+  // older and manual bookings use the homestay's current charge.
+  const kitchen = booking.kitchen && booking.kitchen.charge != null ? booking.kitchen : null;
+  const kitchenCharge = kitchen ? Number(kitchen.charge) : Number(homestay.kitchenCharge) || 0;
+  const kitchenOffer = kitchen && Number(kitchen.charge) < Number(kitchen.originalCharge);
+  const hasKitchenCharge = kitchen ? Number(kitchen.originalCharge) > 0 : homestay.kitchenCharge > 0;
   const hasBoatCharge = homestay.boatPickupCharge > 0;
   const initials = (booking.guest?.fullName || booking.guest?.phone || '?').charAt(0).toUpperCase();
   const toCollect =
@@ -134,7 +139,12 @@ export default function BookingDetailPage() {
               <h2 className="text-base font-medium text-ink-900">Additional charges</h2>
               <p className="mt-1 text-sm text-ink-500">Paid directly at the homestay, not part of the advance</p>
               <div className="mt-3 divide-y divide-line">
-                {hasKitchenCharge && <Row label="Kitchen use">{inr2(homestay.kitchenCharge)}</Row>}
+                {hasKitchenCharge && (
+                  <Row label={kitchenOffer ? 'Kitchen use (offer price)' : 'Kitchen use'}>
+                    {kitchenOffer && <span className="mr-2 text-ink-500 line-through">{inr2(kitchen.originalCharge)}</span>}
+                    {kitchenOffer && kitchenCharge === 0 ? 'Free' : inr2(kitchenCharge)}
+                  </Row>
+                )}
                 {hasBoatCharge && <Row label="Boat pickup and drop">{inr2(homestay.boatPickupCharge)}</Row>}
               </div>
             </section>

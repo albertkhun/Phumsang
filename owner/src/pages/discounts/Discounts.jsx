@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyHomestays, getHomestayDiscounts, setDiscountActive, deleteDiscount } from '../../api/ownerApi';
+import { getMyHomestays, getHomestayDiscounts, setDiscountActive, deleteDiscount, getPlatformDiscounts } from '../../api/ownerApi';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import { inr } from '../../utils/format';
-import DiscountCard from './DiscountCard';
+import DiscountCard, { SlotPrice } from './DiscountCard';
+import { hasEnded, scheduleText } from './scheduleText';
 import DiscountForm from './DiscountForm';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
 
-// Discounts: separate Day / Night prices on chosen dates, a date range,
-// weekdays, or every day. Managed per homestay; normal prices stay unchanged.
+// Discounts: separate Day / Night prices and/or a kitchen use charge on
+// chosen dates, a date range, weekdays, or every day. Managed per homestay;
+// normal prices stay unchanged. Phumsang offers (set by the admin) are shown
+// read-only below.
 export default function Discounts() {
   const [homestays, setHomestays] = useState(null);
   const [homestayId, setHomestayId] = useState('');
@@ -21,6 +24,7 @@ export default function Discounts() {
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [form, setForm] = useState(null); // { discount: null | discount }
+  const [offers, setOffers] = useState([]); // Phumsang offers, read-only
 
   useEffect(() => {
     getMyHomestays()
@@ -44,7 +48,12 @@ export default function Discounts() {
   }, []);
 
   useEffect(() => {
-    if (homestayId) loadDiscounts(homestayId);
+    if (!homestayId) return;
+    loadDiscounts(homestayId);
+    setOffers([]);
+    getPlatformDiscounts(homestayId)
+      .then((res) => setOffers((res.data || []).filter((d) => !hasEnded(d))))
+      .catch(() => setOffers([]));
   }, [homestayId, loadDiscounts]);
 
   const homestay = (homestays || []).find((h) => h._id === homestayId);
@@ -88,7 +97,7 @@ export default function Discounts() {
   if (homestays.length === 0) {
     return (
       <div className="page">
-        <PageHeader title="Discounts" description="Offer lower Day and Night prices on the dates you choose." />
+        <PageHeader title="Discounts" description="Offer lower Day, Night and kitchen use prices on the dates you choose." />
         <div className="mt-6">
           <EmptyState
             title="Add your homestay first"
@@ -109,7 +118,7 @@ export default function Discounts() {
     <div className="page">
       <PageHeader
         title="Discounts"
-        description="Offer lower Day and Night prices on the dates you choose. Guests see the discounted price with your normal price crossed out. Your normal prices stay unchanged."
+        description="Offer lower Day, Night and kitchen use prices on the dates you choose. Guests see the discounted price with your normal price crossed out. Your normal prices stay unchanged."
         actions={
           <button type="button" className="btn-primary" onClick={() => setForm({ discount: null })} disabled={!homestay}>
             <Icon name="add" />
@@ -189,6 +198,48 @@ export default function Discounts() {
               If more than one discount covers the same date, guests get the lowest price. A discount only applies while it is below your normal price.
             </p>
           </>
+        )}
+
+        {homestay && offers.length > 0 && (
+          <section className="space-y-3 pt-2">
+            <div>
+              <h2 className="text-base font-medium text-ink-900">Phumsang offers on this homestay</h2>
+              <p className="mt-0.5 text-sm text-ink-500">
+                Set by Phumsang for online bookings. Where one of your discounts covers the same date, guests get the lower price.
+              </p>
+            </div>
+            {offers.map((o) => (
+              <article key={o._id} className={`card overflow-hidden ${o.isActive && !o.limitReached ? '' : 'opacity-60'}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3 p-5">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-lake-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-lake-800">
+                      <Icon name="percent" size={14} />
+                      Phumsang offer
+                    </span>
+                    {o.name && <h3 className="mt-2 truncate text-base font-medium text-ink-900">{o.name}</h3>}
+                    <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-700">
+                      <Icon name="event" size={16} className="mt-0.5 text-ink-500" />
+                      <span>{scheduleText(o)}</span>
+                    </p>
+                  </div>
+                  {o.bookingLimitPerHomestay && (
+                    <span className={`badge ${o.limitReached ? 'badge-gray' : 'badge-green'}`}>
+                      {o.limitReached ? 'Limit reached' : `${o.used} of first ${o.bookingLimitPerHomestay} bookings used`}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 divide-x divide-line border-t border-line">
+                  <SlotPrice label="Day stay" icon="light_mode" iconClass="text-amber-500" normal={homestay.dayPrice} price={o.dayPrice} normalLabel="your normal price" />
+                  <SlotPrice label="Night stay" icon="dark_mode" iconClass="text-indigo-500" normal={homestay.nightPrice} price={o.nightPrice} normalLabel="your normal price" />
+                </div>
+                {Number(homestay.kitchenCharge) > 0 && o.kitchenPrice != null && (
+                  <div className="border-t border-line">
+                    <SlotPrice label="Kitchen use" icon="skillet" iconClass="text-ink-500" normal={homestay.kitchenCharge} price={o.kitchenPrice} unit="" />
+                  </div>
+                )}
+              </article>
+            ))}
+          </section>
         )}
       </div>
 

@@ -3,8 +3,8 @@ const { sequelize } = require('../config/db');
 const { compact } = require('./serialize');
 
 // A discount an owner sets on one homestay: separate Day and Night prices
-// (per person) that replace the normal prices while the schedule matches.
-// The homestay's normal prices are never changed.
+// (per person) and/or a kitchen use charge that replace the normal prices
+// while the schedule matches. The homestay's normal prices are never changed.
 //
 // scheduleType decides when it applies:
 //   dates   → only the dates listed in `dates`
@@ -21,6 +21,7 @@ class HomestayDiscount extends Model {
       name: v.name,
       dayPrice: v.dayPrice === null ? null : v.dayPrice,
       nightPrice: v.nightPrice === null ? null : v.nightPrice,
+      kitchenPrice: v.kitchenPrice === null ? null : v.kitchenPrice,
       scheduleType: v.scheduleType,
       dates: v.dates || [],
       startDate: v.startDate,
@@ -42,6 +43,9 @@ HomestayDiscount.init(
     // Discounted per-person prices. null = no discount for that slot.
     dayPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: true, validate: { min: 0 } },
     nightPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: true, validate: { min: 0 } },
+    // Discounted kitchen use charge (flat, paid at the homestay; 0 = free).
+    // null = no kitchen discount.
+    kitchenPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: true, validate: { min: 0 } },
     scheduleType: { type: DataTypes.ENUM('dates', 'range', 'weekly', 'always'), allowNull: false },
     // ['YYYY-MM-DD', ...] for 'dates'
     dates: { type: DataTypes.JSON, allowNull: true },

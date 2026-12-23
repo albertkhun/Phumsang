@@ -28,6 +28,7 @@ const {
   updateDiscount,
   setDiscountActive,
   deleteDiscount,
+  listPlatformDiscounts,
 } = require('../controllers/discountController');
 const { getOwnerReport } = require('../controllers/reportController');
 const { getMyApprovedApplication } = require('../controllers/partnerApplicationController');
@@ -77,6 +78,8 @@ router.post('/homestays/:id/discounts', createDiscount);
 router.put('/homestays/:id/discounts/:discountId', updateDiscount);
 router.patch('/homestays/:id/discounts/:discountId/active', setDiscountActive);
 router.delete('/homestays/:id/discounts/:discountId', deleteDiscount);
+// Phumsang offers (admin discounts) covering the homestay, read-only.
+router.get('/homestays/:id/platform-discounts', listPlatformDiscounts);
 
 // Calendar
 router.get('/homestays/:id/calendar', getOwnerCalendar);

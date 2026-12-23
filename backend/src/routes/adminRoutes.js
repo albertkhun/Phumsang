@@ -8,6 +8,7 @@ const applications = require('../controllers/partnerApplicationController');
 const { adminUpdateHomestay } = require('../controllers/homestayController');
 const payments = require('../controllers/paymentController');
 const coupons = require('../controllers/couponController');
+const discounts = require('../controllers/platformDiscountController');
 const banners = require('../controllers/bannerController');
 const settings = require('../controllers/settingsController');
 const { getAdminReport } = require('../controllers/reportController');
@@ -60,6 +61,14 @@ router.post('/coupons', coupons.createCoupon);
 router.get('/coupons/:id', coupons.getCoupon);
 router.put('/coupons/:id', coupons.updateCoupon);
 router.patch('/coupons/:id/status', coupons.setCouponStatus);
+
+// 6b. Discounts (Phumsang offers): Day / Night / kitchen prices for one,
+// several or all homestays on a schedule, optionally first N bookings each.
+router.get('/discounts', discounts.listPlatformDiscounts);
+router.post('/discounts', discounts.createPlatformDiscount);
+router.put('/discounts/:id', discounts.updatePlatformDiscount);
+router.patch('/discounts/:id/active', discounts.setPlatformDiscountActive);
+router.delete('/discounts/:id', discounts.deletePlatformDiscount);
 
 // 7. Banner Management
 router.get('/banners', banners.listBanners);

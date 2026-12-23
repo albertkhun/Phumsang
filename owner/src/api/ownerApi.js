@@ -35,6 +35,9 @@ export const setDiscountActive = (homestayId, discountId, isActive) =>
 export const deleteDiscount = (homestayId, discountId) =>
   apiClient.delete(`/owner/homestays/${homestayId}/discounts/${discountId}`);
 
+// Phumsang offers (admin discounts) covering the homestay, read-only.
+export const getPlatformDiscounts = (homestayId) => apiClient.get(`/owner/homestays/${homestayId}/platform-discounts`);
+
 export const getOwnerCalendar = (homestayId, from, to) =>
   apiClient.get(`/owner/homestays/${homestayId}/calendar`, { params: { from, to } });
 

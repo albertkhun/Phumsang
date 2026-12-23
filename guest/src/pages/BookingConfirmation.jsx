@@ -11,7 +11,7 @@ import { initiateBooking, validateCoupon } from '../api/bookingApi';
 import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
 import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone } from '../utils/phone';
-import { priceFor } from '../utils/homestay';
+import { priceFor, chargeText } from '../utils/homestay';
 import { DiscountMeta } from '../components/common/OfferBadge';
 import { cldUrl } from '../utils/image';
 
@@ -427,6 +427,9 @@ export default function BookingConfirmation() {
     </div>
   );
 
+  // Kitchen use charge for the booked date, owner / Phumsang offers included
+  // (the server stores the same price on the booking).
+  const kitchenPrice = priceFor(homestay, date, 'kitchen');
   const extras = (homestay.kitchenCharge > 0 || homestay.boatPickupCharge > 0) && (
     <div className="rounded-md bg-surface-container-low p-4">
       <p className="font-body-md text-[14px] font-semibold text-on-surface">Optional extras</p>
@@ -438,7 +441,12 @@ export default function BookingConfirmation() {
               <span className="material-symbols-outlined text-[18px]">kitchen</span>
               Kitchen usage
             </dt>
-            <dd className="font-semibold text-on-surface">₹{inr(homestay.kitchenCharge)}</dd>
+            <dd className="text-right">
+              <span className="font-semibold text-on-surface">{chargeText(kitchenPrice.price)}</span>
+              {kitchenPrice.discounted && (
+                <DiscountMeta originalPrice={kitchenPrice.originalPrice} percentOff={kitchenPrice.percentOff} className="mt-0.5 justify-end" />
+              )}
+            </dd>
           </div>
         )}
         {homestay.boatPickupCharge > 0 && (

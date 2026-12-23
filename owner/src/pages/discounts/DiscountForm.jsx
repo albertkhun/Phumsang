@@ -14,8 +14,9 @@ const WEEKDAY_PRESETS = [
 
 const sameDays = (a, b) => a.length === b.length && a.every((d) => b.includes(d));
 
-// Create or edit one discount. Day and Night prices are separate and either
-// can be left blank (no discount for that slot).
+// Create or edit one discount. Day and Night prices and the kitchen use
+// charge are separate and any can be left blank (no discount for it). The
+// kitchen charge may be ₹0 (free kitchen use).
 export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
   const editing = !!discount;
   const today = todayLocal();
@@ -23,6 +24,8 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
   const [name, setName] = useState(discount?.name || '');
   const [dayPrice, setDayPrice] = useState(discount?.dayPrice != null ? String(discount.dayPrice) : '');
   const [nightPrice, setNightPrice] = useState(discount?.nightPrice != null ? String(discount.nightPrice) : '');
+  const [kitchenPrice, setKitchenPrice] = useState(discount?.kitchenPrice != null ? String(discount.kitchenPrice) : '');
+  const hasKitchen = Number(homestay.kitchenCharge) > 0;
   const [scheduleType, setScheduleType] = useState(discount?.scheduleType || 'dates');
   const [dates, setDates] = useState(discount?.dates || []);
   const [startDate, setStartDate] = useState(discount?.startDate || '');
@@ -50,12 +53,20 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
       ['Day', dayPrice, homestay.dayPrice],
       ['Night', nightPrice, homestay.nightPrice],
     ];
-    if (dayPrice.trim() === '' && nightPrice.trim() === '') return 'Enter a discounted Day price, a discounted Night price, or both.';
+    if (dayPrice.trim() === '' && nightPrice.trim() === '' && kitchenPrice.trim() === '') {
+      return 'Enter a discounted Day price, Night price or kitchen use charge.';
+    }
     for (const [label, value, normal] of slots) {
       if (value.trim() === '') continue;
       const n = Number(value);
       if (!Number.isFinite(n) || n <= 0) return `${label} discount price must be more than ₹0.`;
       if (n >= Number(normal)) return `${label} discount price must be less than your normal ${label.toLowerCase()} price of ${inr(normal)}.`;
+    }
+    if (kitchenPrice.trim() !== '') {
+      const n = Number(kitchenPrice);
+      if (!hasKitchen) return 'Set a kitchen use charge for this homestay before adding a kitchen discount.';
+      if (!Number.isFinite(n) || n < 0) return 'Kitchen use discount price must be ₹0 or more.';
+      if (n >= Number(homestay.kitchenCharge)) return `Kitchen use discount price must be less than your normal kitchen use charge of ${inr(homestay.kitchenCharge)}.`;
     }
     if (scheduleType === 'dates' && dates.length === 0) return 'Select at least one date.';
     if (scheduleType === 'range') {
@@ -76,6 +87,7 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
       name: name.trim(),
       dayPrice: dayPrice.trim() === '' ? null : Number(dayPrice),
       nightPrice: nightPrice.trim() === '' ? null : Number(nightPrice),
+      kitchenPrice: kitchenPrice.trim() === '' ? null : Number(kitchenPrice),
       scheduleType,
       ...(scheduleType === 'dates' ? { dates } : {}),
       ...(scheduleType === 'range' ? { startDate, endDate } : {}),
@@ -159,11 +171,36 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
 
           <section>
             <p className="text-sm font-semibold text-ink-900">Discounted prices</p>
-            <p className="mb-3 mt-0.5 text-xs text-ink-500">Per person. Leave a slot blank to keep its normal price.</p>
+            <p className="mb-3 mt-0.5 text-xs text-ink-500">Day and Night are per person. Leave a price blank to keep its normal price.</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {priceField({ label: 'Day', period: 'day', value: dayPrice, setValue: setDayPrice, normal: homestay.dayPrice })}
               {priceField({ label: 'Night', period: 'night', value: nightPrice, setValue: setNightPrice, normal: homestay.nightPrice })}
             </div>
+            {(hasKitchen || kitchenPrice !== '') && (
+              <label className="mt-4 block sm:max-w-[calc(50%-0.5rem)]">
+                <span className="field-label">Kitchen use charge</span>
+                <span className="relative block">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-500">₹</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="any"
+                    className="input pl-7"
+                    placeholder={`Less than ${homestay.kitchenCharge || 0}`}
+                    value={kitchenPrice}
+                    onChange={(e) => setKitchenPrice(e.target.value)}
+                  />
+                </span>
+                <span className="mt-1 block text-xs text-ink-500">
+                  Normal charge {inr(homestay.kitchenCharge)}, paid at the homestay. Enter 0 for free kitchen use.
+                  {kitchenPrice.trim() !== '' && Number(kitchenPrice) === 0 && <span className="ml-1.5 font-semibold text-green-700">· Free</span>}
+                  {Number(kitchenPrice) > 0 && percentOff(homestay.kitchenCharge, Number(kitchenPrice)) > 0 && (
+                    <span className="ml-1.5 font-semibold text-green-700">· {percentOff(homestay.kitchenCharge, Number(kitchenPrice))}% off</span>
+                  )}
+                </span>
+              </label>
+            )}
           </section>
 
           <section>

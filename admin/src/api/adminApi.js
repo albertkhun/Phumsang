@@ -44,6 +44,14 @@ export const createCoupon = (data) => apiClient.post('/admin/coupons', data);
 export const updateCoupon = (id, data) => apiClient.put(`/admin/coupons/${id}`, data);
 export const setCouponStatus = (id, isActive) => apiClient.patch(`/admin/coupons/${id}/status`, { isActive });
 
+// 6b. Discounts (Phumsang offers): Day / Night / kitchen prices for one,
+// several or all homestays on a schedule.
+export const listDiscounts = () => apiClient.get('/admin/discounts');
+export const createDiscount = (data) => apiClient.post('/admin/discounts', data);
+export const updateDiscount = (id, data) => apiClient.put(`/admin/discounts/${id}`, data);
+export const setDiscountActive = (id, isActive) => apiClient.patch(`/admin/discounts/${id}/active`, { isActive });
+export const deleteDiscount = (id) => apiClient.delete(`/admin/discounts/${id}`);
+
 // 7. Banner Management (multipart for images)
 export const listBanners = () => apiClient.get('/admin/banners');
 export const createBanner = (formData) =>

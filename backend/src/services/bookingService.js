@@ -50,7 +50,9 @@ const idsWithSlotBetween = (from, to) => {
  * on the (rare) collision. Returns the booking with `slots` loaded.
  */
 const createBooking = async (fields, slots, { transaction } = {}) => {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  // Booking IDs have 1,000 values per day (PHS + YYMMDD + 3 digits), so a
+  // collision is retried with a fresh ID.
+  for (let attempt = 0; attempt < 15; attempt += 1) {
     const run = async (t) => {
       const booking = await Booking.create(
         {

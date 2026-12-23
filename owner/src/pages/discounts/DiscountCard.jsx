@@ -2,9 +2,12 @@ import Icon from '../../components/common/Icon';
 import { inr } from '../../utils/format';
 import { hasEnded, percentOff, scheduleText } from './scheduleText';
 
+const priceText = (n) => (Number(n) === 0 ? 'Free' : inr(n));
+
 // One slot's price, in the same look guests see on the listing:
 // big discounted price, normal price crossed out, "% OFF" pill.
-function SlotPrice({ label, icon, iconClass, normal, price }) {
+// `unit` is "/person" for Day / Night; the kitchen charge is a flat amount.
+export function SlotPrice({ label, icon, iconClass, normal, price, unit = '/person', normalLabel = 'your normal price' }) {
   const has = price != null;
   const applies = has && Number(price) < Number(normal);
   const off = applies ? percentOff(normal, price) : 0;
@@ -18,17 +21,17 @@ function SlotPrice({ label, icon, iconClass, normal, price }) {
       {applies ? (
         <>
           <p className="mt-1.5 flex items-baseline gap-1">
-            <span className="font-display text-2xl font-bold leading-none text-brand">{inr(price)}</span>
-            <span className="text-xs text-ink-500">/person</span>
+            <span className="font-display text-2xl font-bold leading-none text-brand">{priceText(price)}</span>
+            {unit && Number(price) > 0 && <span className="text-xs text-ink-500">{unit}</span>}
           </p>
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-sand-100 px-2.5 py-0.5 text-sm font-medium text-ink-500 line-through">{inr(normal)}</span>
-            <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold uppercase text-green-700">{off}% off</span>
+            <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-bold uppercase text-green-700">{Number(price) === 0 ? 'Free' : `${off}% off`}</span>
           </p>
         </>
       ) : has ? (
         <p className="mt-2 text-xs text-red-600">
-          {inr(price)} is not below your normal price of {inr(normal)}, so it is not applied.
+          {priceText(price)} is not below {normalLabel} of {inr(normal)}, so it is not applied.
         </p>
       ) : (
         <p className="mt-2 text-sm text-ink-500">
@@ -96,6 +99,11 @@ export default function DiscountCard({ homestay, discount, busy, onToggle, onEdi
         <SlotPrice label="Day stay" icon="light_mode" iconClass="text-amber-500" normal={homestay.dayPrice} price={discount.dayPrice} />
         <SlotPrice label="Night stay" icon="dark_mode" iconClass="text-indigo-500" normal={homestay.nightPrice} price={discount.nightPrice} />
       </div>
+      {(Number(homestay.kitchenCharge) > 0 || discount.kitchenPrice != null) && (
+        <div className={`border-t border-line ${live ? '' : 'opacity-60'}`}>
+          <SlotPrice label="Kitchen use" icon="skillet" iconClass="text-ink-500" normal={homestay.kitchenCharge} price={discount.kitchenPrice} unit="" />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 border-t border-line bg-sand-50 px-5 py-3">
         <button type="button" onClick={() => onEdit(discount)} disabled={busy} className="btn-secondary h-9 px-4">

@@ -12,10 +12,11 @@ import { cldUrl } from '../../utils/image';
 function HomestayCard({ homestay, isFavorite, onToggleFavorite }) {
   const id = homestay._id || homestay.id;
   const place = placeOf(homestay);
-  // Owner discounts: the nearest upcoming offer per slot (null when none).
+  // Owner / Phumsang discounts: the nearest upcoming offer per slot (null
+  // when none). A kitchen-only offer also earns the badge.
   const dayOffer = offerFor(homestay, 'day');
   const nightOffer = offerFor(homestay, 'night');
-  const hasOffer = !!(dayOffer || nightOffer);
+  const hasOffer = !!(dayOffer || nightOffer || offerFor(homestay, 'kitchen'));
   const dayShown = dayOffer ? dayOffer.price : Number(homestay.dayPrice) || 0;
   const nightShown = nightOffer ? nightOffer.price : Number(homestay.nightPrice) || 0;
   const prices = [dayShown, nightShown].filter((p) => p > 0);
