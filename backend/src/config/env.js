@@ -118,7 +118,7 @@ const env = {
     const privateKey = (process.env.VAPID_PRIVATE_KEY || '').trim();
     const adminUrl = process.env.ADMIN_PORTAL_URL || '';
     const subject = (process.env.VAPID_SUBJECT || '').trim()
-      || (/^https:\/\//.test(adminUrl) ? adminUrl : 'mailto:admin@phumsang.in');
+      || (/^https:\/\//.test(adminUrl) ? adminUrl : 'mailto:support.phumsang@gmail.com');
     return { publicKey, privateKey, subject, enabled: !!(publicKey && privateKey) };
   })(),
 };

@@ -18,6 +18,7 @@ const {
   getOwnerBookings,
   getOwnerBookingHistory,
   getOwnerBookingById,
+  checkInOwnerBooking,
   getOwnerCustomerHistory,
   getOwnerCustomerBookings,
   createOfflineBooking,
@@ -114,6 +115,8 @@ router.post(
 router.get('/bookings', getOwnerBookings);
 router.get('/bookings/history', getOwnerBookingHistory);
 router.get('/bookings/:id', getOwnerBookingById); // after /bookings/history
+// Guest arrival: scan the ticket QR or enter the booking ID; completes the stay.
+router.post('/bookings/:id/check-in', checkInOwnerBooking);
 // Customers and Reports are Pro features (view-only after Pro ends).
 router.get('/customers', requirePro, getOwnerCustomerHistory);
 router.get('/customers/:key/bookings', requirePro, getOwnerCustomerBookings);

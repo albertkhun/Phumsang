@@ -51,6 +51,10 @@ export const getOwnerBookingHistory = () => apiClient.get('/owner/bookings/histo
 // One booking (by _id or public booking ID) at one of the owner's homestays.
 export const getOwnerBooking = (id) => apiClient.get(`/owner/bookings/${encodeURIComponent(id)}`);
 
+// Guest arrival: completes the stay from its first date on.
+// data: { result: 'checked_in' | 'already_completed' | 'too_early', opensOn?, booking }
+export const checkInBooking = (id) => apiClient.post(`/owner/bookings/${encodeURIComponent(id)}/check-in`);
+
 export const getOwnerCustomers = () => apiClient.get('/owner/customers');
 
 // Booking taken outside Phumsang (phone / WhatsApp / walk-in).

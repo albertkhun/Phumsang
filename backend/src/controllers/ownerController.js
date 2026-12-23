@@ -97,19 +97,50 @@ const getOwnerBookingHistory = asyncHandler(async (req, res) => {
 
 // @route GET /api/owner/bookings/:id   (:id = booking _id or public bookingId)
 // @access Private (owner) — one booking at one of this owner's homestays
-const getOwnerBookingById = asyncHandler(async (req, res) => {
-  const homestayIds = await ownerHomestayIds(req.user.id);
-  const booking = await Booking.findOne({
+// One paid booking at one of this owner's homestays, by its _id or public
+// bookingId. null when there is none.
+const findOwnerBooking = async (ownerId, id) => {
+  const homestayIds = await ownerHomestayIds(ownerId);
+  return Booking.findOne({
     where: {
       homestayId: homestayIds,
       // Never show checkouts that were not paid.
       status: ['confirmed', 'completed', 'cancelled'],
-      ...(/^[0-9a-f-]{36}$/i.test(req.params.id) ? { id: req.params.id } : { bookingId: req.params.id }),
+      ...(/^[0-9a-f-]{36}$/i.test(id) ? { id } : { bookingId: id }),
     },
     include: listIncludes(),
   });
+};
+
+const getOwnerBookingById = asyncHandler(async (req, res) => {
+  const booking = await findOwnerBooking(req.user.id, req.params.id);
   if (!booking) return failure(res, 404, 'Booking not found, or it does not belong to your account.');
   return success(res, 200, 'Booking fetched.', booking);
+});
+
+// @route POST /api/owner/bookings/:id/check-in   (:id = booking _id or public bookingId)
+// @access Private (owner)
+// The owner scanned the guest's ticket QR (or typed the booking ID) at
+// arrival: checking in completes the stay. Allowed from the first stay date
+// (India time) onward; earlier, nothing changes. Slots stay booked, as they
+// do when the lifecycle job completes a stay.
+// data: { result: 'checked_in' | 'already_completed' | 'too_early', opensOn?, booking }
+const checkInOwnerBooking = asyncHandler(async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const booking = id ? await findOwnerBooking(req.user.id, id) : null;
+  if (!booking) return failure(res, 404, 'No booking with this ID at your homestays.');
+  if (booking.status === 'cancelled') return failure(res, 409, 'This booking was cancelled.');
+  if (booking.status === 'completed') {
+    return success(res, 200, 'This stay is already completed.', { result: 'already_completed', booking });
+  }
+
+  const opensOn = (booking.slots || []).map((s) => s.date).sort()[0];
+  if (opensOn && opensOn > todayIST()) {
+    return success(res, 200, 'Check-in opens on the stay date.', { result: 'too_early', opensOn, booking });
+  }
+
+  await booking.update({ status: 'completed', checkedInAt: new Date() });
+  return success(res, 200, 'Guest checked in. Stay completed.', { result: 'checked_in', booking });
 });
 
 // @route GET /api/owner/customers
@@ -244,6 +275,7 @@ module.exports = {
   getOwnerBookings,
   getOwnerBookingHistory,
   getOwnerBookingById,
+  checkInOwnerBooking,
   getOwnerCustomerHistory,
   getOwnerCustomerBookings,
   createOfflineBooking,

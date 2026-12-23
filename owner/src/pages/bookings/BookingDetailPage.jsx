@@ -10,6 +10,7 @@ import {
   paymentStatusTone,
   paymentStatusLabel,
   inr,
+  amountToCollect,
 } from './bookingDisplay';
 import { inr2, fmtDateTime, titleCase } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
@@ -56,10 +57,7 @@ export default function BookingDetailPage() {
   const hasKitchenCharge = kitchen ? Number(kitchen.originalCharge) > 0 : homestay.kitchenCharge > 0;
   const hasBoatCharge = homestay.boatPickupCharge > 0;
   const initials = (booking.guest?.fullName || booking.guest?.phone || '?').charAt(0).toUpperCase();
-  const toCollect =
-    booking.totalAmount != null
-      ? Math.max(booking.totalAmount - (booking.discountAmount || 0) - booking.advanceAmount, 0)
-      : null;
+  const toCollect = amountToCollect(booking);
   const periods = Array.from(new Set(booking.slots.map((s) => s.period)));
 
   return (
@@ -72,6 +70,7 @@ export default function BookingDetailPage() {
           <span className="font-mono">
             {booking.bookingId} · booked{' '}
             {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {booking.checkedInAt && <> · checked in {fmtDateTime(booking.checkedInAt)}</>}
           </span>
         }
       />

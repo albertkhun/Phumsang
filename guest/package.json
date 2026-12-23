@@ -16,6 +16,8 @@
     "axios": "^1.7.9",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
+    "html-to-image": "^2.3.3",
+    "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "motion": "^14.14.0",
     "qrcode": "^1.5.4",

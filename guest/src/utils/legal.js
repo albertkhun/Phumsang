@@ -4,9 +4,9 @@
 export const LEGAL = {
   brand: 'phumsang.in',
   operator: 'Phumsang',
-  contactEmail: 'support@phumsang.in',
+  contactEmail: 'support.phumsang@gmail.com',
   grievanceOfficer: 'Grievance Officer, Phumsang',
-  grievanceEmail: 'grievance@phumsang.in',
+  grievanceEmail: 'support.phumsang@gmail.com',
   address: 'Loktak Lake, Manipur, India',
   jurisdiction: 'Imphal, Manipur',
   lastUpdated: '27 November 2026',

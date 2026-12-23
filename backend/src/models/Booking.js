@@ -61,6 +61,7 @@ class Booking extends Model {
       status: v.status,
       contactPhone: v.contactPhone,
       confirmedAt: v.confirmedAt,
+      checkedInAt: v.checkedInAt,
       createdAt: v.createdAt,
       updatedAt: v.updatedAt,
     });
@@ -189,6 +190,13 @@ Booking.init(
     },
     // When payment was verified (online) or the owner entered it (offline).
     confirmedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    // When the owner checked the guest in (scanned the ticket QR or entered
+    // the booking ID); checking in also completes the stay. null when the
+    // stay was completed by the lifecycle job instead.
+    checkedInAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },

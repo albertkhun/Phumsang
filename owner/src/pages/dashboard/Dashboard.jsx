@@ -48,9 +48,9 @@ export default function Dashboard() {
         title={today}
         actions={
           <>
-            <Link to="/share" className="btn-secondary">
-              <Icon name="qr_code_2" />
-              Share listing
+            <Link to="/check-in" className="btn-secondary">
+              <Icon name="qr_code_scanner" />
+              Check in guest
             </Link>
             <Link to="/bookings/new" className="btn-primary">
               <Icon name="add" />

@@ -13,7 +13,7 @@ const DEFAULTS = {
   bookingWindowDays: 365,
   // Shown on the websites and in message templates.
   contactPhone: process.env.PLATFORM_CONTACT_PHONE || '',
-  contactEmail: process.env.PLATFORM_CONTACT_EMAIL || '',
+  contactEmail: process.env.PLATFORM_CONTACT_EMAIL || 'support.phumsang@gmail.com',
   contactWhatsapp: process.env.PLATFORM_CONTACT_WHATSAPP || '',
   // Owner Pro plan: monthly price (₹, GST included) and the discount for
   // longer terms; Pro stays on for planGraceDays after it ends.

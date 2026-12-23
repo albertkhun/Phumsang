@@ -15,6 +15,13 @@ export const slotRange = (slots = []) => {
   return first === last ? first : `${first} – ${last}`;
 };
 
+// What the guest still pays at the homestay: total − coupon − advance.
+// null for bookings without a recorded total.
+export const amountToCollect = (booking) =>
+  booking?.totalAmount != null
+    ? Math.max(booking.totalAmount - (booking.discountAmount || 0) - (booking.advanceAmount || 0), 0)
+    : null;
+
 // "1 night", "2 days", "1 day + 1 night"
 export const slotSummary = (slots = []) => {
   const days = slots.filter((s) => s.period === 'day').length;

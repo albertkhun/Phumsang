@@ -1,57 +1,80 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
+import { CalendarDots, Check, DownloadSimple, MapPin, Moon, Sun, Users } from '@phosphor-icons/react';
 import { getBookingById } from '../api/bookingApi';
-import { useAuth } from '../context/AuthContext';
-import { formatPhone } from '../utils/phone';
 import Logo from '../components/common/Logo';
 import { EmptyState } from '../components/common/PageBits';
+import BookingTicket, { BRAND_RED } from '../components/booking/BookingTicket';
 import { cldUrl } from '../utils/image';
-import { bookingKitchen, chargeText } from '../utils/homestay';
+import { stayDateLabel, stayTypeLabel, guestsLabel } from '../utils/bookingTicket';
+import { downloadTicketPdf, toDataUrl } from '../utils/ticketPdf';
 
-function formatDate(dateStr) {
-  const d = new Date(`${dateStr}T00:00:00`);
-  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+const FALLBACK_PHOTO = '/loktak-lake-hero.jpg';
+
+// A JPEG copy of the cover, cropped to the ticket's photo box. JPEG because
+// the PDF export re-encodes it, and some browsers can't for AVIF/WebP.
+function ticketPhotoUrl(url) {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return url;
+  return url.replace('/upload/', '/upload/f_jpg,q_85,c_fill,w_450,h_420/');
+}
+
+// Cover → data URL: the cropped JPEG first, then the original upload.
+async function loadTicketPhoto(cover) {
+  const cropped = ticketPhotoUrl(cover);
+  return (await toDataUrl(cropped)) || (cropped !== cover ? await toDataUrl(cover) : null);
+}
+
+function Stat({ icon: Icon, label, value, first, weight = 'fill' }) {
+  return (
+    <div className={`min-w-0 ${first ? '' : 'border-l border-[#E5E7EB] pl-2.5'}`}>
+      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.02em] text-[#6B7280]">
+        <Icon size={17} weight={weight} color={BRAND_RED} className="shrink-0" />
+        <span className="truncate">{label}</span>
+      </div>
+      <p className="mt-1 whitespace-nowrap pl-[4px] text-[14px] font-bold text-[#111827]">{value}</p>
+    </div>
+  );
 }
 
 export default function BookingSuccess() {
   const { bookingId } = useParams();
-  const navigate = useNavigate();
   // Added by the backend to the post-payment redirect; lets guests who booked
   // without an account open this page.
   const [searchParams] = useSearchParams();
   const access = searchParams.get('access');
-  const { isAuthenticated } = useAuth();
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  // QR of this page's own link (with its access key), for the host to scan
-  // at check-in. Hidden when the page was opened without the key.
   const [qr, setQr] = useState('');
+  // Homestay cover for the PDF ticket, as a data URL (see loadTicketPhoto).
+  const [ticketPhoto, setTicketPhoto] = useState('');
+  const ticketPhotoReady = useRef(Promise.resolve());
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+  const ticketRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
     getBookingById(bookingId, access)
-      .then((res) => {
-        if (!cancelled) setBooking(res.data);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .then((res) => !cancelled && setBooking(res.data))
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
   }, [bookingId, access]);
 
+  // QR for the host to scan at check-in: this page's own link (with its access
+  // key) when we have it, otherwise just the booking ID.
   useEffect(() => {
-    if (!booking || !access) return undefined;
+    if (!booking) return undefined;
     let cancelled = false;
-    const url = `${window.location.origin}/booking/success/${encodeURIComponent(booking.bookingId)}?access=${encodeURIComponent(access)}`;
-    QRCode.toDataURL(url, { width: 512, margin: 1, color: { dark: '#D71A27', light: '#ffffff' } })
+    const value = access
+      ? `${window.location.origin}/booking/success/${encodeURIComponent(booking.bookingId)}?access=${encodeURIComponent(access)}`
+      : booking.bookingId;
+    QRCode.toDataURL(value, { width: 512, margin: 1, color: { dark: '#111827', light: '#ffffff' } })
       .then((data) => !cancelled && setQr(data))
       .catch(() => !cancelled && setQr(''));
     return () => {
@@ -59,12 +82,44 @@ export default function BookingSuccess() {
     };
   }, [booking, access]);
 
+  // The ticket shows the homestay's cover photo, inlined as a data URL so the
+  // PDF export can't be blocked by cross-origin rules. The lake photo is used
+  // only when the homestay has no cover or it can't be loaded at all.
+  useEffect(() => {
+    if (!booking) return undefined;
+    let cancelled = false;
+    const cover = booking.homestay?.coverImage?.url;
+    ticketPhotoReady.current = (cover ? loadTicketPhoto(cover) : Promise.resolve(null)).then((data) => {
+      if (!cancelled) setTicketPhoto(data || FALLBACK_PHOTO);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [booking]);
+
+  const handleDownload = async () => {
+    if (!ticketRef.current || downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      // Tapped before the cover finished loading: wait, then let React draw it.
+      await ticketPhotoReady.current;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await downloadTicketPdf(ticketRef.current, booking.bookingId);
+    } catch (err) {
+      console.error('[ticket] PDF export failed', err);
+      setDownloadError('Could not create the ticket. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-margin-mobile">
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F3EE] px-6">
         <div className="flex flex-col items-center gap-4 text-center">
           <Logo size="lg" className="animate-pulse" />
-          <p className="text-[20px] text-on-surface-variant font-bold">Loading your booking…</p>
+          <p className="text-[18px] font-bold text-[#4B5563]">Loading your booking…</p>
         </div>
       </div>
     );
@@ -72,167 +127,87 @@ export default function BookingSuccess() {
 
   if (error || !booking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-margin-mobile">
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F3EE] px-6">
         <EmptyState tone="error" icon="receipt_long" title="Booking not found" text={error || 'Booking not found.'} actionLabel="Back to home" actionTo="/" />
       </div>
     );
   }
 
-  // Total is fixed on the booking when it's made (per-person price × guests);
-  // fall back to computing it for bookings created before that field existed.
-  const period = booking.slots[0]?.period;
-  const perPersonPrice = period === 'night' ? booking.homestay?.nightPrice : booking.homestay?.dayPrice;
-  const stayAmount = booking.totalAmount ?? (perPersonPrice || 0) * booking.guestCount;
-  const discount = booking.discountAmount || 0;
-  const remaining = Math.max(stayAmount - discount - booking.advanceAmount, 0);
-  // Booked without an account: there's no "My Bookings" page to send them to.
-  const canOpenMyBookings = isAuthenticated && !booking.isGuestBooking;
-
-  const inr = (n) => (Number(n) || 0).toLocaleString('en-IN');
-  const Row = ({ label, children }) => (
-    <div className="flex items-start justify-between gap-4 py-2.5">
-      <dt className="text-on-surface-variant">{label}</dt>
-      <dd className="text-right font-semibold text-on-surface">{children}</dd>
-    </div>
-  );
+  const slot = booking.slots?.[0];
+  const night = slot?.period === 'night';
+  const cover = cldUrl(booking.homestay?.coverImage?.url, 200) || FALLBACK_PHOTO;
+  const card = 'rounded-[22px] bg-white shadow-[0_4px_18px_rgba(17,24,39,0.06)]';
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-body-md text-on-surface antialiased">
-      {/* Photo band */}
-      <div className="relative h-[220px] overflow-hidden md:h-[280px]">
-        <img src={cldUrl(booking.homestay?.coverImage?.url, 800) || '/loktak-lake-hero.webp'} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#111827]/40 via-[#111827]/30 to-background" />
-        <div className="absolute left-1/2 top-6 -translate-x-1/2">
-          <Logo tone="light" />
-        </div>
+    <div className="min-h-screen bg-[#F6F3EE] font-body-md antialiased">
+      <div className="mx-auto w-full max-w-[440px] pb-10">
+        {/* Header */}
+        <header className="rounded-b-[40px] px-6 pb-10 pt-12 text-center text-white" style={{ background: BRAND_RED }}>
+          <span className="mx-auto flex h-[68px] w-[68px] items-center justify-center rounded-full bg-white">
+            <Check size={38} weight="bold" color={BRAND_RED} />
+          </span>
+          <h1 className="mt-5 text-[28px] font-bold leading-tight">Booking Confirmed!</h1>
+          <p className="mt-1.5 text-[15px] text-white/80">Thanks for Choosing PHUMSANG</p>
+        </header>
+
+        <main className="space-y-4 px-4 pt-4">
+          {/* Stay */}
+          <section className={`${card} p-4`}>
+            <div className="flex items-center gap-3.5">
+              <img
+                src={cover}
+                alt=""
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith(FALLBACK_PHOTO)) e.currentTarget.src = FALLBACK_PHOTO;
+                }}
+                className="h-[76px] w-[76px] shrink-0 rounded-[14px] object-cover"
+              />
+              <div className="min-w-0">
+                <h2 className="text-[18px] font-bold leading-snug text-[#111827]">{booking.homestay?.title}</h2>
+                {booking.homestay?.address && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-[#4B5563]">
+                    <MapPin size={16} weight="fill" color={BRAND_RED} className="shrink-0" />
+                    <span className="truncate">{booking.homestay.address}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="my-3.5 h-px bg-[#E5E7EB]" />
+            <div className="grid grid-cols-3 gap-2.5">
+              <Stat first weight="regular" icon={CalendarDots} label="Stay date" value={stayDateLabel(slot?.date)} />
+              <Stat icon={night ? Moon : Sun} label="Stay type" value={stayTypeLabel(slot?.period)} />
+              <Stat icon={Users} label="Guests" value={guestsLabel(booking.guestCount)} />
+            </div>
+          </section>
+
+          {/* QR + download */}
+          <section className={`${card} px-5 pb-5 pt-6 text-center`}>
+            {qr ? (
+              <img src={qr} alt={`QR code for booking ${booking.bookingId}`} width="120" height="120" className="mx-auto h-[120px] w-[120px]" />
+            ) : (
+              <div className="mx-auto h-[120px] w-[120px] animate-pulse rounded-lg bg-[#F3F4F6]" />
+            )}
+            <p className="mt-3 text-[16px] font-bold text-[#111827]">Booking ID: {booking.bookingId}</p>
+            <p className="mt-1 text-[12.5px] text-[#4B5563]">Download Ticket for Check-in &amp; Verification</p>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={downloading || !qr}
+              className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-full py-3.5 text-[15px] font-semibold text-white transition hover:opacity-95 disabled:opacity-70"
+              style={{ background: BRAND_RED }}
+            >
+              <DownloadSimple size={20} weight="bold" />
+              {downloading ? 'Preparing…' : 'Download Ticket'}
+            </button>
+            {downloadError && <p className="mt-2 text-[13px] text-[#B91C1C]" role="alert">{downloadError}</p>}
+          </section>
+        </main>
       </div>
 
-      <main className="relative z-10 -mt-28 flex-grow px-margin-mobile pb-section-padding md:-mt-36">
-        <div className="mx-auto w-full max-w-[620px]">
-          <div className="mb-8 text-center">
-            <span className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-on-secondary shadow-lg ring-8 ring-background">
-              <span className="material-symbols-outlined text-[34px]">check</span>
-            </span>
-            <p className="eyebrow mb-3 justify-center">Payment received</p>
-            <h1 className="font-display-lg-mobile text-[38px] font-bold leading-[1.05] tracking-[-0.02em] text-on-surface md:text-[52px]">
-              See you on <em className="text-primary not-italic">the water.</em>
-            </h1>
-            <p className="mx-auto mt-3 max-w-md text-[16px] text-on-surface-variant">Your reservation has been successfully placed.</p>
-          </div>
-
-          {/* Ticket */}
-          <div className="card overflow-hidden">
-            <div className="flex items-center justify-between gap-4 bg-primary px-6 py-5 text-on-primary">
-              <div className="min-w-0">
-                <p className="font-label-sm text-[10px] uppercase tracking-[0.16em] text-on-primary/70">Booking ID</p>
-                <p className="mt-1 font-mono text-[20px] font-semibold tracking-wider">#{booking.bookingId}</p>
-              </div>
-              <span className="material-symbols-outlined text-[32px] text-primary-fixed">confirmation_number</span>
-            </div>
-
-            <dl className="divide-y divide-outline-variant/60 px-6 py-2 text-[15px]">
-              <Row label="Homestay">{booking.homestay?.title}</Row>
-              <Row label="Date">{formatDate(booking.slots[0]?.date)}</Row>
-              <Row label="Stay type">{period === 'night' ? 'Night Stay' : 'Day Stay'}</Row>
-              <Row label="Guests">{booking.guestCount}</Row>
-              <Row label="Booked by">
-                {booking.guest?.fullName || booking.guestName}
-                <span className="block font-normal text-on-surface-variant">{formatPhone(booking.contactPhone)}</span>
-              </Row>
-            </dl>
-
-            {qr && (
-              <div className="flex flex-col items-center border-t border-outline-variant/60 px-6 pb-5 pt-6 text-center">
-                <img src={qr} alt={`QR code for booking ${booking.bookingId}`} width="160" height="160" className="h-40 w-40" />
-                <p className="mt-3 font-label-sm text-[10px] uppercase tracking-[0.16em] text-on-surface-variant">Booking ID</p>
-                <p className="mt-1 font-mono text-[17px] font-semibold tracking-wider text-on-surface">{booking.bookingId}</p>
-                <p className="mt-1 text-[13px] text-on-surface-variant">Show this to your host at check-in</p>
-              </div>
-            )}
-
-            {/* perforation */}
-            <div className="relative flex items-center" aria-hidden="true">
-              <span className="-ml-3 h-6 w-6 rounded-full bg-background ring-1 ring-outline-variant/60" />
-              <span className="mx-2 h-px flex-1 border-t-2 border-dashed border-outline-variant" />
-              <span className="-mr-3 h-6 w-6 rounded-full bg-background ring-1 ring-outline-variant/60" />
-            </div>
-
-            <div className="px-6 pb-6 pt-4 text-[15px]">
-              <h2 className="mb-3 font-headline-md text-[20px] font-bold text-on-surface">Payment summary</h2>
-              <dl>
-                <Row label="Total stay amount">₹{inr(stayAmount)}</Row>
-                {discount > 0 && (
-                  <div className="flex items-start justify-between gap-4 py-2.5">
-                    <dt className="text-on-surface-variant">Coupon {booking.coupon?.code}</dt>
-                    <dd className="font-semibold text-secondary">−₹{inr(discount)}</dd>
-                  </div>
-                )}
-              </dl>
-              <div className="my-3 flex items-center justify-between rounded-md bg-secondary-container/70 px-4 py-3">
-                <span className="flex items-center gap-2 font-semibold text-on-secondary-container">
-                  <span className="material-symbols-outlined text-[18px]">verified</span>
-                  Advance paid (PayU)
-                </span>
-                <span className="font-semibold text-on-secondary-container">₹{inr(booking.advanceAmount)}</span>
-              </div>
-              <div className="flex items-end justify-between gap-4 pt-2">
-                <span>
-                  <span className="block font-semibold text-on-surface">Remaining amount</span>
-                  <span className="block text-[13px] text-on-surface-variant">Payable to host upon arrival</span>
-                </span>
-                <span className="text-[28px] font-display font-bold text-tertiary">₹{inr(remaining)}</span>
-              </div>
-
-              {(bookingKitchen(booking) || booking.homestay?.boatPickupCharge > 0) && (
-                <div className="mt-5 rounded-md bg-surface-container-low p-4 text-[14px]">
-                  <p className="font-semibold text-on-surface">Optional extras</p>
-                  <p className="mb-2 text-[12px] text-on-surface-variant">Paid separately to the host.</p>
-                  {bookingKitchen(booking) && (
-                    <div className="flex justify-between py-1">
-                      <span className="text-on-surface-variant">Kitchen usage</span>
-                      <span className="text-on-surface">
-                        {bookingKitchen(booking).discounted && (
-                          <span className="mr-1.5 text-on-surface-variant line-through">₹{inr(bookingKitchen(booking).originalCharge)}</span>
-                        )}
-                        {chargeText(bookingKitchen(booking).charge)}
-                      </span>
-                    </div>
-                  )}
-                  {booking.homestay.boatPickupCharge > 0 && (
-                    <div className="flex justify-between py-1">
-                      <span className="text-on-surface-variant">Boat pickup &amp; drop</span>
-                      <span className="text-on-surface">₹{inr(booking.homestay.boatPickupCharge)}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {!canOpenMyBookings && (
-            <div className="mt-5 flex items-start gap-3 rounded-md border border-tertiary/25 bg-tertiary-container/60 p-4 text-[14px] text-on-tertiary-container">
-              <span className="material-symbols-outlined text-[20px] text-tertiary">bookmark</span>
-              <p>
-                Please save your booking ID <span className="font-semibold">#{booking.bookingId}</span>. The host will contact you on{' '}
-                {formatPhone(booking.contactPhone)} before your stay.
-              </p>
-            </div>
-          )}
-
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {canOpenMyBookings && (
-              <button type="button" onClick={() => navigate(`/bookings/${booking.bookingId}`)} className="btn-primary flex-1 py-3.5">
-                <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-                View my booking
-              </button>
-            )}
-            <button type="button" onClick={() => navigate('/')} className="btn-ghost flex-1 py-3.5">
-              <span className="material-symbols-outlined text-[18px]">home</span>
-              Back to home
-            </button>
-          </div>
-        </div>
-      </main>
+      {/* Off-screen ticket used for the PDF export */}
+      <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+        <BookingTicket ref={ticketRef} booking={booking} qr={qr} imageSrc={ticketPhoto} />
+      </div>
     </div>
   );
 }
