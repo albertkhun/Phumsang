@@ -7,11 +7,13 @@ export const getMyHomestays = () => apiClient.get('/owner/homestays');
 export const createHomestay = (formData) =>
   apiClient.post('/owner/homestays', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 5 * 60 * 1000, // up to 20 photos on a slow connection
   });
 
 export const updateHomestay = (id, formData) =>
   apiClient.put(`/owner/homestays/${id}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 5 * 60 * 1000, // up to 20 photos on a slow connection
   });
 
 export const deleteHomestayImage = (id, publicId) =>

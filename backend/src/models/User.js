@@ -111,4 +111,21 @@ User.init(
   }
 );
 
+// Drop the cached copy used by authMiddleware whenever a user row changes.
+// Inside a transaction, drop it again on commit, so a read made meanwhile
+// can't put the old row back.
+const userCache = require('../services/userCache');
+
+const forget = (user, options = {}) => {
+  userCache.invalidate(user && user.id);
+  if (options.transaction && typeof options.transaction.afterCommit === 'function') {
+    options.transaction.afterCommit(() => userCache.invalidate(user && user.id));
+  }
+};
+User.addHook('afterSave', forget);
+User.addHook('afterDestroy', forget);
+// Bulk writes don't say which rows changed: forget everyone.
+User.addHook('afterBulkUpdate', () => userCache.clear());
+User.addHook('afterBulkDestroy', () => userCache.clear());
+
 module.exports = User;

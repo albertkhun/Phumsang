@@ -37,7 +37,7 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
   // homestay. Starts a day early in case the browser's date is behind India's.
   const occupancyDates = Array.from({ length: 16 }, (_, i) => addDays(today, i - 1));
 
-  const [monthlyBookings, weeklyBookings, todaysBookings, upcomingBookings, occupancySlots] = await Promise.all([
+  const [monthlyBookings, weeklyBookings, todaysBookings, upcomingBookings, occupancy] = await Promise.all([
     Booking.count({ where: { ...active, id: idsWithSlotBetween(startOfMonth(today), endOfMonth(today)) } }),
     Booking.count({ where: { ...active, id: idsWithSlotBetween(weekStart, addDays(weekStart, 6)) } }),
     // Every stay that has a slot today — never truncated, so no arrival is missed.
@@ -53,7 +53,7 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
       order: [[firstSlotDate, 'ASC'], ['createdAt', 'ASC']],
       limit: 10,
     }),
-    Promise.all(homestayIds.map((id) => slotService.getSlotsForRange(id, occupancyDates))),
+    slotService.getSlotsForHomestays(homestayIds, occupancyDates),
   ]);
 
   return success(res, 200, 'Dashboard summary fetched.', {
@@ -66,7 +66,7 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
     upcomingBookings,
     homestays: homestays.map((h) => ({ _id: h.id, title: h.title, status: h.status })),
     // { [homestayId]: [{ date, day: { status, ... }, night: { status, ... } }] }
-    occupancy: Object.fromEntries(homestayIds.map((id, i) => [id, occupancySlots[i]])),
+    occupancy,
   });
 });
 

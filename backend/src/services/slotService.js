@@ -31,6 +31,25 @@ const getSlotsForRange = async (homestayId, dates, { transaction } = {}) => {
   }));
 };
 
+// getSlotsForRange for several homestays in one query.
+// Returns { [homestayId]: [same entries as getSlotsForRange] }.
+const getSlotsForHomestays = async (homestayIds, dates) => {
+  if (!homestayIds.length) return {};
+  const rows = await Slot.findAll({ where: { homestayId: homestayIds, date: dates } });
+  const byKey = new Map(rows.map((r) => [`${r.homestayId}|${r.date}|${r.period}`, r]));
+  return Object.fromEntries(
+    homestayIds.map((id) => [
+      id,
+      dates.map((date) => ({
+        homestay: id,
+        date,
+        day: toPeriod(byKey.get(`${id}|${date}|day`)),
+        night: toPeriod(byKey.get(`${id}|${date}|night`)),
+      })),
+    ])
+  );
+};
+
 // Throws a 409 on the first requested (date, period) unit that is not available.
 // Pass { transaction, lock: true } to hold row locks until the transaction ends.
 const assertSlotsAvailable = async (homestayId, requestedSlots, { transaction, lock = false } = {}) => {
@@ -105,6 +124,7 @@ const setSlotStatus = async (homestayId, date, period, status, { transaction } =
 
 module.exports = {
   getSlotsForRange,
+  getSlotsForHomestays,
   assertSlotsAvailable,
   lockSlots,
   releaseSlots,

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { AUTH_EXPIRED_EVENT } from '../utils/token';
 
 // The one place the API base URL is read. Every request (and the Socket.IO
 // connection) derives from it. In production it is the public https URL,
@@ -6,8 +7,11 @@ import axios from 'axios';
 // https://api.phumsang.in/api (Cloudflare tunnel); vite.config.js enforces it.
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
+// A stalled connection fails after 20 s instead of spinning forever.
+// Photo uploads pass their own, longer timeout.
 const apiClient = axios.create({
   baseURL: API_URL,
+  timeout: 20000,
 });
 
 apiClient.interceptors.request.use((config) => {
@@ -44,10 +48,14 @@ apiClient.interceptors.response.use(
       error.response?.data?.message || error.message || 'Something went wrong. Please try again.';
     const errors = error.response?.data?.errors || null;
 
-    if (error.response?.status === 401) {
+    // Sign out only if the rejected request carried the current session (not a
+    // wrong password, or a request sent before a fresh sign-in).
+    const token = localStorage.getItem('stayloktak_owner_token');
+    if (error.response?.status === 401 && token && error.config?.headers?.Authorization === `Bearer ${token}`) {
       clearApiCache();
       localStorage.removeItem('stayloktak_owner_token');
       localStorage.removeItem('stayloktak_owner_user');
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
 
     return Promise.reject({ message, errors, statusCode: error.response?.status });

@@ -36,7 +36,9 @@ BookingSlot.init(
     modelName: 'BookingSlot',
     tableName: 'booking_slots',
     timestamps: false,
-    indexes: [{ fields: ['booking_id'] }, { fields: ['date'] }],
+    // (date, booking_id) answers the "bookings with a slot on/between dates"
+    // subqueries from the index alone.
+    indexes: [{ fields: ['booking_id'] }, { fields: ['date', 'booking_id'] }],
   }
 );
 

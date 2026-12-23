@@ -55,9 +55,9 @@ export const deleteDiscount = (id) => apiClient.delete(`/admin/discounts/${id}`)
 // 7. Banner Management (multipart for images)
 export const listBanners = () => apiClient.get('/admin/banners');
 export const createBanner = (formData) =>
-  apiClient.post('/admin/banners', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  apiClient.post('/admin/banners', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 2 * 60 * 1000 });
 export const updateBanner = (id, formData) =>
-  apiClient.put(`/admin/banners/${id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  apiClient.put(`/admin/banners/${id}`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 2 * 60 * 1000 });
 export const setBannerStatus = (id, status) => apiClient.patch(`/admin/banners/${id}/status`, { status });
 export const reorderBanners = (ids) => apiClient.patch('/admin/banners/reorder', { ids });
 export const deleteBanner = (id) => apiClient.delete(`/admin/banners/${id}`);

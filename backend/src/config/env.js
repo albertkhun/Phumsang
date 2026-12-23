@@ -22,7 +22,7 @@ const env = {
     sync: process.env.DB_SYNC !== 'false',
     logging: process.env.DB_LOGGING === 'true',
     // Shared MySQL plans often cap connections per user; keep this small.
-    poolMax: Number(process.env.DB_POOL_MAX) || 5,
+    poolMax: Number(process.env.DB_POOL_MAX) || 10,
   },
 
   jwtSecret: process.env.JWT_SECRET,

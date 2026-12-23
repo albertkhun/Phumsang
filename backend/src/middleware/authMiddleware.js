@@ -2,6 +2,16 @@ const asyncHandler = require('express-async-handler');
 const { verifyToken } = require('../utils/jwt');
 const { failure } = require('../utils/apiResponse');
 const { User } = require('../models');
+const userCache = require('../services/userCache');
+
+// The user's row, from the short in-process cache when it has it.
+const findUser = async (id) => {
+  const cached = userCache.get(id);
+  if (cached) return User.build(cached, { isNewRecord: false, raw: true });
+  const user = await User.findByPk(id);
+  if (user) userCache.set(id, user.get({ plain: true }));
+  return user;
+};
 
 const bearerToken = (req) => {
   const header = req.headers.authorization;
@@ -18,7 +28,7 @@ const loadUser = async (token, res) => {
     return null;
   }
 
-  const user = await User.findByPk(decoded.id);
+  const user = await findUser(decoded.id);
   if (!user || !user.isActive) {
     failure(res, 401, 'Not authorized. User no longer exists or is inactive.');
     return null;
