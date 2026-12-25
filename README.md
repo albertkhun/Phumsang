@@ -543,7 +543,7 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
   - Add all three production frontend origins to `CORS_ORIGINS` (Socket.IO uses the same list) and to the Google OAuth client.
 - **Settings:**
   - Use `PAYU_ENV=production` with live keys, a strong `JWT_SECRET`, and `DB_SSL=true` for managed MySQL.
-  - With `DB_SYNC=true`, missing tables and indexes are created on start; existing columns are never altered. Set it to `false` if you manage the schema with migrations.
+  - With `DB_SYNC=true`, missing tables, columns and indexes are created on start, and existing columns are only widened (made nullable, or given new ENUM values); nothing is renamed or dropped. Set it to `false` if you manage the schema with migrations, and apply such changes yourself (for example `ALTER TABLE users MODIFY email VARCHAR(191) NULL;` for owner accounts created without an email).
 - **Refunds** (slot taken during payment, cancellations) are **not automated**; issue them from the PayU dashboard.
 
 ### HTTPS for the API (HostStack backend, Vercel frontends)
