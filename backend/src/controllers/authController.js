@@ -1,10 +1,13 @@
 const asyncHandler = require('express-async-handler');
 const bcrypt = require('bcryptjs');
 const { success, failure } = require('../utils/apiResponse');
+const env = require('../config/env');
 const { signToken } = require('../utils/jwt');
 const { normalizePhone } = require('../utils/phone');
 const { verifyGoogleCredential } = require('../services/googleAuth');
 const { User } = require('../models');
+const { isUnclaimed } = require('../models/User');
+const { claimManagedAccount, mergeManagedInto } = require('../services/ownerAccountService');
 const { findApplicationByInvite } = require('./partnerApplicationController');
 const notificationService = require('../services/notificationService');
 const { createHandoffCode, consumeHandoffCode } = require('../services/sessionHandoff');
@@ -30,12 +33,19 @@ const authUser = (user) => ({
   googleLinked: !!user.googleId,
 });
 
-const sessionPayload = (user, extra = {}) => ({
-  token: signToken({ id: user.id, role: user.role }),
+// Who is running an owner's portal on their behalf (see "Manage portal").
+const actingAdminInfo = (admin) => (admin ? { id: admin.id, fullName: admin.fullName } : null);
+
+// actingAdmin: the admin opening this owner's portal, if any. Their session
+// is shorter and carries the admin's id in the `act` claim.
+const sessionPayload = (user, extra = {}, actingAdmin = null) => ({
+  token: actingAdmin
+    ? signToken({ id: user.id, role: user.role, act: actingAdmin.id }, { expiresIn: env.actAsTtl })
+    : signToken({ id: user.id, role: user.role }),
   // Google sign-ups must add a phone number before they can book.
   needsPhone: !user.phone,
   ...extra,
-  user: authUser(user),
+  user: { ...authUser(user), actingAdmin: actingAdminInfo(actingAdmin) },
 });
 
 // @route POST /api/auth/register
@@ -82,6 +92,9 @@ const login = asyncHandler(async (req, res) => {
 
   const user = await User.findOne({ where: { email } });
 
+  if (user && isUnclaimed(user)) {
+    return failure(res, 400, "Your account isn't set up yet. Open the account link Phumsang sent you.");
+  }
   if (user && !user.passwordHash) {
     return failure(res, 400, 'This account uses Google sign-in. Please continue with Google.');
   }
@@ -154,7 +167,10 @@ const googleSignIn = asyncHandler(async (req, res) => {
 // @route GET /api/auth/me
 // @access Private
 const getMe = asyncHandler(async (req, res) => {
-  return success(res, 200, 'Current user fetched.', authUser(req.user));
+  return success(res, 200, 'Current user fetched.', {
+    ...authUser(req.user),
+    actingAdmin: actingAdminInfo(req.actingAdmin),
+  });
 });
 
 // Which portal a role belongs to; guests stay on the guest site.
@@ -183,7 +199,14 @@ const exchangeHandoff = asyncHandler(async (req, res) => {
   if (PORTAL_BY_ROLE[user.role] !== entry.portal) {
     return failure(res, 403, 'This account no longer has access to this portal.');
   }
-  return success(res, 200, 'Logged in successfully.', sessionPayload(user, { isNewUser: false }));
+  let actingAdmin = null;
+  if (entry.actingAdminId) {
+    actingAdmin = await User.findByPk(entry.actingAdminId);
+    if (!actingAdmin || !actingAdmin.isActive || actingAdmin.role !== 'admin') {
+      return failure(res, 403, 'Your admin account no longer has access.');
+    }
+  }
+  return success(res, 200, 'Logged in successfully.', sessionPayload(user, { isNewUser: false }, actingAdmin));
 });
 
 // @route PUT /api/auth/profile
@@ -208,6 +231,78 @@ const updateProfile = asyncHandler(async (req, res) => {
   return success(res, 200, 'Profile updated.', authUser(user));
 });
 
+const finishInvite = async (res, application, user, isNewUser) => {
+  await application.update({ ownerUserId: user.id, inviteUsedAt: new Date() });
+  Promise.resolve()
+    .then(() => notificationService.notifyOwnerAccountCompleted(user, application))
+    .catch((err) => console.error('[Notify] owner.account_completed failed:', err));
+  return success(res, 200, 'Owner account ready.', sessionPayload(user, { isNewUser, managed: true }));
+};
+
+// The owner claims the account an admin set up for them, in one of three ways:
+//   - already signed in (req.user)      → everything moves into that account
+//   - Google                            → that Google account, or the existing account it matches
+//   - { email, password, ... }          → a new login on the set-up account
+const claimInvite = async (req, res, application) => {
+  const managed = await User.findByPk(application.ownerUserId);
+  if (!managed || !isUnclaimed(managed)) {
+    return failure(res, 410, 'This invite link has already been used. Please sign in to the Owner Portal.');
+  }
+  if (!managed.isActive) return failure(res, 403, 'This account has been deactivated.');
+
+  const mergeInto = async (target) => {
+    if (!target.isActive) return failure(res, 403, 'This account has been deactivated.');
+    if (target.role === 'admin') return failure(res, 409, 'Admin accounts cannot be used as owner accounts.');
+    const owner = await mergeManagedInto(managed, target);
+    return finishInvite(res, application, owner, false);
+  };
+
+  if (req.user) return mergeInto(req.user);
+
+  if (req.body.credential) {
+    const profile = await verifyGoogleCredential(req.body.credential);
+    const existing =
+      (await User.findOne({ where: { googleId: profile.googleId } })) ||
+      (await User.findOne({ where: { email: profile.email } }));
+    if (existing && existing.id !== managed.id) {
+      // Their own account: sign in to it the usual way (links Google when
+      // only the email matched), then move the homestay into it.
+      const { user } = await findOrCreateGoogleUser(profile);
+      return mergeInto(user);
+    }
+    await claimManagedAccount(managed, {
+      email: profile.email,
+      googleId: profile.googleId,
+      emailVerified: true,
+      avatarUrl: profile.avatarUrl,
+    });
+    return finishInvite(res, application, managed, true);
+  }
+
+  const { fullName, password, confirmPassword } = req.body;
+  const email = String(req.body.email || application.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failure(res, 422, 'Enter a valid email address.');
+  if (!password || password.length < 8 || password.length > 72) {
+    return failure(res, 422, 'Password must be 8 to 72 characters.');
+  }
+  if (password !== confirmPassword) return failure(res, 422, 'Passwords do not match.');
+
+  const taken = await User.findOne({ where: { email } });
+  if (taken && taken.id !== managed.id) {
+    return failure(res, 409, 'An account with this email already exists. Sign in with it to link it to your homestay.');
+  }
+
+  await claimManagedAccount(managed, {
+    email,
+    passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS),
+    fullName: String(fullName || '').trim() || null,
+    // The link was emailed to this address, so it is confirmed. A typed-in
+    // address (link shared by WhatsApp/SMS) is not.
+    emailVerified: !!application.email && application.email === email && application.inviteEmailStatus === 'sent',
+  });
+  return finishInvite(res, application, managed, true);
+};
+
 // @route POST /api/auth/accept-invite
 // body: { token } plus ONE of:
 //   - Authorization header (already signed in with an existing account)
@@ -218,6 +313,9 @@ const updateProfile = asyncHandler(async (req, res) => {
 const acceptInvite = asyncHandler(async (req, res) => {
   const { application, error } = await findApplicationByInvite(req.body.token);
   if (error) return failure(res, ...error);
+
+  // The admin already created this owner's account: claim it instead.
+  if (application.ownerUserId) return claimInvite(req, res, application);
 
   let user = req.user || null;
   let isNewUser = false;

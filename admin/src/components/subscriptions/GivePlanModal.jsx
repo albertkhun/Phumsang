@@ -142,7 +142,7 @@ function OwnerLine({ owner }) {
         {owner.fullName}
         {owner.plan === 'pro' && <span className="ml-2"><Badge tone="violet">Pro</Badge></span>}
       </p>
-      <p className="truncate text-xs text-ink-500">{owner.email} · {owner.phone}</p>
+      <p className="truncate text-xs text-ink-500">{[owner.email, owner.phone].filter(Boolean).join(' · ')}</p>
     </div>
   );
 }

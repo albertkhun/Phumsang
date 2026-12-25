@@ -9,6 +9,9 @@ export function placeOf(homestay) {
   return loc?.name || loc?.address || homestay.address || '';
 }
 
+// The host name the owner set on the homestay, else their account name.
+export const hostName = (h) => String(h?.contactName || h?.owner?.fullName || '').trim();
+
 // ── Discounts (owner and Phumsang offers) ───────────────────────────────────
 
 // The normal per-person price for a slot ('day' | 'night'), or the flat

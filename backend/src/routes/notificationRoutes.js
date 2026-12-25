@@ -1,5 +1,5 @@
 const express = require('express');
-const { protect, authorize } = require('../middleware/authMiddleware');
+const { protect, authorize, blockActingAdmin } = require('../middleware/authMiddleware');
 const { NOTIFICATION_ROLES } = require('../config/notifications');
 const {
   listNotifications,
@@ -19,7 +19,8 @@ router.get('/unread-count', getUnreadCount);
 
 // Web Push (phone/laptop system notifications)
 router.get('/push/public-key', getPublicKey);
-router.post('/push/subscribe', subscribe);
+// An admin managing an owner's portal must not get that owner's pushes.
+router.post('/push/subscribe', blockActingAdmin, subscribe);
 router.post('/push/unsubscribe', unsubscribe);
 
 router.patch('/read-all', markAllRead);

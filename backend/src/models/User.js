@@ -2,6 +2,10 @@ const { DataTypes, Model } = require('sequelize');
 const { sequelize } = require('../config/db');
 const { compact } = require('./serialize');
 
+// An owner account an admin set up that the owner hasn't claimed yet: it
+// has no way to sign in until they open the account link.
+const isUnclaimed = (user) => !!user && !user.passwordHash && !user.googleId;
+
 class User extends Model {
   // Never expose passwordHash or googleId.
   toJSON() {
@@ -19,6 +23,7 @@ class User extends Model {
       planEndsAt: v.planEndsAt,
       planUpdatedAt: v.planUpdatedAt,
       isActive: v.isActive,
+      claimed: v.passwordHash === undefined ? undefined : !isUnclaimed(v),
       createdAt: v.createdAt,
       updatedAt: v.updatedAt,
     });
@@ -38,13 +43,16 @@ User.init(
       defaultValue: '',
     },
     // Login identifier for both email/password and Google accounts.
+    // Null only for an owner account an admin created that the owner hasn't
+    // claimed yet (see isUnclaimed).
     email: {
       type: DataTypes.STRING(191),
-      allowNull: false,
+      allowNull: true,
       unique: true,
       validate: { isEmail: true },
       set(value) {
-        this.setDataValue('email', String(value || '').trim().toLowerCase());
+        const email = String(value || '').trim().toLowerCase();
+        this.setDataValue('email', email || null);
       },
     },
     // Collected at sign-up (not verified). Google sign-ups add it right
@@ -129,3 +137,4 @@ User.addHook('afterBulkUpdate', () => userCache.clear());
 User.addHook('afterBulkDestroy', () => userCache.clear());
 
 module.exports = User;
+module.exports.isUnclaimed = isUnclaimed;

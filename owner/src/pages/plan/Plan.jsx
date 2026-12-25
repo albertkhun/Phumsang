@@ -209,6 +209,9 @@ function ProCard({ plan }) {
   const [error, setError] = useState('');
   const chosen = plan.quotes.find((q) => q.months === months);
   const current = plan.isPro;
+  // Admins managing this portal grant Pro from the admin panel instead.
+  const { user } = useAuth();
+  const actingAdmin = !!user?.actingAdmin;
 
   const pay = async () => {
     setPaying(true);
@@ -303,10 +306,15 @@ function ProCard({ plan }) {
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
       <div className="mt-auto pt-5">
-        <button type="button" onClick={pay} disabled={paying || !chosen || chosen.amount <= 0} className="btn-primary w-full">
+        <button type="button" onClick={pay} disabled={actingAdmin || paying || !chosen || chosen.amount <= 0} className="btn-primary w-full">
           <Icon name="lock" />
           {paying ? 'Opening PayU…' : `${current ? 'Renew' : 'Upgrade'} — pay ${chosen ? inr(chosen.amount) : ''}`}
         </button>
+        {actingAdmin && (
+          <p className="mt-3 text-center text-xs font-medium text-amber-800">
+            Only the owner can pay. Give or extend Pro from the admin panel.
+          </p>
+        )}
         <p className="mt-3 text-center text-xs text-ink-500">
           Prefer UPI or cash? Pay phumsang.in directly and we&apos;ll switch on Pro for you.{' '}
           <Link to="/support" className="link">

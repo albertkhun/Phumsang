@@ -2,7 +2,12 @@ import PeopleList from '../people/PeopleList';
 import { listOwners } from '../../api/adminApi';
 import { Badge } from '../../components/ui';
 
-const planBadge = (u) => <Badge tone={u.plan === 'pro' ? 'violet' : 'ink'}>{u.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>;
+const planBadge = (u) => (
+  <span className="inline-flex flex-wrap gap-1">
+    <Badge tone={u.plan === 'pro' ? 'violet' : 'ink'}>{u.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>
+    {u.claimed === false && <Badge tone="amber">Not claimed yet</Badge>}
+  </span>
+);
 
 export default function Owners() {
   return (

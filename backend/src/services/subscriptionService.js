@@ -498,6 +498,7 @@ module.exports = {
   newHomestayPaused,
   setListedHomestay,
   enforceBasicListing,
+  syncOwnerPlan,
   createManual,
   cancel,
   startCheckout,

@@ -67,6 +67,8 @@ export const listCustomers = (params) => apiClient.get('/admin/customers', { par
 export const getCustomer = (id) => apiClient.get(`/admin/customers/${id}`);
 export const listOwners = (params) => apiClient.get('/admin/owners', { params: clean(params) });
 export const getOwner = (id) => apiClient.get(`/admin/owners/${id}`);
+// One-time code that opens this owner's portal signed in as them ("Manage portal").
+export const createOwnerManageSession = (id) => apiClient.post(`/admin/owners/${id}/manage-session`);
 // Owner Pro plan (subscriptions): list, prices, grant (offline payment or free), cancel.
 export const listSubscriptions = (params) => apiClient.get('/admin/subscriptions', { params: clean(params) });
 export const getPlanQuotes = () => apiClient.get('/admin/subscriptions/quote');

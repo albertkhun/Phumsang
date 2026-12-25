@@ -13,7 +13,7 @@ import { getAmenityIcon } from '../utils/amenityIcons';
 import { EmptyState } from '../components/common/PageBits';
 import ProBadge from '../components/common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
-import { priceFor, chargeText } from '../utils/homestay';
+import { priceFor, chargeText, hostName } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
 import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
@@ -669,14 +669,14 @@ export default function HomestayDetail() {
               ))}
             </div>
 
-            {homestay.owner?.fullName && (
+            {hostName(homestay) && (
               <div className="mt-6 flex items-center gap-3 border-y border-outline-variant py-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-[17px] text-on-primary font-bold">
-                  {homestay.owner.fullName.charAt(0).toUpperCase()}
+                  {hostName(homestay).charAt(0).toUpperCase()}
                 </span>
                 <div>
                   <p className="font-body-md text-[12px] text-on-surface-variant">Your host</p>
-                  <p className="font-body-md text-[15px] font-semibold text-on-surface">{homestay.owner.fullName}</p>
+                  <p className="font-body-md text-[15px] font-semibold text-on-surface">{hostName(homestay)}</p>
                 </div>
               </div>
             )}
@@ -845,14 +845,14 @@ export default function HomestayDetail() {
             {/* LEFT */}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b border-outline-variant pb-8">
-                {homestay.owner?.fullName && (
+                {hostName(homestay) && (
                   <div className="flex items-center gap-3">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-[18px] text-on-primary font-bold">
-                      {homestay.owner.fullName.charAt(0).toUpperCase()}
+                      {hostName(homestay).charAt(0).toUpperCase()}
                     </span>
                     <div>
                       <p className="font-body-md text-[12px] text-on-surface-variant">Hosted by</p>
-                      <p className="font-body-md text-[15px] font-semibold text-on-surface">{homestay.owner.fullName}</p>
+                      <p className="font-body-md text-[15px] font-semibold text-on-surface">{hostName(homestay)}</p>
                     </div>
                   </div>
                 )}

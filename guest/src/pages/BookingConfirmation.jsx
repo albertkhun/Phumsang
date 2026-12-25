@@ -11,7 +11,7 @@ import { initiateBooking, validateCoupon } from '../api/bookingApi';
 import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
 import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone } from '../utils/phone';
-import { priceFor, chargeText } from '../utils/homestay';
+import { priceFor, chargeText, hostName } from '../utils/homestay';
 import { DiscountMeta } from '../components/common/OfferBadge';
 import { cldUrl } from '../utils/image';
 
@@ -522,8 +522,8 @@ export default function BookingConfirmation() {
             <span className="truncate">{homestay.address}</span>
           </p>
         )}
-        {homestay.owner?.fullName && (
-          <p className="mt-0.5 truncate font-body-md text-[13px] text-on-surface-variant">Hosted by {homestay.owner.fullName}</p>
+        {hostName(homestay) && (
+          <p className="mt-0.5 truncate font-body-md text-[13px] text-on-surface-variant">Hosted by {hostName(homestay)}</p>
         )}
       </div>
     </div>

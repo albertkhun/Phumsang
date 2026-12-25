@@ -19,7 +19,10 @@ const bearerToken = (req) => {
 };
 
 // Resolves the JWT to an active user. Returns null + sends a 401 on failure.
-const loadUser = async (token, res) => {
+// A token with an `act` claim was issued to an admin managing an owner's
+// portal; that admin must still be an active admin, and is set on
+// req.actingAdmin.
+const loadUser = async (token, req, res) => {
   let decoded;
   try {
     decoded = verifyToken(token);
@@ -33,6 +36,15 @@ const loadUser = async (token, res) => {
     failure(res, 401, 'Not authorized. User no longer exists or is inactive.');
     return null;
   }
+
+  if (decoded.act) {
+    const admin = await findUser(decoded.act);
+    if (!admin || !admin.isActive || admin.role !== 'admin') {
+      failure(res, 401, 'Not authorized. Admin session is no longer valid.');
+      return null;
+    }
+    req.actingAdmin = admin;
+  }
   return user;
 };
 
@@ -43,7 +55,7 @@ const protect = asyncHandler(async (req, res, next) => {
   const token = bearerToken(req);
   if (!token) return failure(res, 401, 'Not authorized. No token provided.');
 
-  const user = await loadUser(token, res);
+  const user = await loadUser(token, req, res);
   if (!user) return undefined;
 
   req.user = user;
@@ -57,7 +69,7 @@ const optionalAuth = asyncHandler(async (req, res, next) => {
   const token = bearerToken(req);
   if (!token) return next();
 
-  const user = await loadUser(token, res);
+  const user = await loadUser(token, req, res);
   if (!user) return undefined;
 
   req.user = user;
@@ -80,4 +92,13 @@ const requireApprovedOwner = (req, res, next) => {
   return next();
 };
 
-module.exports = { protect, optionalAuth, authorize, requireApprovedOwner };
+// For actions only the account holder may take (payments, profile, new
+// sessions), refused while an admin is managing the portal for them.
+const blockActingAdmin = (req, res, next) => {
+  if (req.actingAdmin) {
+    return failure(res, 403, 'Only the owner can do this. You are signed in as a Phumsang admin.');
+  }
+  return next();
+};
+
+module.exports = { protect, optionalAuth, authorize, requireApprovedOwner, blockActingAdmin };

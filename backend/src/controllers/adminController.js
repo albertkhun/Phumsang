@@ -5,6 +5,7 @@ const { Homestay, Booking, User, PartnerApplication } = require('../models');
 const { include, idsWithSlotDate, idsWithSlotBetween } = require('../services/bookingService');
 const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
 const templates = require('../services/messageTemplates');
+const { createHandoffCode } = require('../services/sessionHandoff');
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const monthStartStr = () => `${todayStr().slice(0, 8)}01`;
@@ -112,7 +113,7 @@ const listAllHomestays = asyncHandler(async (req, res) => {
 // @access Private (admin)
 const getHomestayDetails = asyncHandler(async (req, res) => {
   const homestay = await Homestay.findByPk(req.params.id, {
-    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'planEndsAt', 'isActive'] }],
+    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email', 'plan', 'planEndsAt', 'isActive', 'isApprovedOwner'] }],
   });
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
@@ -301,6 +302,20 @@ const getOwner = asyncHandler(async (req, res) => {
   });
 });
 
+// @route POST /api/admin/owners/:id/manage-session
+// @access Private (admin)
+// Returns a one-time code that opens this owner's portal signed in as them,
+// marked as run by this admin (see sessionHandoff and authController).
+const createOwnerManageSession = asyncHandler(async (req, res) => {
+  const owner = await User.findOne({ where: { id: req.params.id, role: 'owner' } });
+  if (!owner) return failure(res, 404, 'Owner not found.');
+  if (!owner.isActive) return failure(res, 409, 'This owner account is deactivated.');
+  if (!owner.isApprovedOwner) return failure(res, 409, 'This owner is not approved yet.');
+  return success(res, 201, 'Owner portal session created.', {
+    code: createHandoffCode(owner.id, 'owner', req.user.id),
+  });
+});
+
 // @route GET /api/admin/users?role=
 // @access Private (admin)
 const listUsers = asyncHandler(async (req, res) => {
@@ -336,6 +351,7 @@ module.exports = {
   getCustomer,
   listOwners,
   getOwner,
+  createOwnerManageSession,
   listUsers,
   setUserStatus,
 };

@@ -83,6 +83,7 @@ router.get('/customers', admin.listCustomers);
 router.get('/customers/:id', admin.getCustomer);
 router.get('/owners', admin.listOwners);
 router.get('/owners/:id', admin.getOwner);
+router.post('/owners/:id/manage-session', admin.createOwnerManageSession);
 // Owner Pro plan: list, grant (offline payment or free) and cancel.
 router.get('/subscriptions', subs.listSubscriptions);
 router.get('/subscriptions/quote', subs.adminQuotes);

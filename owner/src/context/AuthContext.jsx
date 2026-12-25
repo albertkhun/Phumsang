@@ -76,6 +76,20 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
 
+  // Another tab signed out or signed in to a different account (e.g. an admin
+  // opening a second owner's portal): follow it, so a tab never shows one
+  // owner while sending requests as another.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== TOKEN_KEY || e.oldValue === e.newValue) return;
+      clearApiCache();
+      if (!e.newValue) setUser(null);
+      else window.location.reload();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const retry = useCallback(() => {
     setLoading(true);
     return check();

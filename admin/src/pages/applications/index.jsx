@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, useDebounced } from '../../components/ui';
 import Icon from '../../components/common/Icon';
@@ -7,6 +7,7 @@ import MessageComposer from '../../components/booking/MessageComposer';
 import { fmtShortDate, fmtDateTime, formatPhone } from '../../utils/format';
 import { whatsappLink, smsLink } from '../../utils/messageLinks';
 import { cldUrl } from '../../utils/image';
+import ManagePortalButton from '../../components/owners/ManagePortalButton';
 
 const statusTone = { pending: 'amber', approved: 'green', rejected: 'red' };
 
@@ -57,7 +58,7 @@ export default function Applications() {
       actions={
         <button className="btn-primary" onClick={() => setCreating(true)}>
           <Icon name="add" />
-          Create owner link
+          Create owner account
         </button>
       }
     >
@@ -145,8 +146,9 @@ const AdminBadge = () => <Badge tone="lake">Added by admin</Badge>;
 
 const EMPTY_FORM = { fullName: '', homestayName: '', email: '', contactNumber: '', location: '' };
 
-// Admin onboards an owner verified offline: creates an approved record and an
-// owner account link in one step.
+// Admin onboards an owner verified offline: creates the owner account at once
+// (so the team can set up the homestay through "Manage portal") and the
+// single-use link the owner opens to choose how they sign in.
 function CreateInviteModal({ onClose, onCreated }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
@@ -167,10 +169,11 @@ function CreateInviteModal({ onClose, onCreated }) {
   };
 
   return (
-    <Modal open title="Create owner account link" onClose={onClose}>
+    <Modal open title="Create owner account" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-ink-500">
-          For owners you have already verified. They get a single-use link (valid 7 days) by email to create their owner account.
+          For owners you have already verified. The account is created now, so you can set up and manage their homestay straight
+          away. Send them the single-use link (valid 7 days) by WhatsApp or SMS to choose how they sign in.
         </p>
         <Field label="Owner name">
           <input className="input" value={form.fullName} onChange={set('fullName')} autoComplete="off" required />
@@ -178,11 +181,11 @@ function CreateInviteModal({ onClose, onCreated }) {
         <Field label="Homestay name">
           <input className="input" value={form.homestayName} onChange={set('homestayName')} required />
         </Field>
-        <Field label="Email" hint="The account link is sent here, and the owner account uses this email.">
-          <input className="input" type="email" value={form.email} onChange={set('email')} autoComplete="off" required />
-        </Field>
         <Field label="Phone" hint="10-digit mobile number, for WhatsApp / SMS.">
           <input className="input" type="tel" inputMode="numeric" value={form.contactNumber} onChange={set('contactNumber')} required />
+        </Field>
+        <Field label="Email (optional)" hint="Leave blank if they don't use email. They choose a login when they open the link.">
+          <input className="input" type="email" value={form.email} onChange={set('email')} autoComplete="off" />
         </Field>
         <Field label="Location (optional)">
           <input className="input" value={form.location} onChange={set('location')} />
@@ -193,7 +196,7 @@ function CreateInviteModal({ onClose, onCreated }) {
             Cancel
           </button>
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? 'Creating…' : 'Create & send link'}
+            {busy ? 'Creating…' : 'Create account'}
           </button>
         </div>
       </form>
@@ -274,9 +277,13 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
                 ...(app.status === 'approved'
                   ? [[
                       'Owner account',
-                      app.owner
-                        ? `Created (${app.owner.email})`
-                        : app.invite?.expiresAt
+                      app.owner && app.owner.claimed !== false
+                        ? `Created (${app.owner.email || app.owner.fullName})`
+                        : app.owner
+                          ? app.invite?.expiresAt
+                            ? `Set up · not claimed yet · link expires ${fmtDateTime(app.invite.expiresAt)}`
+                            : 'Set up · not claimed yet'
+                          : app.invite?.expiresAt
                           ? `Link sent · expires ${fmtDateTime(app.invite.expiresAt)}`
                           : 'Not created yet',
                     ]]
@@ -326,10 +333,18 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
                   </div>
                 </div>
               )}
-              {app.status === 'approved' && !app.owner && (
+              {app.status === 'approved' && !app.invite?.usedAt && (
                 <button className="btn-secondary" disabled={!!busy} onClick={() => act('invite')}>
                   {busy === 'invite' ? 'Creating…' : 'Create a new account link'}
                 </button>
+              )}
+              {app.owner?._id && (
+                <>
+                  <ManagePortalButton owner={app.owner} onError={setError} />
+                  <Link className="btn-ghost" to={`/owners/${app.owner._id}`}>
+                    Open owner
+                  </Link>
+                </>
               )}
             </div>
           </div>

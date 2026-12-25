@@ -1,7 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const validate = require('../middleware/validateRequest');
-const { protect, optionalAuth } = require('../middleware/authMiddleware');
+const { protect, optionalAuth, blockActingAdmin } = require('../middleware/authMiddleware');
 const { authLimiter } = require('../middleware/rateLimit');
 const { getInvite } = require('../controllers/partnerApplicationController');
 const {
@@ -59,7 +59,7 @@ router.post(
 router.get('/me', protect, getMe);
 
 // Guest site -> owner/admin portal sign-in handoff (one-time code).
-router.post('/handoff', protect, createHandoff);
+router.post('/handoff', protect, blockActingAdmin, createHandoff);
 router.post(
   '/handoff/exchange',
   [
@@ -75,6 +75,7 @@ router.get('/invite/:token', getInvite);
 router.post(
   '/accept-invite',
   optionalAuth,
+  blockActingAdmin,
   [body('token').isString().notEmpty().withMessage('Invite token is required.')],
   validate,
   acceptInvite
@@ -83,6 +84,7 @@ router.post(
 router.put(
   '/profile',
   protect,
+  blockActingAdmin,
   [
     body('fullName').optional().isString().trim().isLength({ max: 120 }),
     body('phone').optional().isString(),

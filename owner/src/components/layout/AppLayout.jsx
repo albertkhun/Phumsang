@@ -7,6 +7,7 @@ import MobileHeader from './MobileHeader';
 import MobileBottomNav from './MobileBottomNav';
 import MobileMoreDrawer from './MobileMoreDrawer';
 import Topbar from './Topbar';
+import AdminActingBanner from './AdminActingBanner';
 import { NotificationProvider } from '../../context/NotificationContext';
 import NotificationToast from '../notifications/NotificationToast';
 
@@ -26,6 +27,7 @@ function Shell() {
   if (isMobile) {
     return (
       <div className="min-h-screen bg-sand-50 pb-[calc(64px+env(safe-area-inset-bottom))]">
+        <AdminActingBanner />
         <MobileHeader onMenuClick={() => setDrawerOpen(true)} />
         <Page />
         <MobileBottomNav />
@@ -36,6 +38,7 @@ function Shell() {
 
   return (
     <DesktopSidebar>
+      <AdminActingBanner />
       <Topbar />
       <Page />
     </DesktopSidebar>

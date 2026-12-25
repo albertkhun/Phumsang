@@ -2,7 +2,7 @@ const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const { PartnerApplication, User } = require('../models');
+const { sequelize, PartnerApplication, User } = require('../models');
 const env = require('../config/env');
 const { normalizePhone } = require('../utils/phone');
 const { sendEmail } = require('../services/mailer');
@@ -64,7 +64,9 @@ const submitApplication = asyncHandler(async (req, res) => {
 // @access Private — applications made from this account or with its email
 const getMyApplications = asyncHandler(async (req, res) => {
   const applications = await PartnerApplication.findAll({
-    where: { [Op.or]: [{ applicantId: req.user.id }, { email: req.user.email }] },
+    // An account without an email (not claimed yet) must not match every
+    // application that has no email.
+    where: { [Op.or]: [{ applicantId: req.user.id }, ...(req.user.email ? [{ email: req.user.email }] : [])] },
     order: [['createdAt', 'DESC']],
   });
   return success(res, 200, 'Your applications fetched.', applications);
@@ -74,7 +76,7 @@ const getMyApplications = asyncHandler(async (req, res) => {
 
 const withPeople = [
   { model: User, as: 'applicant', attributes: ['id', 'fullName', 'phone', 'email', 'role'] },
-  { model: User, as: 'ownerUser', attributes: ['id', 'fullName', 'phone', 'email', 'isActive'] },
+  { model: User, as: 'ownerUser', attributes: ['id', 'fullName', 'phone', 'email', 'isActive', 'isApprovedOwner', 'passwordHash', 'googleId'] },
 ];
 
 // @route GET /api/admin/partner-applications?status=&q=
@@ -120,16 +122,19 @@ const issueInvite = async (application) => {
   const token = crypto.randomBytes(32).toString('base64url');
   const inviteUrl = `${env.ownerPortalUrl}/accept-invite?token=${token}`;
 
-  const { subject, html, text } = templates.approvalEmail(application, inviteUrl);
-  const email = application.email
-    ? await sendEmail({ to: application.email, subject, html, text })
-    : { status: 'failed', error: 'This application has no email address.' };
+  // No email (e.g. an owner an admin set up by phone): the link is shared by
+  // WhatsApp/SMS only, so there is nothing to send or report.
+  let email = null;
+  if (application.email) {
+    const { subject, html, text } = templates.approvalEmail(application, inviteUrl);
+    email = await sendEmail({ to: application.email, subject, html, text });
+  }
 
   await application.update({
     inviteTokenHash: hashToken(token),
     inviteExpiresAt: new Date(Date.now() + INVITE_TTL_MS),
     inviteUsedAt: null,
-    inviteEmailStatus: email.status === 'sent' ? 'sent' : email.status === 'not_configured' ? 'not_configured' : 'failed',
+    inviteEmailStatus: !email ? null : email.status === 'sent' ? 'sent' : email.status === 'not_configured' ? 'not_configured' : 'failed',
   });
 
   return { inviteUrl, email };
@@ -177,60 +182,83 @@ const regenerateInvite = asyncHandler(async (req, res) => {
 });
 
 // @route POST /api/admin/partner-applications
-// @access Private (admin) — onboard an owner verified offline: creates an
-// already-approved record and issues the same single-use account link.
+// body: { fullName, homestayName, contactNumber, email?, location? }
+// @access Private (admin) — onboard an owner verified offline. The owner
+// account is created now (no login yet), so the team can set up and run the
+// homestay through "Manage portal"; the owner claims it from the single-use
+// account link, sent by WhatsApp/SMS (and email when there is one).
 const createOwnerInvite = asyncHandler(async (req, res) => {
   const fullName = String(req.body.fullName || '').trim();
   const contactNumber = normalizePhone(req.body.contactNumber);
-  const email = String(req.body.email || '').trim().toLowerCase();
+  const email = String(req.body.email || '').trim().toLowerCase() || null;
   const homestayName = String(req.body.homestayName || '').trim();
   const location = String(req.body.location || '').trim();
 
   if (!fullName) return failure(res, 400, 'Owner name is required.');
   if (!homestayName) return failure(res, 400, 'Homestay name is required.');
-  if (!isEmail(email)) return failure(res, 400, 'Enter a valid email address.');
   if (!contactNumber) return failure(res, 400, 'Enter a valid 10-digit mobile number.');
+  if (email && !isEmail(email)) return failure(res, 400, 'Enter a valid email address, or leave it blank.');
 
-  const existingUser = await User.findOne({ where: { email } });
-  if (existingUser && existingUser.role === 'admin') {
-    return failure(res, 409, 'This email belongs to an admin account and cannot be used for an owner.');
+  if (email && (await User.findOne({ where: { email } }))) {
+    return failure(
+      res,
+      409,
+      'This email already has a Phumsang account. Leave the email blank: the owner can sign in with that account when they open the link, and the homestay moves to it.'
+    );
   }
-  if (existingUser && existingUser.role === 'owner') {
-    return failure(res, 409, 'An owner account with this email already exists.');
+
+  const ownerWithPhone = await User.findOne({ where: { phone: contactNumber, role: 'owner' } });
+  if (ownerWithPhone) {
+    return failure(res, 409, `An owner account with this phone number already exists (${ownerWithPhone.fullName}).`);
   }
 
   const pending = await PartnerApplication.findOne({
-    where: { status: 'pending', [Op.or]: [{ email }, { contactNumber }] },
+    where: { status: 'pending', [Op.or]: [{ contactNumber }, ...(email ? [{ email }] : [])] },
   });
   if (pending) {
     return failure(res, 409, `There is already a pending application from this person (${pending.homestayName}). Approve that application instead.`);
   }
 
   const unused = await PartnerApplication.findOne({
-    where: { status: 'approved', email, inviteUsedAt: null, ownerUserId: null },
+    where: {
+      status: 'approved',
+      inviteUsedAt: null,
+      [Op.or]: [{ contactNumber }, ...(email ? [{ email }] : [])],
+    },
   });
   if (unused) {
-    return failure(res, 409, `An account link for this email already exists (${unused.homestayName}). Open it under Approved to create a new link.`);
+    return failure(res, 409, `An account link for this owner already exists (${unused.homestayName}). Open it under Approved to create a new link.`);
   }
 
-  const application = await PartnerApplication.create({
-    fullName,
-    contactNumber,
-    email,
-    homestayName,
-    location: location || null,
-    photos: [],
-    status: 'approved',
-    source: 'admin',
-    reviewedById: req.user.id,
-    reviewedAt: new Date(),
-    reviewNote: 'Created by admin',
+  const { owner, application } = await sequelize.transaction(async (transaction) => {
+    const created = await User.create(
+      { fullName, phone: contactNumber, email, role: 'owner', isApprovedOwner: true, emailVerified: false },
+      { transaction }
+    );
+    const app = await PartnerApplication.create(
+      {
+        fullName,
+        contactNumber,
+        email,
+        homestayName,
+        location: location || null,
+        photos: [],
+        status: 'approved',
+        source: 'admin',
+        reviewedById: req.user.id,
+        reviewedAt: new Date(),
+        reviewNote: 'Created by admin',
+        ownerUserId: created.id,
+      },
+      { transaction }
+    );
+    return { owner: created, application: app };
   });
   const invite = await issueInvite(application);
 
   background('application.approved', () => notificationService.notifyApplicationReviewed(application, req.user));
 
-  return success(res, 201, 'Owner account link created.', reviewPayload(application, invite));
+  return success(res, 201, 'Owner account created.', { ...reviewPayload(application, invite), ownerId: owner.id });
 });
 
 // @route PATCH /api/admin/partner-applications/:id/reject
@@ -283,6 +311,9 @@ const getInvite = asyncHandler(async (req, res) => {
     homestayName: application.homestayName,
     location: application.location,
     expiresAt: application.inviteExpiresAt,
+    // Phumsang already set up this owner's account (and maybe the homestay);
+    // the owner only chooses how to sign in.
+    managed: !!application.ownerUserId,
   });
 });
 

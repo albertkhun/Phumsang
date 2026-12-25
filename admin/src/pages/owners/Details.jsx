@@ -5,6 +5,7 @@ import MessageComposer from '../../components/booking/MessageComposer';
 import { Badge, StatCard, Notice, FilterPills, BackLink } from '../../components/ui';
 import BookingHistory from '../people/BookingHistory';
 import GivePlanModal from '../../components/subscriptions/GivePlanModal';
+import ManagePortalButton from '../../components/owners/ManagePortalButton';
 import { inr, fmtDateTime, fmtShortDate, formatPhone } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
@@ -60,12 +61,14 @@ export default function OwnerDetails() {
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink-900 md:text-[28px]">{o.fullName}</h1>
-          <p className="text-sm text-ink-500">{o.email} · {formatPhone(o.phone)}</p>
+          <p className="text-sm text-ink-500">{[o.email, formatPhone(o.phone)].filter(Boolean).join(' · ')}</p>
           <p className="text-xs text-ink-500">Owner since {fmtDateTime(o.createdAt)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={o.isActive ? 'green' : 'red'}>{o.isActive ? 'Active' : 'Deactivated'}</Badge>
+          {o.claimed === false && <Badge tone="amber">Not claimed yet</Badge>}
           <button className="btn-secondary" onClick={toggle}>{o.isActive ? 'Deactivate account' : 'Activate account'}</button>
+          <ManagePortalButton owner={o} onError={setError} />
         </div>
       </div>
       {notice && <div className="mt-3"><Notice tone="green">{notice}</Notice></div>}

@@ -1,7 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const validate = require('../middleware/validateRequest');
-const { protect, requireApprovedOwner } = require('../middleware/authMiddleware');
+const { protect, requireApprovedOwner, blockActingAdmin } = require('../middleware/authMiddleware');
 const { makeUploader } = require('../config/cloudinary');
 const {
   getMyHomestays,
@@ -127,7 +127,7 @@ router.get('/reports', requirePro, getOwnerReport);
 // Plan & billing: current plan, PayU checkout for 1/3/6/12 months, and the
 // Basic plan's one listed homestay.
 router.get('/subscription', getMySubscription);
-router.post('/subscription/checkout', [body('months').isIn([1, 3, 6, 12, '1', '3', '6', '12'])], validate, checkout);
+router.post('/subscription/checkout', blockActingAdmin, [body('months').isIn([1, 3, 6, 12, '1', '3', '6', '12'])], validate, checkout);
 router.patch('/homestays/:id/listed', setListedHomestay);
 
 // The approved partner application (prefills "Add homestay")

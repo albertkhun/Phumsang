@@ -5,6 +5,7 @@ import { Badge, Field, Notice, StatCard, BackLink } from '../../components/ui';
 import { inr } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
+import ManagePortalButton from '../../components/owners/ManagePortalButton';
 
 const GUEST_SITE_URL = import.meta.env.VITE_GUEST_SITE_URL || 'http://localhost:5173';
 const EDITABLE = ['title', 'description', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'kitchenCharge', 'boatPickupCharge', 'contactName', 'contactPhone'];
@@ -157,14 +158,17 @@ export default function HomestayDetails() {
           <div className="card p-5 text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Linked owner</p>
             {h.owner ? (
-              <Link to={`/owners/${h.owner._id}`} className="mt-1 block">
-                <p className="font-medium text-ink-900">{h.owner.fullName}</p>
-                <p className="text-ink-500">{h.owner.phone} · {h.owner.email}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <Badge tone={h.owner.plan === 'pro' ? 'violet' : 'ink'}>{h.owner.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>
-                  {h.pausedForPlan && <Badge tone="amber">Not listed — owner on Basic</Badge>}
-                </p>
-              </Link>
+              <>
+                <Link to={`/owners/${h.owner._id}`} className="mt-1 block">
+                  <p className="font-medium text-ink-900">{h.owner.fullName}</p>
+                  <p className="text-ink-500">{[h.owner.phone, h.owner.email].filter(Boolean).join(' · ')}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <Badge tone={h.owner.plan === 'pro' ? 'violet' : 'ink'}>{h.owner.plan === 'pro' ? 'Pro' : 'Basic'}</Badge>
+                    {h.pausedForPlan && <Badge tone="amber">Not listed — owner on Basic</Badge>}
+                  </p>
+                </Link>
+                <ManagePortalButton owner={h.owner} onError={setError} className="btn-secondary mt-3 w-full !py-2" />
+              </>
             ) : (
               <p className="mt-1 text-ink-500">—</p>
             )}
