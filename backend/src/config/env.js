@@ -27,8 +27,6 @@ const env = {
 
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',
-  // How long an admin's "Manage portal" session in an owner's portal lasts.
-  actAsTtl: process.env.ADMIN_ACT_AS_TTL || '12h',
 
   // OAuth 2.0 Web client ID from Google Cloud Console (ends in
   // .apps.googleusercontent.com). Used to verify the ID tokens produced by

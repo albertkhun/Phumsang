@@ -1,7 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const bcrypt = require('bcryptjs');
 const { success, failure } = require('../utils/apiResponse');
-const env = require('../config/env');
 const { signToken } = require('../utils/jwt');
 const { normalizePhone } = require('../utils/phone');
 const { verifyGoogleCredential } = require('../services/googleAuth');
@@ -37,10 +36,11 @@ const authUser = (user) => ({
 const actingAdminInfo = (admin) => (admin ? { id: admin.id, fullName: admin.fullName } : null);
 
 // actingAdmin: the admin opening this owner's portal, if any. Their session
-// is shorter and carries the admin's id in the `act` claim.
+// carries the admin's id in the `act` claim and has no time limit; it stops
+// working once the admin or the owner is deactivated (see authMiddleware).
 const sessionPayload = (user, extra = {}, actingAdmin = null) => ({
   token: actingAdmin
-    ? signToken({ id: user.id, role: user.role, act: actingAdmin.id }, { expiresIn: env.actAsTtl })
+    ? signToken({ id: user.id, role: user.role, act: actingAdmin.id }, { expiresIn: null })
     : signToken({ id: user.id, role: user.role }),
   // Google sign-ups must add a phone number before they can book.
   needsPhone: !user.phone,
