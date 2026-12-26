@@ -18,6 +18,8 @@ import AreaMap from '../components/common/AreaMap';
 import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
 import { cldUrl } from '../utils/image';
+import useSeo from '../hooks/useSeo';
+import { homestaySeo } from '../../seo/homestaySeo.js';
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DATE_STRIP_LENGTH = 13;
@@ -50,6 +52,7 @@ export default function HomestayDetail() {
   const [homestay, setHomestay] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  useSeo(homestay && homestaySeo(homestay));
   const [isFavorite, setIsFavorite] = useState(false);
 
   const [availability, setAvailability] = useState({});

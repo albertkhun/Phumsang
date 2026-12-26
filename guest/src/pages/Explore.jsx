@@ -7,8 +7,11 @@ import HomestayCard from '../components/common/HomestayCard';
 import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import { listHomestays } from '../api/homestayApi';
 import useFavorites from '../hooks/useFavorites';
+import useSeo from '../hooks/useSeo';
+import { EXPLORE_SEO } from '../../seo/homestaySeo.js';
 
 export default function Explore() {
+  useSeo(EXPLORE_SEO);
   const [homestays, setHomestays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

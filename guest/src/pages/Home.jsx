@@ -14,6 +14,8 @@ import PhumdiRings from '../components/home/PhumdiRings';
 import { Reveal, Stagger, StaggerItem } from '../components/home/Reveal';
 import { listHomestays, listBanners } from '../api/homestayApi';
 import useFavorites from '../hooks/useFavorites';
+import useSeo from '../hooks/useSeo';
+import { HOME_SEO } from '../../seo/homestaySeo.js';
 import { getPublicConfig } from '../api/configApi';
 
 // The Founding Partner banner shows while fewer homestays than this are live.
@@ -84,6 +86,7 @@ function PartnerCta() {
 }
 
 export default function Home() {
+  useSeo(HOME_SEO);
 
   const [homestays, setHomestays] = useState([]);
   const [homestayCount, setHomestayCount] = useState(0);

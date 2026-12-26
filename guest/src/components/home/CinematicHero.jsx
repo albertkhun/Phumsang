@@ -184,8 +184,8 @@ export default function CinematicHero({ homestayCount, advance, nextId }) {
         </m.h1>
 
         <m.p {...fadeIn(0.9)} className="mx-auto mt-4 max-w-lg font-body-lg text-sm leading-relaxed text-white/80 md:mt-6 md:max-w-xl md:text-[17px]">
-          Discover beautiful stays and nature experiences. From the floating wonders of Loktak Lake to peaceful retreats
-          and scenic escapes, find your perfect getaway with PHUMSANG.
+          Find Loktak homestays and floating homestays in Manipur. From the floating wonders of Loktak Lake to peaceful
+          retreats and scenic escapes, book your perfect getaway with PHUMSANG.
         </m.p>
 
         <m.div {...fadeIn(1)} className="mt-6 flex flex-wrap justify-center gap-3 md:mt-8">

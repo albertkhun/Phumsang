@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const compression = require('compression');
 const env = require('./config/env');
+const version = require('./utils/version');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
@@ -45,7 +46,10 @@ if (env.nodeEnv !== 'test') {
 }
 
 // /api/health is the same check reachable through the Vercel /api proxy.
-app.get(['/health', '/api/health'], (req, res) => res.json({ status: 'ok', service: 'phumsang-backend' }));
+// commit and startedAt show whether a deploy has taken effect.
+app.get(['/health', '/api/health'], (req, res) =>
+  res.json({ status: 'ok', service: 'phumsang-backend', commit: version.commit, startedAt: version.startedAt })
+);
 
 // ── Public routes ────────────────────────────────────────────────────────────
 app.use('/api/config', configRoutes);

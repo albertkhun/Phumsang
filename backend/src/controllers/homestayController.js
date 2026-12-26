@@ -300,8 +300,9 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
       ...(homestay.images || []).filter((img) => !removedIds.has(img.publicId)),
       ...galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
     ];
-    if (images.length < 1 || images.length > 20) {
-      throw httpError(422, 'Gallery must contain between 1 and 20 photos.');
+    if (images.length < 1) throw httpError(422, 'Gallery must contain at least 1 photo.');
+    if (images.length > 20) {
+      throw httpError(422, `Gallery can have at most 20 photos. This would make ${images.length}.`);
     }
     changes.images = images;
 
