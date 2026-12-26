@@ -38,6 +38,18 @@ function RemoveButton({ onClick, label }) {
   );
 }
 
+// Photo changes wait for Save; until then they can be taken back.
+function UndoNote({ text, action, onUndo }) {
+  return (
+    <p className="mt-2 text-xs text-ink-500">
+      {text}{' '}
+      <button type="button" onClick={onUndo} className="font-medium text-lake-800 hover:underline">
+        {action}
+      </button>
+    </p>
+  );
+}
+
 // Powers both "Add homestay" (no :id in the route) and "Edit homestay"
 // (:id present) - same responsive multi-step form either way.
 export default function HomestayWizard() {
@@ -59,9 +71,13 @@ export default function HomestayWizard() {
     toggleAmenity,
     coverImagePreview,
     hasCoverImage,
+    coverChanged,
     setCoverImage,
     removeCoverImage,
+    restoreCoverImage,
     existingGalleryImages,
+    removedGalleryCount,
+    restoreGalleryImages,
     newGalleryPreviews,
     galleryCount,
     addGalleryImages,
@@ -385,9 +401,24 @@ export default function HomestayWizard() {
               <div className="mt-6">
                 <span className="field-label">Cover photo</span>
                 {hasCoverImage ? (
-                  <div className="relative w-56 overflow-hidden rounded-lg border border-line">
-                    <img src={coverImagePreview} alt="Cover" className="aspect-[4/3] w-full object-cover" />
-                    <RemoveButton onClick={removeCoverImage} label="Remove cover photo" />
+                  <div className="w-56">
+                    <div className="relative overflow-hidden rounded-lg border border-line">
+                      <img src={coverImagePreview} alt="Cover" className="aspect-[4/3] w-full object-cover" />
+                      <RemoveButton onClick={removeCoverImage} label="Remove cover photo" />
+                    </div>
+                    <label className="btn-secondary relative mt-2 w-full cursor-pointer focus-within:ring-2 focus-within:ring-lake-800">
+                      <Icon name="add_photo_alternate" size={18} />
+                      Change cover photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          setCoverImage(e.target.files?.[0]);
+                          e.target.value = ''; // so the same file can be picked again
+                        }}
+                      />
+                    </label>
                   </div>
                 ) : (
                   <label className="flex aspect-[4/3] w-56 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 text-sm text-ink-500 transition-colors hover:bg-sand-50">
@@ -400,6 +431,13 @@ export default function HomestayWizard() {
                       onChange={(e) => setCoverImage(e.target.files?.[0])}
                     />
                   </label>
+                )}
+                {coverChanged && (
+                  <UndoNote
+                    text={hasCoverImage ? 'The new cover is used once you save.' : 'Choose a new cover photo, then save.'}
+                    action="Keep the old one"
+                    onUndo={restoreCoverImage}
+                  />
                 )}
                 <FieldError>{stepErrors.coverImage}</FieldError>
               </div>
@@ -433,11 +471,21 @@ export default function HomestayWizard() {
                         accept="image/*"
                         multiple
                         className="hidden"
-                        onChange={(e) => addGalleryImages(Array.from(e.target.files || []))}
+                        onChange={(e) => {
+                          addGalleryImages(Array.from(e.target.files || []));
+                          e.target.value = ''; // so the same file can be picked again
+                        }}
                       />
                     </label>
                   )}
                 </div>
+                {removedGalleryCount > 0 && (
+                  <UndoNote
+                    text={`${removedGalleryCount} ${removedGalleryCount === 1 ? 'photo is' : 'photos are'} removed once you save.`}
+                    action="Undo"
+                    onUndo={restoreGalleryImages}
+                  />
+                )}
                 <FieldError>{stepErrors.gallery}</FieldError>
               </div>
             </div>

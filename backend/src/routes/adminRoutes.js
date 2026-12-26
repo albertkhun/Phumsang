@@ -39,6 +39,7 @@ router.get('/partner-applications/:id', applications.getApplication);
 router.patch('/partner-applications/:id/approve', [body('reviewNote').optional().isString()], validate, applications.approveApplication);
 router.patch('/partner-applications/:id/reject', [body('reviewNote').optional().isString()], validate, applications.rejectApplication);
 router.post('/partner-applications/:id/invite', applications.regenerateInvite);
+router.delete('/partner-applications/:id', applications.deleteApplication);
 
 // 3. Homestay Management
 router.get('/homestays', admin.listAllHomestays);

@@ -4,7 +4,6 @@ import {
   getApprovedApplication,
   createHomestay,
   updateHomestay,
-  deleteHomestayImage,
 } from '../../api/ownerApi';
 import { AMENITIES } from '../../constants/amenities';
 import { resizeImage } from '../../utils/image';
@@ -58,9 +57,13 @@ export default function useHomestayWizard(homestayId) {
   const [existingCoverImage, setExistingCoverImage] = useState(null);
   const [coverImageFile, setCoverImageFile] = useState(null);
   const [coverImagePreview, setCoverImagePreview] = useState('');
+  // Removing saved photos only takes effect on save, together with the new
+  // ones, so the live listing is never left without photos.
+  const [coverRemoved, setCoverRemoved] = useState(false);
+  const [removedGalleryIds, setRemovedGalleryIds] = useState([]);
 
-  // Gallery photos: existing (already uploaded, deletable individually) vs
-  // newly picked local files (added on save).
+  // Gallery photos: existing (already uploaded) vs newly picked local files
+  // (added on save).
   const [existingGalleryImages, setExistingGalleryImages] = useState([]);
   const [newGalleryFiles, setNewGalleryFiles] = useState([]);
   const [newGalleryPreviews, setNewGalleryPreviews] = useState([]);
@@ -158,14 +161,25 @@ export default function useHomestayWizard(homestayId) {
     setStepErrors((prev) => ({ ...prev, coverImage: undefined }));
   };
 
+  // Clears the cover, picked or saved; a new one must be chosen before saving.
   const removeCoverImage = () => {
+    setCoverRemoved(true);
     if (coverImagePreview) URL.revokeObjectURL(coverImagePreview);
     setCoverImageFile(null);
     setCoverImagePreview('');
   };
 
-  const totalGalleryCount = () =>
-    existingGalleryImages.length + newGalleryFiles.length;
+  // Back to the saved cover.
+  const restoreCoverImage = () => {
+    removeCoverImage();
+    setCoverRemoved(false);
+    setStepErrors((prev) => ({ ...prev, coverImage: undefined }));
+  };
+
+  const savedCover = coverRemoved ? null : existingCoverImage;
+  const keptGalleryImages = existingGalleryImages.filter((img) => !removedGalleryIds.includes(img.publicId));
+
+  const totalGalleryCount = () => keptGalleryImages.length + newGalleryFiles.length;
 
   const addGalleryImages = (files) => {
     const room = 20 - totalGalleryCount();
@@ -183,18 +197,11 @@ export default function useHomestayWizard(homestayId) {
     setNewGalleryFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const removeExistingGalleryImage = async (publicId) => {
-    if (!homestay) return;
-    if (totalGalleryCount() <= 1) {
-      setStepErrors((prev) => ({ ...prev, gallery: 'Gallery must contain at least 1 photo.' }));
-      return;
-    }
-    try {
-      const res = await deleteHomestayImage(homestay._id, publicId);
-      setExistingGalleryImages(res.data.images || []);
-    } catch (err) {
-      setError(err.message);
-    }
+  const removeExistingGalleryImage = (publicId) => setRemovedGalleryIds((prev) => [...prev, publicId]);
+
+  const restoreGalleryImages = () => {
+    setRemovedGalleryIds([]);
+    setStepErrors((prev) => ({ ...prev, gallery: undefined }));
   };
 
   const validators = {
@@ -225,7 +232,7 @@ export default function useHomestayWizard(homestayId) {
     5: () => ({}), // optional charges, nothing required
     6: () => {
       const errs = {};
-      if (!coverImageFile && !existingCoverImage) errs.coverImage = 'Cover photo is required.';
+      if (!coverImageFile && !savedCover) errs.coverImage = 'Cover photo is required.';
       const count = totalGalleryCount();
       if (count < 1) errs.gallery = 'Upload at least 1 gallery photo.';
       if (count > 20) errs.gallery = 'You can upload a maximum of 20 gallery photos.';
@@ -309,6 +316,7 @@ export default function useHomestayWizard(homestayId) {
       );
       if (cover) formData.append('coverImage', cover);
       gallery.forEach((file) => formData.append('galleryImages', file));
+      if (removedGalleryIds.length) formData.append('removedImages', JSON.stringify(removedGalleryIds));
 
       let res;
       if (homestay) {
@@ -322,6 +330,8 @@ export default function useHomestayWizard(homestayId) {
       setExistingGalleryImages(res.data.images || []);
       setCoverImageFile(null);
       setCoverImagePreview('');
+      setCoverRemoved(false);
+      setRemovedGalleryIds([]);
       setNewGalleryFiles([]);
       setNewGalleryPreviews([]);
       setSuccess('Homestay saved successfully.');
@@ -343,11 +353,16 @@ export default function useHomestayWizard(homestayId) {
     form,
     updateField,
     toggleAmenity,
-    coverImagePreview: coverImagePreview || existingCoverImage?.url || '',
-    hasCoverImage: Boolean(coverImageFile || existingCoverImage),
+    coverImagePreview: coverImagePreview || savedCover?.url || '',
+    hasCoverImage: Boolean(coverImageFile || savedCover),
+    // A saved cover that this edit replaces or removes.
+    coverChanged: Boolean(existingCoverImage && (coverImageFile || coverRemoved)),
     setCoverImage,
     removeCoverImage,
-    existingGalleryImages,
+    restoreCoverImage,
+    existingGalleryImages: keptGalleryImages,
+    removedGalleryCount: removedGalleryIds.length,
+    restoreGalleryImages,
     newGalleryPreviews,
     galleryCount: totalGalleryCount(),
     addGalleryImages,

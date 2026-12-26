@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite } from '../../api/adminApi';
+import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite, deleteApplication } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, useDebounced } from '../../components/ui';
 import Icon from '../../components/common/Icon';
 import MessageComposer from '../../components/booking/MessageComposer';
@@ -210,6 +210,7 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
   const [busy, setBusy] = useState('');
   const [invite, setInvite] = useState(initialInvite); // { inviteUrl, email, messages } right after create/approve/regenerate
   const [confirmReject, setConfirmReject] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(() => {
@@ -235,6 +236,24 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
       setBusy('');
     }
   };
+
+  const remove = async () => {
+    setBusy('delete');
+    setError('');
+    try {
+      await deleteApplication(id);
+      onChanged();
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setConfirmDelete(false);
+      setBusy('');
+    }
+  };
+
+  // An owner who hasn't claimed their account still needs this record for
+  // their account link (the server refuses these too).
+  const canDelete = app && app.status !== 'pending' && !(app.owner && !app.invite?.usedAt);
 
   const copy = async () => {
     try {
@@ -345,6 +364,27 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
                     Open owner
                   </Link>
                 </>
+              )}
+              {canDelete && !confirmDelete && (
+                <button className="btn-ghost text-red-700 hover:bg-red-50 hover:text-red-700" disabled={!!busy} onClick={() => setConfirmDelete(true)}>
+                  <Icon name="delete" />
+                  Delete
+                </button>
+              )}
+              {canDelete && confirmDelete && (
+                <div className="w-full rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  Delete this application and its photos? This can&apos;t be undone.
+                  {app.owner && " The owner's account, homestays and bookings are kept."}
+                  {app.status === 'approved' && !app.owner && !app.invite?.usedAt && ' The account link sent to this person will stop working.'}
+                  <div className="mt-2 flex gap-2">
+                    <button className="btn-primary bg-red-600 hover:bg-red-700" disabled={!!busy} onClick={remove}>
+                      {busy === 'delete' ? 'Deleting…' : 'Yes, delete'}
+                    </button>
+                    <button className="btn-ghost" disabled={!!busy} onClick={() => setConfirmDelete(false)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           </div>

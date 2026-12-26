@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
 const { sequelize, PartnerApplication, User } = require('../models');
 const env = require('../config/env');
+const { cloudinary } = require('../config/cloudinary');
 const { normalizePhone } = require('../utils/phone');
 const { sendEmail } = require('../services/mailer');
 const templates = require('../services/messageTemplates');
@@ -285,6 +286,36 @@ const rejectApplication = asyncHandler(async (req, res) => {
   return success(res, 200, 'Application rejected.', { ...reviewPayload(application), email });
 });
 
+// @route DELETE /api/admin/partner-applications/:id
+// @access Private (admin) — removes a reviewed application and its photos from
+// the history. The owner's account, homestays and bookings are not touched.
+const deleteApplication = asyncHandler(async (req, res) => {
+  const application = await PartnerApplication.findByPk(req.params.id);
+  if (!application) return failure(res, 404, 'Application not found.');
+  if (application.status === 'pending') {
+    return failure(res, 409, 'Approve or reject this application before deleting it.');
+  }
+  // Account links are created from this record: without it, an owner who
+  // hasn't claimed their account could never sign in.
+  if (application.ownerUserId && !application.inviteUsedAt) {
+    return failure(res, 409, "This owner hasn't set up their sign-in yet, and their account link depends on this record. Delete it after they do.");
+  }
+
+  const photos = application.photos || [];
+  await application.destroy();
+  await Promise.all(
+    photos
+      .filter((p) => p.publicId)
+      .map((p) =>
+        cloudinary.uploader
+          .destroy(p.publicId)
+          .catch((err) => console.warn('[cloudinary] application photo delete failed:', p.publicId, err.message))
+      )
+  );
+
+  return success(res, 200, 'Application deleted.', { _id: req.params.id });
+});
+
 // ── Invite lookup (used by the owner portal's accept-invite page) ───────────
 
 // Returns the approved application for a valid, unused, unexpired token.
@@ -335,6 +366,7 @@ module.exports = {
   approveApplication,
   regenerateInvite,
   createOwnerInvite,
+  deleteApplication,
   rejectApplication,
   getInvite,
   getMyApprovedApplication,

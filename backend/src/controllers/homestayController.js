@@ -290,9 +290,14 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
     const coverFile = files?.coverImage?.[0];
     const galleryFiles = files?.galleryImages || [];
 
+    // Gallery photos the owner removed in this edit. Only this homestay's own
+    // photos count: public IDs are visible in every image URL.
+    const removedIds = new Set(parseIdList(body.removedImages));
+    const removedImages = (homestay.images || []).filter((img) => removedIds.has(img.publicId));
+
     // JSON columns: always assign a new array so the change is detected.
     const images = [
-      ...(homestay.images || []),
+      ...(homestay.images || []).filter((img) => !removedIds.has(img.publicId)),
       ...galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
     ];
     if (images.length < 1 || images.length > 20) {
@@ -312,6 +317,13 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
         .destroy(oldCoverPublicId)
         .catch((err) => console.warn('[cloudinary] old cover delete failed:', oldCoverPublicId, err.message));
     }
+    await Promise.all(
+      removedImages.map((img) =>
+        cloudinary.uploader
+          .destroy(img.publicId)
+          .catch((err) => console.warn('[cloudinary] gallery photo delete failed:', img.publicId, err.message))
+      )
+    );
     return homestay;
   } catch (err) {
     await discardUploads(files);
@@ -373,6 +385,16 @@ const deleteHomestayImage = asyncHandler(async (req, res) => {
 
   return success(res, 200, 'Image removed.', homestay);
 });
+
+// A JSON array of strings sent as a form field; anything else is an empty list.
+function parseIdList(value) {
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
 
 function parseAmenities(value) {
   let list = [];

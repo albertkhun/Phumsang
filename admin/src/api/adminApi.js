@@ -15,6 +15,8 @@ export const approveApplication = (id, reviewNote) =>
 export const rejectApplication = (id, reviewNote) =>
   apiClient.patch(`/admin/partner-applications/${id}/reject`, { reviewNote });
 export const regenerateInvite = (id) => apiClient.post(`/admin/partner-applications/${id}/invite`);
+// Reviewed applications only; the owner's account is kept.
+export const deleteApplication = (id) => apiClient.delete(`/admin/partner-applications/${id}`);
 // Admin-created owner account link (no application needed).
 export const createOwnerInvite = (body) => apiClient.post('/admin/partner-applications', body);
 

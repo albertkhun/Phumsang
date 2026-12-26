@@ -16,9 +16,6 @@ export const updateHomestay = (id, formData) =>
     timeout: 5 * 60 * 1000, // up to 20 photos on a slow connection
   });
 
-export const deleteHomestayImage = (id, publicId) =>
-  apiClient.delete(`/owner/homestays/${id}/images/${encodeURIComponent(publicId)}`);
-
 // Discounts: separate Day / Night prices on chosen dates, a range, weekdays or
 // always. Managed per homestay; the normal prices stay unchanged.
 // payload: { name?, dayPrice?, nightPrice?, scheduleType: 'dates'|'range'|'weekly'|'always',
