@@ -139,9 +139,9 @@ const createHomestay = asyncHandler(async (req, res) => {
     await discardUploads(req.files);
     return failure(res, 422, 'Cover photo is required.');
   }
-  if (galleryFiles.length < 5 || galleryFiles.length > 20) {
+  if (galleryFiles.length < 1 || galleryFiles.length > 20) {
     await discardUploads(req.files);
-    return failure(res, 422, 'Gallery must contain between 5 and 20 photos.');
+    return failure(res, 422, 'Gallery must contain between 1 and 20 photos.');
   }
 
   let numbers;
@@ -295,8 +295,8 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
       ...(homestay.images || []),
       ...galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
     ];
-    if (images.length < 5 || images.length > 20) {
-      throw httpError(422, 'Gallery must contain between 5 and 20 photos.');
+    if (images.length < 1 || images.length > 20) {
+      throw httpError(422, 'Gallery must contain between 1 and 20 photos.');
     }
     changes.images = images;
 
@@ -361,8 +361,8 @@ const deleteHomestayImage = asyncHandler(async (req, res) => {
   if (!(homestay.images || []).some((img) => img.publicId === decodedPublicId)) {
     return failure(res, 404, 'Photo not found in this homestay\'s gallery.');
   }
-  if (homestay.images.length <= 5) {
-    return failure(res, 422, 'Gallery must contain at least 5 photos.');
+  if (homestay.images.length <= 1) {
+    return failure(res, 422, 'Gallery must contain at least 1 photo.');
   }
 
   homestay.images = homestay.images.filter((img) => img.publicId !== decodedPublicId);

@@ -380,7 +380,7 @@ export default function HomestayWizard() {
 
           {step === 6 && (
             <div>
-              <StepHeading title="Photos" description="One cover photo and 5 to 20 gallery photos" />
+              <StepHeading title="Photos" description="One cover photo and 1 to 20 gallery photos" />
 
               <div className="mt-6">
                 <span className="field-label">Cover photo</span>
@@ -407,7 +407,7 @@ export default function HomestayWizard() {
               <div className="mt-8">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-sm font-medium text-ink-700">Gallery</span>
-                  <span className="meta">{galleryCount} of 20 · at least 5</span>
+                  <span className="meta">{galleryCount} of 20 · at least 1</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">

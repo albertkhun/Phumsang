@@ -185,8 +185,8 @@ export default function useHomestayWizard(homestayId) {
 
   const removeExistingGalleryImage = async (publicId) => {
     if (!homestay) return;
-    if (totalGalleryCount() <= 5) {
-      setStepErrors((prev) => ({ ...prev, gallery: 'Gallery must contain at least 5 photos.' }));
+    if (totalGalleryCount() <= 1) {
+      setStepErrors((prev) => ({ ...prev, gallery: 'Gallery must contain at least 1 photo.' }));
       return;
     }
     try {
@@ -227,7 +227,7 @@ export default function useHomestayWizard(homestayId) {
       const errs = {};
       if (!coverImageFile && !existingCoverImage) errs.coverImage = 'Cover photo is required.';
       const count = totalGalleryCount();
-      if (count < 5) errs.gallery = 'Upload at least 5 gallery photos.';
+      if (count < 1) errs.gallery = 'Upload at least 1 gallery photo.';
       if (count > 20) errs.gallery = 'You can upload a maximum of 20 gallery photos.';
       return errs;
     },

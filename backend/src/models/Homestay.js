@@ -116,8 +116,8 @@ Homestay.init(
       defaultValue: [],
       validate: {
         galleryCount(value) {
-          if (!Array.isArray(value) || value.length < 5 || value.length > 20) {
-            throw new Error('Gallery must contain between 5 and 20 photos.');
+          if (!Array.isArray(value) || value.length < 1 || value.length > 20) {
+            throw new Error('Gallery must contain between 1 and 20 photos.');
           }
         },
       },

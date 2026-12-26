@@ -38,7 +38,7 @@ const { requirePro, requireCanAddHomestay } = require('../middleware/planMiddlew
 
 const router = express.Router();
 
-// Cover photo (single, required) and gallery photos (5-20) are uploaded as
+// Cover photo (single, required) and gallery photos (1-20) are uploaded as
 // two distinct fields so they can be stored separately, per the Step 6
 // wizard requirements.
 const uploadHomestayImages = makeUploader('homestays').fields([
