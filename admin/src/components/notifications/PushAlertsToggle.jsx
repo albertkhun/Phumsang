@@ -7,7 +7,7 @@ import Icon from '../common/Icon';
 // variant="card"  → full row with On/Off for the Settings page.
 export default function PushAlertsToggle({ variant = 'card' }) {
   const { push } = useNotifications();
-  const { permission, on, busy, error, enable, disable } = push;
+  const { permission, on, busy, error, testSent, enable, disable, test } = push;
 
   if (variant === 'strip') {
     if (on || permission === 'unsupported') return null;
@@ -49,17 +49,33 @@ export default function PushAlertsToggle({ variant = 'card' }) {
         <p className="mt-1.5 text-sm text-ink-500">{status}</p>
       </div>
       {(permission === 'default' || permission === 'granted') && (
-        <div>
+        <div className="flex flex-wrap gap-3">
+          {on && (
+            <button onClick={test} disabled={busy} className="btn-primary">
+              <Icon name="notifications_active" />
+              {busy ? 'Please wait' : 'Send test alert'}
+            </button>
+          )}
           <button onClick={on ? disable : enable} disabled={busy} className={on ? 'btn-secondary' : 'btn-primary'}>
             <Icon name={on ? 'notifications_off' : 'notifications_active'} />
             {busy ? 'Please wait' : on ? 'Turn off' : 'Turn on'}
           </button>
         </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {testSent && (
+        <div role="status" className="text-sm leading-6 text-ink-700">
+          <p className="font-medium text-ink-900">Test alert sent. If nothing appeared, this device is hiding it. Check:</p>
+          <ul className="mt-1 list-disc pl-5">
+            <li>Android: Settings, Apps, Chrome. Allow Notifications and set Battery to Unrestricted.</li>
+            <li>Mac: System Settings, Notifications, Google Chrome. Allow notifications and turn off Focus.</li>
+            <li>Windows: Settings, System, Notifications. Turn on Google Chrome and turn off Do not disturb.</li>
+          </ul>
+        </div>
+      )}
       <p className="border-t border-line pt-3 text-xs leading-5 text-ink-500">
-        Set up each phone or laptop separately. The device must also allow Chrome to show notifications. Android:
-        Settings, Apps, Chrome, Notifications. Mac: System Settings, Notifications, Google Chrome.
+        Set up each phone or laptop separately. On a laptop the panel can be closed, but Chrome must be running. If
+        Chrome is quit, alerts from the last 24 hours arrive when it opens again.
       </p>
     </div>
   );

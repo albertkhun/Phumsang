@@ -8,3 +8,4 @@ export const markAllNotificationsRead = () => apiClient.patch('/notifications/re
 export const getPushPublicKey = () => apiClient.get('/notifications/push/public-key');
 export const subscribePush = (subscription) => apiClient.post('/notifications/push/subscribe', { subscription });
 export const unsubscribePush = (endpoint) => apiClient.post('/notifications/push/unsubscribe', { endpoint });
+export const sendPushTest = (endpoint) => apiClient.post('/notifications/push/test', { endpoint });

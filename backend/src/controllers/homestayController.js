@@ -23,8 +23,10 @@ const toNumberOrNull = (v) => {
 // @access Public
 // Guest-facing browse/search. Only returns 'active' homestays.
 // `search` matches any word against the title or address.
+// `sort=random` shuffles on every request and ignores the Pro priority (it is
+// for a single page of picks: pages of a random order can overlap).
 const listHomestays = asyncHandler(async (req, res) => {
-  const { search, minPrice, maxPrice } = req.query;
+  const { search, minPrice, maxPrice, sort } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
 
@@ -52,8 +54,11 @@ const listHomestays = asyncHandler(async (req, res) => {
     attributes: { exclude: ['description', 'images'] },
     include: [proOwner],
     distinct: true,
-    // Featured placement: Pro owners' homestays first.
-    order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
+    // Featured placement: Pro owners' homestays first, unless random is asked for.
+    order:
+      sort === 'random'
+        ? Homestay.sequelize.random()
+        : [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
     offset: (page - 1) * limit,
     limit,
   });

@@ -51,42 +51,60 @@ const saveSubscription = async (userId, subscription, userAgent) => {
 const removeSubscription = (userId, endpoint) =>
   PushSubscription.destroy({ where: { userId, endpointHash: hashEndpoint(endpoint) } });
 
-// Push one saved notification to every device of its recipient. Never throws:
-// a failed push must not break the event that caused it.
+// Send one payload to one device. Never throws: returns { ok, statusCode, error }.
+const deliver = async (sub, payload) => {
+  try {
+    await webpush.sendNotification(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+      JSON.stringify(payload),
+      { TTL: 24 * 60 * 60, urgency: 'high', timeout: 10000 }
+    );
+  } catch (err) {
+    const result = { ok: false, statusCode: err.statusCode || null, error: err.body || err.code || err.message };
+    // 404/410: the browser dropped this subscription (site data cleared,
+    // permission revoked, uninstalled). Forget it.
+    if (err.statusCode === 404 || err.statusCode === 410) {
+      await sub.destroy().catch(() => {});
+      return result;
+    }
+    // eslint-disable-next-line no-console
+    console.error('[push] Send failed', err.statusCode || '', err.body || err.message);
+    return result;
+  }
+  // The push went out; a failed bookkeeping write must not report otherwise.
+  // eslint-disable-next-line no-console
+  await sub.update({ lastSuccessAt: new Date() }).catch((err) => console.error('[push] Could not save success time', err.message));
+  return { ok: true, statusCode: null, error: null };
+};
+
+// Push one saved notification to every device of its recipient. A failed push
+// must not break the event that caused it.
 const sendNotification = async (notification) => {
   if (!enabled) return;
   const subs = await PushSubscription.findAll({ where: { userId: notification.recipientId } });
   if (!subs.length) return;
 
-  const payload = JSON.stringify({
+  const payload = {
     title: clip(notification.title, 120),
     body: clip(notification.message, 180),
     url: linkFor(notification),
     tag: String(notification.id),
     notificationId: String(notification.id),
-  });
+  };
+  await Promise.all(subs.map((sub) => deliver(sub, payload)));
+};
 
-  await Promise.allSettled(
-    subs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload,
-          { TTL: 24 * 60 * 60, urgency: 'high', timeout: 10000 }
-        );
-        await sub.update({ lastSuccessAt: new Date() });
-      } catch (err) {
-        // 404/410: the browser dropped this subscription (site data cleared,
-        // permission revoked, uninstalled). Forget it.
-        if (err.statusCode === 404 || err.statusCode === 410) {
-          await sub.destroy().catch(() => {});
-          return;
-        }
-        // eslint-disable-next-line no-console
-        console.error('[push] Send failed', err.statusCode || '', err.body || err.message);
-      }
-    })
-  );
+// Test alert to one of the user's own registered devices. Returns null when
+// that device is not registered, otherwise the deliver() result.
+const sendTest = async (userId, endpoint) => {
+  const sub = await PushSubscription.findOne({ where: { userId, endpointHash: hashEndpoint(endpoint) } });
+  if (!sub) return null;
+  return deliver(sub, {
+    title: 'Test alert',
+    body: 'Phumsang alerts reach this device.',
+    url: '/settings',
+    tag: 'push-test',
+  });
 };
 
 module.exports = {
@@ -95,4 +113,5 @@ module.exports = {
   saveSubscription,
   removeSubscription,
   sendNotification,
+  sendTest,
 };

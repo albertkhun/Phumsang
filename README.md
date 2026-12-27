@@ -368,6 +368,7 @@ Alerts are saved in MySQL, so they wait for anyone who's offline, and pushed liv
 - **Booking alert contents:** booking ID, customer and phone, homestay, check-in / check-out, stay type, guests, total, coupon, advance, remaining, confirmation time and source.
 - **Where they appear:** in both portals, as a bell with unread count, a pop-up, and a history page with mark read / mark all read.
 - **Who can receive them:** set by `NOTIFICATION_ROLES` (currently admin + owner) in `backend/src/config/notifications.js`.
+- **With the portal closed (Web Push, admins only):** each admin turns this on per device under Settings, *Alerts on this device*. It needs `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` on the backend, and Chrome on Android or a laptop (Chrome must be running). **Send test alert** reports whether the push service accepted the alert; if it did and nothing appears, the device's own notification settings are hiding it. Roles are set by `PUSH_ROLES` in the same file.
 - **Customer alerts later:** a `recipientsFor.guest` resolver already exists for enabling them.
 - **Backfill:** a missed booking alert can be created with `npm run notify:booking -- <bookingId>`.
 
@@ -430,6 +431,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | Reports | `GET /admin/reports?from=&to=&format=xlsx\|pdf` |
 | Settings | `GET/PUT /admin/settings`, `PUT /admin/profile`, `PUT /admin/password` |
 | Notifications (admins + owners) | `GET /notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all` |
+| Web Push (admins) | `GET /notifications/push/public-key`, `POST /push/subscribe`, `POST /push/unsubscribe`, `POST /push/test` |
 
 **Socket.IO:** connect with `auth: { token }` (admin or owner JWT). The server emits `notification:new` with `{ notification, unreadCount }`.
 

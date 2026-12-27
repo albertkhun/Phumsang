@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 
-// params: { search, minPrice, maxPrice, page, limit }
+// params: { search, minPrice, maxPrice, page, limit, sort }
+// sort: 'random' shuffles; otherwise Pro homestays come first.
 export const listHomestays = (params = {}) => apiClient.get('/homestays', { params });
 
 // Every active homestay with a map pin (Explore Map), not paginated.

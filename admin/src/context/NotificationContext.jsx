@@ -8,7 +8,7 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from '../api/notificationApi';
-import { enablePush as enablePushOnDevice, disablePush, isSubscribed, permissionState, syncPush } from '../push/pushClient';
+import { enablePush as enablePushOnDevice, disablePush, isSubscribed, permissionState, syncPush, testPush } from '../push/pushClient';
 
 const NotificationContext = createContext(null);
 
@@ -38,6 +38,7 @@ export function NotificationProvider({ children }) {
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState('');
+  const [pushTestSent, setPushTestSent] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -92,6 +93,7 @@ export function NotificationProvider({ children }) {
   const enablePush = useCallback(async () => {
     setPushBusy(true);
     setPushError('');
+    setPushTestSent(false);
     try {
       const result = await enablePushOnDevice();
       setPushPermission(permissionState());
@@ -106,11 +108,27 @@ export function NotificationProvider({ children }) {
   const turnOffPush = useCallback(async () => {
     setPushBusy(true);
     setPushError('');
+    setPushTestSent(false);
     try {
-      await disablePush();
+      await disablePush({ remember: true });
       setPushOn(false);
     } catch (err) {
       setPushError(err?.message || 'Could not turn off alerts on this device.');
+      setPushOn(await isSubscribed().catch(() => true));
+    } finally {
+      setPushBusy(false);
+    }
+  }, []);
+
+  const sendTestPush = useCallback(async () => {
+    setPushBusy(true);
+    setPushError('');
+    setPushTestSent(false);
+    try {
+      await testPush();
+      setPushTestSent(true);
+    } catch (err) {
+      setPushError(err?.message || 'Could not send a test alert.');
     } finally {
       setPushBusy(false);
     }
@@ -122,8 +140,11 @@ export function NotificationProvider({ children }) {
     if (!isAdmin) return undefined;
     let cancelled = false;
     syncPush()
-      .then(() => isSubscribed())
-      .then((on) => !cancelled && setPushOn(on))
+      .then(({ on, error }) => {
+        if (cancelled) return;
+        setPushOn(on);
+        setPushError(error);
+      })
       .catch(() => {});
 
     const onMessage = (e) => {
@@ -185,9 +206,9 @@ export function NotificationProvider({ children }) {
   const value = useMemo(
     () => ({
       items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead,
-      push: { permission: pushPermission, on: pushOn, busy: pushBusy, error: pushError, enable: enablePush, disable: turnOffPush },
+      push: { permission: pushPermission, on: pushOn, busy: pushBusy, error: pushError, testSent: pushTestSent, enable: enablePush, disable: turnOffPush, test: sendTestPush },
     }),
-    [items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead, pushPermission, pushOn, pushBusy, pushError, enablePush, turnOffPush]
+    [items, unreadCount, hasMore, loading, connected, toast, dismissToast, loadMore, markRead, markAllRead, pushPermission, pushOn, pushBusy, pushError, pushTestSent, enablePush, turnOffPush, sendTestPush]
   );
 
   return (
