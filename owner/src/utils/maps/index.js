@@ -1,9 +1,8 @@
-import { getPublicConfig } from '../../api/configApi';
-
-// One map API for every map in the app, backed by Leaflet (satellite tiles,
-// no key) or Google Maps. The backend picks which through /api/config
-// (`mapProvider`, set by G_MAP=on|off in the backend env), so switching needs
-// no frontend rebuild. Only the chosen provider's code is downloaded.
+// One map API for every map in the app: Mapbox (satellite with place names)
+// when VITE_MAPBOX_TOKEN is set, else Leaflet with Esri satellite tiles, which
+// needs no key. Leaflet also takes over when Mapbox cannot start (refused
+// token, no WebGL, no connection to Mapbox). Only the code of the provider in
+// use is downloaded.
 //
 // createMap(el, options) resolves to:
 //   addMarker({ position, element?, title?, draggable?, onClick?, onDragEnd?, zIndex? })
@@ -14,7 +13,7 @@ import { getPublicConfig } from '../../api/configApi';
 //   fitBounds(points, padding?, maxZoom?), setMaxBounds(bounds), destroy()
 //
 // options: center, zoom, minZoom, maxZoom, maxBounds { south, west, north, east },
-//   strictBounds (no panning or zooming out past maxBounds), labels (place-name overlay), interactive ('greedy' | 'cooperative'),
+//   strictBounds (no panning or zooming out past maxBounds), labels (place names; Mapbox always shows them), interactive ('greedy' | 'cooperative'),
 //   controls (built-in zoom buttons, default true), onError (load/auth failure
 //   after the map was created), signal (AbortSignal: once aborted no map is
 //   created and the promise rejects, so a React effect cleanup can call
@@ -25,36 +24,29 @@ export const DEFAULT_CENTER = { lat: 24.55, lng: 93.8 };
 
 export const MAP_LOAD_ERROR = 'The map could not load right now.';
 
-let providerPromise = null;
+// Public Mapbox token. A secret one (sk.…) must never reach the browser, so
+// anything that isn't a pk. token is ignored.
+const envToken = String(import.meta.env.VITE_MAPBOX_TOKEN || '').trim();
+const MAPBOX_TOKEN = envToken.startsWith('pk.') ? envToken : '';
 
-export const getMapProvider = () => {
-  if (!providerPromise) {
-    providerPromise = getPublicConfig()
-      .then((res) => {
-        const config = res.data || {};
-        return config.mapProvider === 'google' && config.googleMapsApiKey
-          ? { name: 'google', key: config.googleMapsApiKey }
-          : { name: 'leaflet' };
-      })
-      .catch(() => {
-        // Config unreachable: Leaflet needs no key, so it still works. Retry
-        // the config on the next map.
-        providerPromise = null;
-        return { name: 'leaflet' };
-      });
-  }
-  return providerPromise;
-};
+let mapboxUnavailable = false; // set when retrying on this visit is pointless
 
 const abortError = () => Object.assign(new Error('Map creation was cancelled.'), { name: 'AbortError' });
 
 export const createMap = async (el, options = {}) => {
   const { signal } = options;
-  const provider = await getMapProvider();
-  if (provider.name === 'google') {
-    const { createGoogleMap } = await import('./googleAdapter');
-    if (signal?.aborted) throw abortError();
-    return createGoogleMap(el, options, provider.key);
+  if (MAPBOX_TOKEN && !mapboxUnavailable) {
+    try {
+      const { createMapboxMap } = await import('./mapboxAdapter');
+      if (signal?.aborted) throw abortError();
+      return await createMapboxMap(el, options, MAPBOX_TOKEN);
+    } catch (err) {
+      if (signal?.aborted || err.name === 'AbortError') throw abortError();
+      if (err.permanent) mapboxUnavailable = true;
+      // eslint-disable-next-line no-console
+      console.warn(`[maps] ${err.message} Showing the backup map. If this keeps happening, check VITE_MAPBOX_TOKEN and its allowed URLs in Mapbox.`);
+      el.replaceChildren();
+    }
   }
   const { createLeafletMap } = await import('./leafletAdapter');
   if (signal?.aborted) throw abortError();

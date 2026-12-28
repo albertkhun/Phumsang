@@ -1,0 +1,14 @@
+/* Keep Mapbox's internal z-indexes inside the map so they never sit above app
+   headers, sheets or modals. */
+.mapboxgl-map {
+  isolation: isolate;
+  z-index: 0;
+  font-family: inherit;
+  background: #1e2a24;
+}
+
+/* Host for our own marker elements. flow-root keeps their margins inside, so
+   the user dot stays centred on its point. */
+.pm-mapbox-host {
+  display: flow-root;
+}

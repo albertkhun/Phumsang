@@ -15,6 +15,7 @@ import ProBadge from '../components/common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
 import { priceFor, chargeText, hostName } from '../utils/homestay';
 import AreaMap from '../components/common/AreaMap';
+import MoreHomestays from '../components/common/MoreHomestays';
 import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
 import { cldUrl } from '../utils/image';
@@ -44,8 +45,14 @@ function buildDateStrip(startDate, length) {
   return dates;
 }
 
+// Opening another homestay from this page starts fresh: first photo, day stay,
+// no error left over from the previous one.
 export default function HomestayDetail() {
   const { id } = useParams();
+  return <HomestayDetailPage key={id} id={id} />;
+}
+
+function HomestayDetailPage({ id }) {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -59,6 +66,7 @@ export default function HomestayDetail() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedType, setSelectedType] = useState('day');
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showStaySheet, setShowStaySheet] = useState(false); // mobile date + stay type picker
 
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -66,9 +74,7 @@ export default function HomestayDetail() {
 
   const touchStartXRef = useRef(null);
 
-  // Refs for mobile bottom booking bar navigation
-  const datesSectionRef = useRef(null);
-  const stayTypeSectionRef = useRef(null);
+  const staySheetRef = useRef(null);
 
   const dateStrip = useMemo(
     () => buildDateStrip(new Date(), DATE_STRIP_LENGTH),
@@ -228,21 +234,39 @@ export default function HomestayDetail() {
   };
 
   /* ============================================================
-     MOBILE SCROLL HELPERS
+     MOBILE STAY SHEET (opened from the bottom booking bar)
      ============================================================ */
-  const scrollToDates = () => {
-    datesSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
+  useEffect(() => {
+    if (!showStaySheet) return undefined;
 
-  const scrollToStayType = () => {
-    stayTypeSectionRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
+    // Keep the page behind still.
+    staySheetRef.current?.focus({ preventScroll: true });
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, [showStaySheet]);
+
+  // Bring the selected date into view, on opening and after a calendar pick.
+  useEffect(() => {
+    if (!showStaySheet || showCalendar) return;
+    staySheetRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [showStaySheet, showCalendar]);
+
+  // Escape closes the calendar first when it is open on top of the sheet.
+  useEffect(() => {
+    if (!showStaySheet && !showCalendar) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showCalendar) setShowCalendar(false);
+      else setShowStaySheet(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showStaySheet, showCalendar]);
 
   /* ============================================================
      LOADING
@@ -646,7 +670,7 @@ export default function HomestayDetail() {
             )}
           </div>
 
-          <section className="relative -mt-5 rounded-t-[28px] bg-background px-margin-mobile pb-36 pt-7">
+          <section className="relative -mt-5 rounded-t-[28px] bg-background px-margin-mobile pb-10 pt-7">
             {/* Title */}
             <p className="eyebrow mb-3 flex items-center gap-2">
               Floating homestay
@@ -759,13 +783,13 @@ export default function HomestayDetail() {
             )}
 
             {/* Dates */}
-            <section ref={datesSectionRef} className="mt-10 scroll-mt-24">
+            <section className="mt-10">
               <SectionTitle eyebrow="Step 01">Select your date</SectionTitle>
               {renderDateStrip(false)}
             </section>
 
             {/* Stay type */}
-            <section ref={stayTypeSectionRef} className="mt-8 scroll-mt-24">
+            <section className="mt-8">
               <SectionTitle eyebrow="Step 02">Choose your stay</SectionTitle>
               {renderStayTypes()}
             </section>
@@ -961,6 +985,8 @@ export default function HomestayDetail() {
             </aside>
           </div>
         </section>
+
+        <MoreHomestays currentId={id} />
       </main>
 
       <Footer />
@@ -970,7 +996,7 @@ export default function HomestayDetail() {
           ======================================================== */}
       <div className="fixed inset-x-0 bottom-0 z-50 px-3 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="flex items-center gap-2 rounded-[22px] border border-outline-variant/70 bg-surface-bright/95 p-2 pl-3 shadow-pill backdrop-blur-xl">
-          <button type="button" onClick={scrollToDates} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowStaySheet(true)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
             <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-tertiary-container text-tertiary">
               <span className="material-symbols-outlined text-[20px]">calendar_month</span>
             </span>
@@ -982,7 +1008,7 @@ export default function HomestayDetail() {
 
           <div className="h-8 w-px flex-shrink-0 bg-outline-variant" />
 
-          <button type="button" onClick={scrollToStayType} className="min-w-0 flex-shrink-0 px-1 text-left">
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowStaySheet(true)} className="min-w-0 flex-shrink-0 px-1 text-left">
             <span className="block truncate font-body-md text-[13px] font-semibold text-on-surface">
               {selectedType === 'night' ? 'Night Stay' : 'Day Stay'}
             </span>
@@ -1007,6 +1033,58 @@ export default function HomestayDetail() {
       <div className="hidden md:block">
         <BottomNav />
       </div>
+
+      {/* ========================================================
+          MOBILE STAY SHEET: date and stay type, from the booking bar.
+          Sits under the calendar popup, which opens on top of it.
+          ======================================================== */}
+      {showStaySheet && (
+        <div className="fixed inset-0 z-[55] flex items-end bg-[#111827]/60 md:hidden" onClick={() => setShowStaySheet(false)}>
+          <div
+            ref={staySheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stay-sheet-title"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full overflow-y-auto overflow-x-hidden rounded-t-[28px] bg-background px-margin-mobile pt-5 focus-visible:ring-0 focus-visible:ring-offset-0"
+            style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <h2 id="stay-sheet-title" className="font-headline-md text-[22px] font-bold text-on-surface">Choose your stay</h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowStaySheet(false)}
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-on-surface active:bg-surface-container"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-body-md text-[15px] font-semibold text-on-surface">{selectedDateLabel || 'Select a date'}</p>
+              <button
+                type="button"
+                onClick={() => setShowCalendar(true)}
+                className="-my-2 flex items-center gap-1.5 py-2 font-body-md text-[14px] font-semibold text-primary"
+              >
+                <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+                Calendar
+              </button>
+            </div>
+            {renderDateStrip(false)}
+
+            <p className="mb-3 mt-5 font-body-md text-[15px] font-semibold text-on-surface">Stay type</p>
+            {renderStayTypes()}
+
+            <button type="button" disabled={!canBook || !selectedDate} onClick={handleBookNow} className="btn-accent mt-6 w-full py-4 text-[16px]">
+              {canBook ? (selectedDate ? `Book ${selectedDateLabel}` : 'Select a date') : 'Not Available'}
+              {canBook && selectedDate && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================
           CALENDAR POPUP

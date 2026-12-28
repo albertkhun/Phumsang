@@ -2,16 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { MAP_LOAD_ERROR, createMap, googleMapsUrl, toPoint } from '../../utils/maps';
 import { createHomestayMarker } from '../map/homestayMarker';
 
-// Satellite map with the homestay's exact pin (Leaflet or Google, per the
-// backend's G_MAP switch) and a link to directions in Google Maps.
+// Satellite map with the homestay's exact pin and a link to directions in
+// Google Maps. The map loads only when it is about to scroll into view: every
+// load is billed, and the homestay page holds this twice (mobile and desktop),
+// where the hidden one never comes into view.
 export default function AreaMap({ location, title, className = '' }) {
   const elRef = useRef(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [error, setError] = useState('');
+  const [near, setNear] = useState(false);
   const point = toPoint(location?.lat, location?.lng);
+  const hasPoint = !!point;
 
   useEffect(() => {
-    if (!point) return undefined;
+    if (!hasPoint || near) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: '300px' }
+    );
+    observer.observe(elRef.current);
+    return () => observer.disconnect();
+  }, [hasPoint, near]);
+
+  useEffect(() => {
+    if (!point || !near) return undefined;
     let cancelled = false;
     const controller = new AbortController();
     let api = null;
@@ -24,6 +40,7 @@ export default function AreaMap({ location, title, className = '' }) {
     createMap(elRef.current, {
       center: point,
       zoom: 15,
+      labels: true,
       interactive: 'cooperative',
       signal: controller.signal,
       onError: () => fail(MAP_LOAD_ERROR),
@@ -45,7 +62,7 @@ export default function AreaMap({ location, title, className = '' }) {
       controller.abort();
       api?.destroy();
     };
-  }, [point?.lat, point?.lng, title]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [near, point?.lat, point?.lng, title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!point) return null;
 

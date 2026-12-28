@@ -88,6 +88,7 @@ export default function ExploreMap() {
         zoom: 12,
         maxBounds: LOKTAK_BOUNDS,
         strictBounds: true,
+        labels: true,
         controls: false, // our own zoom + locate buttons
         interactive: 'greedy',
         signal: controller.signal,
@@ -103,7 +104,8 @@ export default function ExploreMap() {
         if (cancelled) return;
         const list = res.data?.homestays || [];
 
-        map.addMarker({ position: LAKE_LABEL_AT, element: createLakeLabel() });
+        // Mapbox names the lake itself.
+        if (map.provider !== 'mapbox') map.addMarker({ position: LAKE_LABEL_AT, element: createLakeLabel() });
 
         list.forEach((h) => {
           const point = toPoint(h.location?.lat, h.location?.lng);

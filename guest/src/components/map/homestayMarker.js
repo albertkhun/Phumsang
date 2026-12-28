@@ -1,6 +1,6 @@
 // DOM elements for map markers, shared by the Explore Map and the homestay
 // detail map. The map adapter anchors each element at its bottom-centre (the
-// pin's tip), on Leaflet and Google alike. Styles: `.pm-marker` in index.css.
+// pin's tip), on Mapbox and Leaflet alike. Styles: `.pm-marker` in index.css.
 
 // A teal teardrop pin with a house icon and, optionally, the homestay name
 // on a dark label beside it. setSelected(true) turns it terracotta.

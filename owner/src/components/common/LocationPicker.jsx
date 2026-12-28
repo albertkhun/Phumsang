@@ -4,8 +4,7 @@ import { DEFAULT_CENTER, MAP_LOAD_ERROR, createMap, toPoint } from '../../utils/
 
 const SAME = 2e-6; // values are stored to 6 decimals
 
-// Map for placing the homestay pin (Leaflet satellite or Google, per the
-// backend's G_MAP switch). Click the map or drag the pin; lat/lng come back
+// Satellite map for placing the homestay pin. Click the map or drag the pin; lat/lng come back
 // through onChange as 6-decimal strings. Typing coordinates or "Use my
 // current location" moves the pin too.
 export default function LocationPicker({ lat, lng, onChange }) {

@@ -31,7 +31,7 @@ const fromLatLng = (ll) => ({ lat: ll.lat, lng: ll.lng });
 const toBounds = (b) => L.latLngBounds([b.south, b.west], [b.north, b.east]);
 
 // Wraps a custom element so its bottom-centre sits on the marker's point,
-// the same anchor Google uses for AdvancedMarkerElement content.
+// the same anchor the Mapbox adapter uses.
 const htmlIcon = (element) => {
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:0;bottom:0;transform:translateX(-50%);';
@@ -76,8 +76,7 @@ export const createLeafletMap = (el, options = {}) => {
   L.tileLayer(IMAGERY_URL, { attribution: ATTRIBUTION, maxNativeZoom: MAX_NATIVE_ZOOM, maxZoom, className: 'pm-imagery' }).addTo(map);
   if (labels) L.tileLayer(LABELS_URL, { maxNativeZoom: MAX_NATIVE_ZOOM, maxZoom }).addTo(map);
 
-  // Strict bounds also stop zooming out past the area (as Google's
-  // strictBounds does): the lowest zoom is the one where the view still fits
+  // Strict bounds also stop zooming out past the area: the lowest zoom is the one where the view still fits
   // inside the bounds. It depends on the map's size, so redo it on resize.
   const lockZoom = () => {
     if (destroyed || !strictBounds || !bounds) return;

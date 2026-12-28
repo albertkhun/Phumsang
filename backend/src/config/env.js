@@ -73,10 +73,6 @@ const env = {
   // e.g. https://your-frontend.vercel.app  (no trailing slash)
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 
-  googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
-  // G_MAP=on → Google Maps (needs GOOGLE_MAPS_API_KEY); anything else → Leaflet satellite.
-  googleMapsEnabled: /^(on|true|1|yes)$/i.test(String(process.env.G_MAP || '').trim()),
-
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,

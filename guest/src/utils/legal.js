@@ -9,5 +9,5 @@ export const LEGAL = {
   grievanceEmail: 'support.phumsang@gmail.com',
   address: 'Loktak Lake, Manipur, India',
   jurisdiction: 'Imphal, Manipur',
-  lastUpdated: '27 November 2026',
+  lastUpdated: '28 December 2026',
 };

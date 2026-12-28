@@ -217,7 +217,7 @@ export default function HomestayWizard() {
               <FieldError>{stepErrors.address}</FieldError>
 
               <div className="mb-2 mt-5 flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-ink-700">Google Maps pin</span>
+                <span className="text-sm font-medium text-ink-700">Map pin</span>
                 <button
                   type="button"
                   onClick={handleLocateMe}
@@ -264,8 +264,8 @@ export default function HomestayWizard() {
               </p>
 
               <p className="mt-4 flex items-center gap-2 rounded-lg bg-sand-100 px-3 py-2 text-sm text-ink-700">
-                <Icon name="lock" size={16} className="text-ink-500" />
-                Guests see the exact location only after their booking is confirmed
+                <Icon name="visibility" size={16} className="text-ink-500" />
+                Guests see this exact location on your public listing
               </p>
             </div>
           )}

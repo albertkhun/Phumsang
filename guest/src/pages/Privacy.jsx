@@ -81,7 +81,10 @@ const SECTIONS = [
             <strong>PayU</strong> processes advance payments and refunds.
           </li>
           <li>
-            <strong>Google</strong> provides sign-in and the maps shown on homestay pages.
+            <strong>Google</strong> provides sign-in.
+          </li>
+          <li>
+            <strong>Mapbox</strong> provides the maps on this site. If it is unavailable, <strong>Esri</strong> provides them instead.
           </li>
           <li>
             <strong>Cloudinary</strong> stores the photos uploaded for homestays and partner applications.
@@ -97,23 +100,13 @@ const SECTIONS = [
     ),
   },
   {
-    id: 'location',
-    title: 'Homestay locations',
-    body: (
-      <p>
-        To protect owners&apos; privacy, guests browsing the site see a homestay&apos;s location only to within about one kilometre.
-        Your host can share exact directions once you have booked.
-      </p>
-    ),
-  },
-  {
     id: 'storage',
     title: 'Cookies and local storage',
     body: (
       <p>
         We do not use advertising or tracking cookies. When you sign in, your browser&apos;s local storage keeps a sign-in token and
         your basic profile so you stay signed in. Logging out removes them. Our pages load fonts from Google Fonts and maps from
-        Google Maps, which may receive your IP address.
+        Mapbox (or Esri as a backup), which may receive your IP address.
       </p>
     ),
   },

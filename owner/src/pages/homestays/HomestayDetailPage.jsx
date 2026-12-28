@@ -141,7 +141,7 @@ export default function HomestayDetailPage() {
 
           <section className="mt-8 border-t border-line pt-8">
             <h2 className="text-base font-medium text-ink-900">Location</h2>
-            <p className="mt-1 text-sm text-ink-500">Your public listing shows guests only the approximate area (about 1 km), not this exact pin.</p>
+            <p className="mt-1 text-sm text-ink-500">Your public listing shows guests this exact pin.</p>
             <div className="mt-4">
               <LocationMap lat={homestay.location?.lat} lng={homestay.location?.lng} title={homestay.title} />
             </div>

@@ -487,7 +487,6 @@ Copy `backend/.env.example` and fill it in:
 | `TRUST_PROXY` | | Proxies in front of the API (e.g. `1`), for correct rate limiting |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | ✓ | Photo storage |
 | `CORS_ORIGINS` | ✓ | Comma-separated frontend origins, e.g. `http://localhost:5173,http://localhost:3000,http://localhost:8080` |
-| `GOOGLE_MAPS_API_KEY` | | Exposed via `/api/config` (not used by the frontends yet) |
 
 ### 4. Configure the frontends (`.env` in each app)
 
@@ -495,6 +494,7 @@ Copy `backend/.env.example` and fill it in:
 |---|---|---|
 | all | `VITE_API_URL` | Backend API, e.g. `http://localhost:5005/api` |
 | guest | `VITE_OWNER_APP_URL` | Owner portal URL (profile link for approved owners) |
+| guest, owner | `VITE_MAPBOX_TOKEN` | Public Mapbox token (`pk.…`) for the maps; restrict it to your domains in Mapbox. Without it, maps use Esri satellite tiles |
 | owner | `VITE_GUEST_SITE_URL` | Guest website URL |
 | owner | `VITE_SUPPORT_PHONE`, `VITE_SUPPORT_EMAIL` | Shown on the Support page |
 | admin, owner | `VITE_SOCKET_URL` | Optional; defaults to the API URL without `/api` |

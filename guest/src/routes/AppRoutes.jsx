@@ -1,5 +1,5 @@
-import { Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Suspense, useLayoutEffect } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import ProtectedRoute from './ProtectedRoute';
 import lazyPage from '../utils/lazyPage';
@@ -38,6 +38,19 @@ function ProfileGate({ children }) {
   return children;
 }
 
+// Links open the next page at its top. Back / forward keep the browser's own
+// scroll position, and #section links are left to the page (LegalPage).
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    // Only a new path moves the page: not a changed query, hash or history entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+  return null;
+}
+
 // Shown for the moment a page's code is loading.
 function PageFallback() {
   return (
@@ -54,6 +67,7 @@ function PageFallback() {
 export default function AppRoutes() {
   return (
     <ProfileGate>
+      <ScrollToTop />
       <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Public */}
