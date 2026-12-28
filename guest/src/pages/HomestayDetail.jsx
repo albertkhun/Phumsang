@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
@@ -20,7 +20,7 @@ import MiniCalendar from '../components/common/MiniCalendar';
 import { useAuth } from '../context/AuthContext';
 import { cldUrl } from '../utils/image';
 import useSeo from '../hooks/useSeo';
-import { homestaySeo } from '../../seo/homestaySeo.js';
+import { homestaySeo, homestayPath } from '../../seo/homestaySeo.js';
 
 const DAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const DATE_STRIP_LENGTH = 13;
@@ -48,15 +48,18 @@ function buildDateStrip(startDate, length) {
 // Opening another homestay from this page starts fresh: first photo, day stay,
 // no error left over from the previous one.
 export default function HomestayDetail() {
-  const { id } = useParams();
-  return <HomestayDetailPage key={id} id={id} />;
+  const { slug } = useParams();
+  return <HomestayDetailPage key={slug} slug={slug} />;
 }
 
-function HomestayDetailPage({ id }) {
+// slug: what the address has, a homestay's current or old name, or its id.
+function HomestayDetailPage({ slug }) {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [homestay, setHomestay] = useState(null);
+  const id = homestay?._id;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   useSeo(homestay && homestaySeo(homestay));
@@ -89,11 +92,16 @@ function HomestayDetailPage({ id }) {
 
     setLoading(true);
 
-    getHomestayById(id)
+    getHomestayById(slug)
       .then((res) => {
-        if (!cancelled) {
-          setHomestay(res.data);
+        if (cancelled) return;
+        // Opened by an id or an old name: move to the current address, which
+        // loads the page.
+        if (res.data.slug && res.data.slug !== slug) {
+          navigate({ pathname: homestayPath(res.data), search: location.search, hash: location.hash }, { replace: true });
+          return;
         }
+        setHomestay(res.data);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -109,7 +117,9 @@ function HomestayDetailPage({ id }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+    // The address only changes together with the slug.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   /* ============================================================
      AVAILABILITY
@@ -118,7 +128,7 @@ function HomestayDetailPage({ id }) {
     const from = toISODate(dateStrip[0]);
     const to = toISODate(dateStrip[dateStrip.length - 1]);
 
-    getAvailability(id, from, to)
+    getAvailability(slug, from, to)
       .then((res) => {
         const map = {};
 
@@ -150,13 +160,13 @@ function HomestayDetailPage({ id }) {
       .catch(() => {});
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [slug]);
 
   /* ============================================================
      FAVORITE
      ============================================================ */
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !id) return;
 
     listFavoriteIds()
       .then((res) => {
@@ -214,7 +224,7 @@ function HomestayDetailPage({ id }) {
 
     // Dates outside the strip have no availability loaded yet
     if (!inStrip) {
-      getAvailability(id, iso, iso)
+      getAvailability(slug, iso, iso)
         .then((res) => {
           setAvailability((prev) => {
             const next = { ...prev };

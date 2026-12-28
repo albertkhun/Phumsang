@@ -67,7 +67,7 @@ export default function HomestayDetails() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge>
-          <a className="btn-secondary" href={`${GUEST_SITE_URL}/homestays/${h._id}`} target="_blank" rel="noreferrer">
+          <a className="btn-secondary" href={`${GUEST_SITE_URL}/${h.slug || `homestays/${h._id}`}`} target="_blank" rel="noreferrer">
             View public listing
           </a>
           <button className="btn-secondary" onClick={toggle}>

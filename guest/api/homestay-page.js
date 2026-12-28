@@ -1,12 +1,14 @@
-import { homestaySeo, homestayJsonLd, HOME_SEO, SITE } from '../seo/homestaySeo.js';
+import { homestaySeo, homestayJsonLd, homestayPath, HOME_SEO, SITE } from '../seo/homestaySeo.js';
 import { API_BASE, fillHead } from '../seo/server.js';
 
-// Serves /homestays/:id (see vercel.json): the normal app page, with this
-// homestay's own title, description and photo already in the HTML for Google
+// Serves a homestay's page, /salam-cottage (see vercel.json): the normal app
+// page, with this homestay's own title, description and photo already in the HTML for Google
 // and for link previews (WhatsApp doesn't run the app's JavaScript).
 // Whatever goes wrong with the lookup, visitors still get the app.
+// Its older addresses, /homestays/<id> and any previous name, redirect here.
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+// An id or a name; anything else is not a homestay.
+const ADDRESS = /^[a-z0-9-]{1,100}$/i;
 const LOOKUP_MS = 3000;
 
 let shell = null; // index.html of this deployment
@@ -20,9 +22,18 @@ const loadShell = async (host) => {
   return shell;
 };
 
+// The page's current address, keeping extras such as ?utm_source=.
+const currentUrl = (homestay, query) => {
+  const extras = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (key !== 'id') [].concat(value).forEach((v) => extras.append(key, v));
+  });
+  return `${homestayPath(homestay)}${extras.size ? `?${extras}` : ''}`;
+};
+
 // { homestay } | { missing: true } | {} when the backend couldn't answer.
 const lookup = async (id) => {
-  if (!UUID.test(id)) return { missing: true };
+  if (!ADDRESS.test(id)) return { missing: true };
   try {
     const res = await fetch(`${API_BASE}/homestays/${id}`, { signal: AbortSignal.timeout(LOOKUP_MS) });
     if (res.status === 404) return { missing: true };
@@ -50,6 +61,13 @@ export default async function handler(req, res) {
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
 
+  if (found.homestay?.slug && found.homestay.slug !== id) {
+    // Browsers must ask again each time: a homestay renamed back would
+    // otherwise send them round in circles.
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
+    res.setHeader('Location', currentUrl(found.homestay, req.query));
+    return res.status(301).end();
+  }
   if (found.homestay) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
     return res.status(200).send(fillHead(html, homestaySeo(found.homestay), homestayJsonLd(found.homestay)));

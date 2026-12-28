@@ -76,13 +76,19 @@ export default function AppRoutes() {
         <Route path="/map" element={<ExploreMap />} />
         <Route path="/search" element={<SearchHomestays />} />
         <Route path="/search/results" element={<SearchResults />} />
-        <Route path="/homestays/:id" element={<HomestayDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/create-account" element={<CreateAccount />} />
         <Route path="/signup" element={<Navigate to="/create-account" replace />} />
         <Route path="/complete-profile" element={<CompleteProfile />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+
+        {/* A homestay: /salam-cottage. The pages here win over a homestay name,
+            so add new top-level pages to vercel.json and to RESERVED in
+            backend/src/services/homestaySlugService.js too. Old id links
+            (/homestays/:id) still open and move to the name. */}
+        <Route path="/:slug" element={<HomestayDetail />} />
+        <Route path="/homestays/:slug" element={<HomestayDetail />} />
 
         {/* Partner applications: open to everyone (no account needed). */}
 

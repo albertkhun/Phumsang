@@ -1,11 +1,12 @@
 const asyncHandler = require('express-async-handler');
 const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const { Homestay, User } = require('../models');
+const { sequelize, Homestay, User } = require('../models');
 const { cloudinary } = require('../config/cloudinary');
 const { AMENITIES } = require('../constants/amenities');
 const subscriptionService = require('../services/subscriptionService');
 const discountService = require('../services/discountService');
+const { assignSlug, sameSlug, resolveHomestayId } = require('../services/homestaySlugService');
 
 // The owner's plan only, for the Pro badge and featured ordering.
 const proOwner = { model: User, as: 'owner', attributes: ['id', 'plan'] };
@@ -81,7 +82,7 @@ const MAP_LIMIT = 500;
 const listMapHomestays = asyncHandler(async (req, res) => {
   const homestays = await Homestay.findAll({
     where: Homestay.publicWhere({ lat: { [Op.ne]: null }, lng: { [Op.ne]: null } }),
-    attributes: ['id', 'title', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'lat', 'lng'],
+    attributes: ['id', 'title', 'slug', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'lat', 'lng'],
     include: [proOwner],
     order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
     limit: MAP_LIMIT,
@@ -92,9 +93,10 @@ const listMapHomestays = asyncHandler(async (req, res) => {
 });
 
 // @route GET /api/homestays/:id
-// @access Public
+// @access Public — :id is the homestay's id or its web address, current or old
 const getHomestayById = asyncHandler(async (req, res) => {
-  const homestay = await Homestay.findByPk(req.params.id, {
+  const id = await resolveHomestayId(req.params.id);
+  const homestay = id && await Homestay.findByPk(id, {
     include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'plan'] }],
   });
   // Paused homestays (owner on Basic, not their listed one) are hidden.
@@ -168,7 +170,7 @@ const createHomestay = asyncHandler(async (req, res) => {
   // this is a safety net so a Basic owner never has two listed at once.
   const pausedForPlan = await subscriptionService.newHomestayPaused(req.user);
 
-  const homestay = await Homestay.create({
+  const values = {
     ownerId: req.user.id,
     pausedForPlan,
     title: String(title).trim(),
@@ -182,6 +184,11 @@ const createHomestay = asyncHandler(async (req, res) => {
     images: galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
     contactName: String(contactName).trim(),
     contactPhone: String(contactPhone).trim(),
+  };
+  const homestay = await sequelize.transaction(async (transaction) => {
+    const created = await Homestay.create(values, { transaction });
+    await assignSlug(created, transaction);
+    return created.save({ transaction });
   });
 
   return success(
@@ -314,8 +321,13 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
     const oldCoverPublicId = coverFile ? homestay.coverImage?.publicId : null;
     if (coverFile) changes.coverImage = { url: coverFile.path, publicId: coverFile.filename };
 
+    const renamed = changes.title !== undefined && !sameSlug(changes.title, homestay.title);
     homestay.set(changes);
-    await homestay.save();
+    await sequelize.transaction(async (transaction) => {
+      // A new name gets a new web address; the old one keeps working.
+      if (renamed || !homestay.slug) await assignSlug(homestay, transaction);
+      await homestay.save({ transaction });
+    });
 
     // Only now is the old cover unreferenced.
     if (oldCoverPublicId && oldCoverPublicId !== changes.coverImage.publicId) {

@@ -189,7 +189,8 @@ erDiagram
 | Table | Purpose and key columns |
 |---|---|
 | `users` | Everyone with an account. `full_name`, `email` (unique, sign-in ID), `phone` (required to book; empty until a Google sign-up adds it), `password_hash` (empty for Google-only accounts), `google_id`, `avatar_url`, `email_verified`, `role` (`guest`/`owner`/`admin`), `is_approved_owner`, `is_active` |
-| `homestays` | Listings. `owner_id`, `title`, `description`, `address`, `lat`/`lng`, `rooms`, `max_guests`, `day_price` and `night_price` (per person), `amenities` (JSON), `kitchen_charge`, `boat_pickup_charge`, `cover_image` (JSON), `images` (JSON, 1–20), `contact_name`, `contact_phone`, `status` (`active`/`inactive`) |
+| `homestays` | Listings. `owner_id`, `title`, `slug` (current web address, made from the title), `description`, `address`, `lat`/`lng`, `rooms`, `max_guests`, `day_price` and `night_price` (per person), `amenities` (JSON), `kitchen_charge`, `boat_pickup_charge`, `cover_image` (JSON), `images` (JSON, 1–20), `contact_name`, `contact_phone`, `status` (`active`/`inactive`) |
+| `homestay_slugs` | Every web address a homestay has had. `slug` (primary key), `homestay_id`. Old ones redirect and are never given to another homestay. |
 | `bookings` | One row per booking. `booking_id` (public reference, e.g. `PHUMSANG-HS22112026N7QX`), `guest_id` (empty for bookings made without an account and for offline bookings), `guest_name` and `contact_phone` (snapshot at booking time), `homestay_id`, `guest_count`, `source` (`online`/`offline`), `total_amount`, `advance_amount`, coupon (`coupon_id`, `coupon_code`, `discount_amount`, `discount_funded_by`), `platform_fee` + `platform_fee_gst`, owner payout (`owner_payout_amount`, `payout_status`, `payout_method`, `payout_reference`, `payout_paid_at`), offline `channel`, PayU fields (`payu_txn_id`, `payu_mihpayid`, `payu_mode`), `payment_status`, `status`, `confirmed_at`, `access_token` (secret for no-account access, never returned by the API) |
 | `booking_slots` | The `(date, period)` units a booking covers. One row each, so bookings can be filtered by date. |
 | `slots` | Calendar availability per `(homestay, date, period)`, unique. `status` (`available`/`booked`/`closed`), `booking_id`, `manually_booked`. A row exists only once a slot is touched; no row means *available*. |
@@ -243,7 +244,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 |---|---|---|
 | Home | `/` | **Banner carousel** managed by admins. It slides every 3 s with infinite loop, arrows, dots and swipe, pauses on hover, and each banner links to its homestay / offers / Instagram / partner form, or copies a promo code. The date + day/night search sits under it. With no live banners, the standard hero shows. |
 | Explore / Search | `/explore`, `/search`, `/search/results` | Browse active homestays; pick a date and stay type |
-| Homestay detail | `/homestays/:id` | Photos, description, amenities, per-person day/night prices, extra charges, **availability calendar**. **Book Now** needs no login. |
+| Homestay detail | `/<homestay-name>`, e.g. `/salam-cottage` | The address is made from the name; renaming changes it. Previous addresses and `/homestays/:id` links redirect to it. Photos, description, amenities, per-person day/night prices, extra charges, **availability calendar**. **Book Now** needs no login. |
 | Checkout | `/booking/confirm` | Guests (up to the homestay's max), total / **coupon** / advance / remaining. **Coupon box:** Apply / Remove, re-checked when guests change. **Logged in:** a *Booking as* card. **Not logged in:** name + phone. *Pay advance* goes to PayU. |
 | Payment success / failure | `/booking/success/:id`, `/booking/failure` | Confirmation (with coupon line), or the reason it failed. Works without an account via the private link. |
 | My Bookings / details | `/bookings`, `/bookings/:id` | Upcoming and past bookings, cancel, contact host (login) |
@@ -397,7 +398,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | GET / PUT | `/auth/me` · `/auth/profile` | user | Current user / update name and phone |
 | GET | `/auth/invite/:token` | public | Check an owner invite link |
 | POST | `/auth/accept-invite` | optional | Set up or link the owner account. A credential or password in the body wins over the session. `{ token, credential }` or `{ token, fullName, phone, password, confirmPassword }` |
-| GET | `/homestays` · `/homestays/:id` · `/homestays/:id/availability` | public | Browse, detail, day/night availability |
+| GET | `/homestays` · `/homestays/:id` · `/homestays/:id/availability` | public | Browse, detail, day/night availability. `:id` is the homestay's ID or its web address (`salam-cottage`) |
 | POST | `/bookings/initiate` | optional | Start checkout (+ `couponCode`; `guestName`, `contactPhone` when not logged in) and get the PayU form |
 | GET | `/bookings/:bookingId` | optional | Booking for its user, or with `?access=<token>` |
 | GET / PATCH | `/bookings/my/upcoming` · `/my/history` · `/:bookingId/cancel` | user | My bookings; cancel |

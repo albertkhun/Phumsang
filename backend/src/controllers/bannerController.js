@@ -31,7 +31,7 @@ const ctaFor = (banner) => {
   switch (banner.type) {
     case 'new_homestay':
     case 'homestay_offer':
-      return { kind: 'internal', href: `/homestays/${banner.homestayId}`, code };
+      return { kind: 'internal', href: banner.homestay?.slug ? `/${banner.homestay.slug}` : `/homestays/${banner.homestayId}`, code };
     case 'festival_offer':
       return { kind: 'internal', href: '/explore', code };
     case 'promo_code':
@@ -46,7 +46,7 @@ const ctaFor = (banner) => {
 };
 
 const bannerInclude = [
-  { model: Homestay, as: 'homestay', attributes: ['id', 'title', 'status'] },
+  { model: Homestay, as: 'homestay', attributes: ['id', 'title', 'slug', 'status'] },
   { model: Coupon, as: 'coupon', attributes: ['id', 'code', 'isActive', 'endsAt', 'startsAt', 'description'] },
 ];
 

@@ -18,6 +18,7 @@ class Homestay extends Model {
       id: v.id,
       owner: ref(v.owner, v.ownerId),
       title: v.title,
+      slug: v.slug,
       description: v.description,
       address: v.address,
       location: hasLocation ? { lat: v.lat, lng: v.lng } : undefined,
@@ -87,6 +88,9 @@ Homestay.init(
 
     // Step 1 - Basic Information
     title: { type: DataTypes.STRING(200), allowNull: false },
+    // Current web address, phumsang.in/<slug>, made from the title by
+    // homestaySlugService. Every address ever used is in homestay_slugs.
+    slug: { type: DataTypes.STRING(100), allowNull: true },
     description: { type: DataTypes.TEXT, allowNull: true },
 
     // Step 2 - Location

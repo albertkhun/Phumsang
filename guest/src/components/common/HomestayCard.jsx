@@ -4,6 +4,7 @@ import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from './ProBadge';
 import OfferBadge, { DiscountMeta } from './OfferBadge';
 import { cldUrl } from '../../utils/image';
+import { homestayPath } from '../../../seo/homestaySeo.js';
 
 // Listing card in the YumVR style (github.com/albertkhun/Yum, .lc-card): white
 // card with an 18px radius and a hairline border that lifts and turns brand
@@ -44,7 +45,7 @@ function HomestayCard({ homestay, isFavorite, onToggleFavorite, compact = false 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border-[1.5px] border-[#f0f0f0] bg-white transition-[transform,box-shadow,border-color] duration-150 ease-out hover:-translate-y-[3px] hover:border-brand hover:shadow-lift">
       {/* Image */}
-      <Link to={`/homestays/${id}`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100">
+      <Link to={homestayPath(homestay)} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100">
         <img
           alt={homestay.title}
           loading="lazy"
@@ -84,7 +85,7 @@ function HomestayCard({ homestay, isFavorite, onToggleFavorite, compact = false 
 
       {/* Content */}
       <div className={`flex flex-1 flex-col gap-[5px] px-3.5 pb-[13px] pt-3.5 ${c('body')}`}>
-        <Link to={`/homestays/${id}`} className="rounded-sm">
+        <Link to={homestayPath(homestay)} className="rounded-sm">
           <h3 className={`line-clamp-2 font-display text-[15px] font-bold leading-[1.35] tracking-normal text-[#111] transition-colors duration-150 group-hover:text-brand md:text-[16px] ${c('title')}`}>
             {homestay.title}
           </h3>

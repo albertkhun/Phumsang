@@ -4,6 +4,7 @@ const { sequelize, Homestay, Booking } = require('../models');
 const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
 const { include } = require('../services/bookingService');
+const { resolveHomestayId } = require('../services/homestaySlugService');
 
 // A real calendar date in YYYY-MM-DD form (rejects e.g. 2026-13-45).
 const isValidDate = (d) => {
@@ -45,13 +46,14 @@ const findOwnedHomestay = async (req, res) => {
 // Returns explicit day/night status for every date in range, used by the
 // guest booking calendar.
 const getAvailability = asyncHandler(async (req, res) => {
-  const { id } = req.params;
   const { from, to } = req.query;
 
   const badRange = rangeError(from, to);
   if (badRange) return failure(res, 400, badRange);
 
-  const homestay = await Homestay.findByPk(id, { attributes: ['id'] });
+  // Like GET /api/homestays/:id, also takes the homestay's web address.
+  const id = await resolveHomestayId(req.params.id);
+  const homestay = id && (await Homestay.findByPk(id, { attributes: ['id'] }));
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
   const slots = await slotService.getSlotsForRange(id, enumerateDates(from, to));

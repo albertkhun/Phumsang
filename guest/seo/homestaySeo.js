@@ -33,6 +33,10 @@ const previewImage = (url) =>
     ? url.replace('/upload/', '/upload/f_jpg,q_auto,c_fill,w_1200,h_630/')
     : url || null;
 
+// The homestay's page: /salam-cottage, or its id link while the API doesn't
+// send a slug.
+export const homestayPath = (h) => (h.slug ? `/${h.slug}` : `/homestays/${h._id || h.id}`);
+
 // h: a homestay from GET /api/homestays/:id
 export const homestaySeo = (h) => {
   const name = tidy(h.title);
@@ -50,7 +54,7 @@ export const homestaySeo = (h) => {
   return {
     title: `${name}${place ? `, ${place}` : ''} | Loktak Homestay | Phumsang`,
     description,
-    url: `${SITE}/homestays/${h._id}`,
+    url: `${SITE}${homestayPath(h)}`,
     image: previewImage(h.coverImage?.url),
     noindex: h.status !== 'active',
   };

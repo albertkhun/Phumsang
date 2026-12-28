@@ -57,7 +57,7 @@ export default function HomestayDetailPage() {
         }
         actions={
           <>
-            <a href={publicListingUrl(homestay._id)} target="_blank" rel="noreferrer" className="btn-secondary">
+            <a href={publicListingUrl(homestay)} target="_blank" rel="noreferrer" className="btn-secondary">
               <Icon name="open_in_new" />
               View public listing
             </a>

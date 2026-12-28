@@ -50,7 +50,7 @@ export default function Share() {
 }
 
 function ShareCard({ homestay }) {
-  const url = publicListingUrl(homestay._id);
+  const url = publicListingUrl(homestay);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
   const shareText = `Book ${homestay.title} on Phumsang — a floating homestay on Loktak Lake: ${url}`;

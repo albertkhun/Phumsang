@@ -51,4 +51,6 @@ export const todayLocal = () => localDateStr(new Date());
 // always use it in production builds, whatever VITE_GUEST_SITE_URL is set to
 // (e.g. a *.vercel.app address); dev builds keep the local guest site.
 export const PUBLIC_SITE_URL = import.meta.env.PROD ? 'https://phumsang.in' : GUEST_SITE_URL;
-export const publicListingUrl = (homestayId) => `${PUBLIC_SITE_URL}/homestays/${homestayId}`;
+// phumsang.in/salam-cottage, or the id link while the API doesn't send a slug.
+export const publicListingUrl = (homestay) =>
+  `${PUBLIC_SITE_URL}/${homestay.slug || `homestays/${homestay._id}`}`;

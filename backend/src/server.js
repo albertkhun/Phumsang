@@ -4,6 +4,7 @@ const { connectDB, sequelize } = require('./config/db');
 const completeEndedBookings = require('./services/bookingLifecycleJob');
 const { reconcilePendingPayments } = require('./services/paymentService');
 const subscriptions = require('./services/subscriptionService');
+const { fillMissingSlugs } = require('./services/homestaySlugService');
 const realtime = require('./services/realtime');
 const tunnel = require('./services/cloudflareTunnel');
 
@@ -85,6 +86,9 @@ const start = async () => {
 
   // Optional Cloudflare Tunnel (only when CLOUDFLARE_TUNNEL_TOKEN is set).
   tunnel.start();
+
+  // Web addresses for homestays from before they had one.
+  await safeRun('homestay-slugs', fillMissingSlugs)();
 
   // Sweep confirmed bookings into 'completed' once their dates have passed.
   every(HOUR, 'complete-ended-bookings', completeEndedBookings);

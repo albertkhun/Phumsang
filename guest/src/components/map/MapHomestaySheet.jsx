@@ -5,6 +5,7 @@ import { inr, placeOf, offerFor } from '../../utils/homestay';
 import ProBadge from '../common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../common/OfferBadge';
 import { cldUrl } from '../../utils/image';
+import { homestayPath } from '../../../seo/homestaySeo.js';
 
 // Space the mobile BottomNav takes at the bottom of the screen.
 export const NAV_SPACE = 'calc(max(10px, env(safe-area-inset-bottom)) + 72px)';
@@ -42,7 +43,7 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
   return (
     <article className="flex gap-3">
       <div className="relative h-[116px] w-[116px] shrink-0">
-        <Link to={`/homestays/${id}`} className="block h-full w-full overflow-hidden rounded-2xl bg-surface-container">
+        <Link to={homestayPath(homestay)} className="block h-full w-full overflow-hidden rounded-2xl bg-surface-container">
           <img alt={homestay.title} className="h-full w-full object-cover" src={cldUrl(homestay.coverImage?.url, 600)} decoding="async" />
         </Link>
         <FavoriteButton
@@ -53,7 +54,7 @@ function CompactCard({ homestay, isFavorite, onToggleFavorite }) {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link to={`/homestays/${id}`} className="rounded-sm">
+        <Link to={homestayPath(homestay)} className="rounded-sm">
           <h3 className="truncate font-display text-[16px] font-bold leading-tight text-[#111]">{homestay.title}</h3>
         </Link>
         {place && (
@@ -156,7 +157,7 @@ export default function MapHomestaySheet({ homestay, isFavorite, onToggleFavorit
             <HomestayCard homestay={homestay} isFavorite={isFavorite} onToggleFavorite={onToggleFavorite} />
           </div>
 
-          <Link to={`/homestays/${id}`} className="btn-primary mt-3 w-full py-2.5 md:mt-4 md:py-3">
+          <Link to={homestayPath(homestay)} className="btn-primary mt-3 w-full py-2.5 md:mt-4 md:py-3">
             Book Now
             <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
           </Link>

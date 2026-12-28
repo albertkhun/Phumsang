@@ -27,7 +27,7 @@ Taken from the live listings on 26 December 2026. The owner should check everyth
 
 - **Address:** Thanga, Moirang, Manipur
 - **Map position:** *Owner to add. The Phumsang listing has none either.*
-- **Website:** https://phumsang.in/homestays/8cf1653d-f756-4e5e-aa87-107722fa60a3
+- **Website:** https://phumsang.in/shalan-floating-hut-cum-homestay
 - **Amenities:** Parking, Lake View, Kitchen, Electricity, Power Backup, Life Jackets
 - **Description:** Shalan Floating Hut Cum Homestay offers a unique and peaceful stay experience, surrounded by the beauty of nature. Enjoy a relaxing getaway in a comfortable floating hut, experience warm local hospitality, and create unforgettable memories. Perfect for travellers seeking tranquillity, scenic views, and a memorable stay close to nature.
 
@@ -35,7 +35,7 @@ Taken from the live listings on 26 December 2026. The owner should check everyth
 
 - **Address:** Ithing, Loktak, Thanga, Manipur
 - **Map position:** 24.512903, 93.799896
-- **Website:** https://phumsang.in/homestays/ecaced46-b949-41bd-a5c4-23c8f172e2c0
+- **Website:** https://phumsang.in/meri-loktak-home-stay
 - **Amenities:** Parking, Electricity, Kitchen, Boat Pickup, Lake View, Solar Lighting, Power Backup, Life Jackets, Traditional Meals
 - **Description:** *Owner to write. The Phumsang listing has none either.*
 
@@ -43,7 +43,7 @@ Taken from the live listings on 26 December 2026. The owner should check everyth
 
 - **Address:** Thanga, Manipur
 - **Map position:** 24.547514, 93.803844
-- **Website:** https://phumsang.in/homestays/5739bd72-fc12-41bf-971f-1c506d246d77
+- **Website:** https://phumsang.in/phumsang-aqua-inn
 - **Amenities:** Parking, Lake View, Kitchen, Solar Lighting, Power Backup, Life Jackets, Boat Pickup
 - **Description:** Experience the unique charm of staying on the serene waters of Loktak Lake at Phumsang (AQUA INN). Surrounded by breathtaking views of floating islands and beautiful natural landscapes, our floating hut offers a peaceful and memorable getaway. Perfect for travellers seeking relaxation, nature, and an authentic experience of Manipur's iconic Loktak Lake.
 

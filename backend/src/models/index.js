@@ -3,6 +3,7 @@
 const { sequelize } = require('../config/db');
 const User = require('./User');
 const Homestay = require('./Homestay');
+const HomestaySlug = require('./HomestaySlug');
 const Booking = require('./Booking');
 const BookingSlot = require('./BookingSlot');
 const Slot = require('./Slot');
@@ -20,6 +21,9 @@ const PushSubscription = require('./PushSubscription');
 // Homestay → owner
 Homestay.belongsTo(User, { as: 'owner', foreignKey: 'ownerId', onDelete: 'RESTRICT' });
 User.hasMany(Homestay, { as: 'homestays', foreignKey: 'ownerId' });
+
+// Homestay → every web address it has had
+HomestaySlug.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
 
 // Homestay → owner discounts (separate Day/Night prices on a schedule)
 HomestayDiscount.belongsTo(Homestay, { as: 'homestay', foreignKey: 'homestayId', onDelete: 'CASCADE' });
@@ -107,6 +111,7 @@ module.exports = {
   sequelize,
   User,
   Homestay,
+  HomestaySlug,
   Booking,
   BookingSlot,
   Slot,
