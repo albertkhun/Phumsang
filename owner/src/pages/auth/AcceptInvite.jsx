@@ -12,8 +12,9 @@ import { isValidLocalPhone, toApiPhone } from '../../utils/phone';
 const toLocal = (p) => String(p || '').replace(/\D/g, '').slice(-10);
 
 // Owner account creation from the link emailed after partner approval.
-// When Phumsang already set the account up (invite.managed), the owner only
-// chooses how to sign in, and lands on their dashboard.
+// When the account already exists (invite.managed), the owner only chooses how
+// to sign in. They land on their dashboard if Phumsang has added their
+// homestay (homestayReady), otherwise on "Add homestay".
 export default function AcceptInvite() {
   const [params] = useSearchParams();
   const token = params.get('token');
@@ -27,7 +28,7 @@ export default function AcceptInvite() {
   const [linkForm, setLinkForm] = useState({ email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Phumsang already set this account up; the owner only picks a sign-in.
+  // The account already exists; the owner only picks a sign-in.
   const managed = !!invite?.managed;
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function AcceptInvite() {
 
   const finish = (data) => {
     login(data.token, data.user);
-    if (data.managed) navigate('/dashboard', { replace: true });
+    if (data.homestayReady) navigate('/dashboard', { replace: true });
     else navigate('/homestays/new', { replace: true, state: { welcome: true } });
   };
 
@@ -102,7 +103,7 @@ export default function AcceptInvite() {
         )}
         {invite && (
           <>
-            {managed ? (
+            {invite.homestayReady ? (
               <>
                 <h1 className="text-xl font-medium text-ink-900">Your homestay is ready on Phumsang</h1>
                 <p className="mt-2 text-sm leading-6 text-ink-700">

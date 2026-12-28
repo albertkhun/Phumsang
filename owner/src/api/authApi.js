@@ -11,9 +11,10 @@ export const getMe = () => apiClient.get('/auth/me');
 export const getInvite = (token) => apiClient.get(`/auth/invite/${encodeURIComponent(token)}`);
 
 // body: { token } + ({ credential } | { fullName, phone, password, confirmPassword }),
-// or just { token } while signed in to link an existing account.
+// or just { token } with the authToken of the existing account to link.
+// Never sends this browser's saved session: it may be a different owner's.
 export const acceptInvite = (body, authToken) =>
-  apiClient.post('/auth/accept-invite', body, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined);
+  apiClient.post('/auth/accept-invite', body, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : { skipAuth: true });
 
 // Redeems the one-time code the guest website hands over after an
 // owner/admin signs in there.

@@ -16,7 +16,8 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('stayloktak_owner_token');
-  if (token) {
+  // A request may bring its own login, or (skipAuth) go without one.
+  if (token && !config.skipAuth && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

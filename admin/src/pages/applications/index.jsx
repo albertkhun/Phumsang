@@ -5,9 +5,9 @@ import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, 
 import Icon from '../../components/common/Icon';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { fmtShortDate, fmtDateTime, formatPhone } from '../../utils/format';
-import { whatsappLink, smsLink } from '../../utils/messageLinks';
 import { cldUrl } from '../../utils/image';
 import ManagePortalButton from '../../components/owners/ManagePortalButton';
+import AccountLinkBox from '../../components/owners/AccountLinkBox';
 
 const statusTone = { pending: 'amber', approved: 'green', rejected: 'red' };
 
@@ -211,7 +211,6 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
   const [invite, setInvite] = useState(initialInvite); // { inviteUrl, email, messages } right after create/approve/regenerate
   const [confirmReject, setConfirmReject] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const load = useCallback(() => {
     getApplication(id)
@@ -255,22 +254,7 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
   // their account link (the server refuses these too).
   const canDelete = app && app.status !== 'pending' && !(app.owner && !app.invite?.usedAt);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(invite.inviteUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const message = (invite && invite.messages && invite.messages[0]) || (app && app.messages && app.messages[0]);
-  const emailNote = invite?.email && {
-    sent: { tone: 'green', text: `Account link emailed to ${app?.email}.` },
-    not_configured: { tone: 'amber', text: 'Email is not set up yet (RESEND_API_KEY). Send the link by WhatsApp or SMS below.' },
-    failed: { tone: 'red', text: `The email could not be sent${invite.email.error ? ` (${invite.email.error})` : ''}. Send the link by WhatsApp or SMS below.` },
-  }[invite.email.status];
 
   return (
     <Modal open title={app ? app.homestayName : 'Application'} onClose={onClose} wide>
@@ -390,25 +374,7 @@ function ApplicationModal({ id, initialInvite = null, onClose, onChanged }) {
           </div>
 
           <div className="flex flex-col gap-4">
-            {invite && (
-              <div className="rounded-xl border border-line bg-sand-50 p-4">
-                <p className="text-sm font-semibold text-ink-900">Owner account link (single use, valid 7 days)</p>
-                <p className="mt-2 break-all rounded-lg bg-white p-2 text-xs text-ink-700">{invite.inviteUrl}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button className="btn-sm-neutral" onClick={copy}>
-                    {copied ? 'Copied!' : 'Copy link'}
-                  </button>
-                  <a className="btn-sm border-transparent bg-green-600 text-white hover:bg-green-700" href={whatsappLink(app.contactNumber, message?.text || invite.inviteUrl)} target="_blank" rel="noreferrer">
-                    WhatsApp
-                  </a>
-                  <a className="btn-sm-neutral" href={smsLink(app.contactNumber, message?.text || invite.inviteUrl)}>
-                    SMS
-                  </a>
-                </div>
-                {emailNote && <div className="mt-3"><Notice tone={emailNote.tone}>{emailNote.text}</Notice></div>}
-                <p className="mt-2 text-xs text-ink-500">For security the link is only shown now. Create a new one if it gets lost.</p>
-              </div>
-            )}
+            {invite && <AccountLinkBox invite={invite} phone={app.contactNumber} emailAddress={app.email} />}
             {message && (
               <MessageComposer
                 key={message.text}

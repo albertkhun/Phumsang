@@ -4,9 +4,9 @@ const { success, failure } = require('../utils/apiResponse');
 const { signToken } = require('../utils/jwt');
 const { normalizePhone } = require('../utils/phone');
 const { verifyGoogleCredential } = require('../services/googleAuth');
-const { User } = require('../models');
+const { User, Homestay } = require('../models');
 const { isUnclaimed } = require('../models/User');
-const { claimManagedAccount, mergeManagedInto } = require('../services/ownerAccountService');
+const { claimManagedAccount, mergeManagedInto, markInvitesUsed } = require('../services/ownerAccountService');
 const { findApplicationByInvite } = require('./partnerApplicationController');
 const notificationService = require('../services/notificationService');
 const { createHandoffCode, consumeHandoffCode } = require('../services/sessionHandoff');
@@ -67,7 +67,9 @@ const register = asyncHandler(async (req, res) => {
     return failure(
       res,
       409,
-      existing.passwordHash
+      isUnclaimed(existing)
+        ? "Your owner account isn't set up yet. Open the account link Phumsang sent you."
+        : existing.passwordHash
         ? 'An account with this email already exists. Please log in.'
         : 'An account with this email already exists. Continue with Google to sign in.'
     );
@@ -128,7 +130,9 @@ const findOrCreateGoogleUser = async (profile, extra = {}) => {
     if (!user.avatarUrl) updates.avatarUrl = profile.avatarUrl;
     if (!user.fullName) updates.fullName = profile.fullName;
     if (!user.phone && extra.phone) updates.phone = extra.phone;
+    const firstLogin = isUnclaimed(user);
     await user.update(updates);
+    if (firstLogin) await markInvitesUsed(user.id);
     return { user, isNewUser: false };
   }
 
@@ -231,33 +235,37 @@ const updateProfile = asyncHandler(async (req, res) => {
   return success(res, 200, 'Profile updated.', authUser(user));
 });
 
-const finishInvite = async (res, application, user, isNewUser) => {
+// homestayReady: Phumsang had already added a homestay to the account; if
+// not, the portal takes the owner to "Add homestay".
+const finishInvite = async (res, application, user, { isNewUser, homestayReady }) => {
   await application.update({ ownerUserId: user.id, inviteUsedAt: new Date() });
+  await markInvitesUsed(user.id);
   Promise.resolve()
     .then(() => notificationService.notifyOwnerAccountCompleted(user, application))
     .catch((err) => console.error('[Notify] owner.account_completed failed:', err));
-  return success(res, 200, 'Owner account ready.', sessionPayload(user, { isNewUser, managed: true }));
+  return success(res, 200, 'Owner account ready.', sessionPayload(user, { isNewUser, managed: true, homestayReady }));
 };
 
-// The owner claims the account an admin set up for them, in one of three ways:
-//   - already signed in (req.user)      → everything moves into that account
+// The owner claims the account set up for them, in one of three ways:
+//   - signed in to an account (sessionUser) → everything moves into that account
 //   - Google                            → that Google account, or the existing account it matches
 //   - { email, password, ... }          → a new login on the set-up account
-const claimInvite = async (req, res, application) => {
+const claimInvite = async (req, res, application, sessionUser) => {
   const managed = await User.findByPk(application.ownerUserId);
   if (!managed || !isUnclaimed(managed)) {
     return failure(res, 410, 'This invite link has already been used. Please sign in to the Owner Portal.');
   }
   if (!managed.isActive) return failure(res, 403, 'This account has been deactivated.');
+  const homestayReady = (await Homestay.count({ where: { ownerId: managed.id } })) > 0;
 
   const mergeInto = async (target) => {
     if (!target.isActive) return failure(res, 403, 'This account has been deactivated.');
     if (target.role === 'admin') return failure(res, 409, 'Admin accounts cannot be used as owner accounts.');
     const owner = await mergeManagedInto(managed, target);
-    return finishInvite(res, application, owner, false);
+    return finishInvite(res, application, owner, { isNewUser: false, homestayReady });
   };
 
-  if (req.user) return mergeInto(req.user);
+  if (sessionUser) return mergeInto(sessionUser);
 
   if (req.body.credential) {
     const profile = await verifyGoogleCredential(req.body.credential);
@@ -276,7 +284,7 @@ const claimInvite = async (req, res, application) => {
       emailVerified: true,
       avatarUrl: profile.avatarUrl,
     });
-    return finishInvite(res, application, managed, true);
+    return finishInvite(res, application, managed, { isNewUser: true, homestayReady });
   }
 
   const { fullName, password, confirmPassword } = req.body;
@@ -300,7 +308,7 @@ const claimInvite = async (req, res, application) => {
     // address (link shared by WhatsApp/SMS) is not.
     emailVerified: !!application.email && application.email === email && application.inviteEmailStatus === 'sent',
   });
-  return finishInvite(res, application, managed, true);
+  return finishInvite(res, application, managed, { isNewUser: true, homestayReady });
 };
 
 // @route POST /api/auth/accept-invite
@@ -314,10 +322,14 @@ const acceptInvite = asyncHandler(async (req, res) => {
   const { application, error } = await findApplicationByInvite(req.body.token);
   if (error) return failure(res, ...error);
 
-  // The admin already created this owner's account: claim it instead.
-  if (application.ownerUserId) return claimInvite(req, res, application);
+  // Login details in the request win over a session: the browser may still be
+  // signed in as someone else, and the homestay must not go to that account.
+  const sessionUser = req.body.credential || req.body.password ? null : req.user || null;
 
-  let user = req.user || null;
+  // The owner's account was created on approval: claim it instead.
+  if (application.ownerUserId) return claimInvite(req, res, application, sessionUser);
+
+  let user = sessionUser;
   let isNewUser = false;
 
   if (!user && req.body.credential) {

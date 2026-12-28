@@ -291,7 +291,7 @@ const getOwner = asyncHandler(async (req, res) => {
       include: bookingListIncludes(),
       order: [['createdAt', 'DESC']],
     }),
-    PartnerApplication.findOne({ where: { ownerUserId: owner.id } }),
+    PartnerApplication.findOne({ where: { ownerUserId: owner.id }, order: [['reviewedAt', 'DESC']] }),
   ]);
   return success(res, 200, 'Owner fetched.', {
     ...owner.toJSON(),

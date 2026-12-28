@@ -6,7 +6,8 @@ import usePagedList from '../../hooks/usePagedList';
 import { fmtShortDate, formatPhone } from '../../utils/format';
 
 // Shared list for the Customers and Owners pages.
-export default function PeopleList({ title, subtitle, fetcher, basePath, extraFilters, extraColumns = [], cardExtra }) {
+// rowActions(user, onError): extra buttons beside Activate/Deactivate.
+export default function PeopleList({ title, subtitle, fetcher, basePath, extraFilters, extraColumns = [], cardExtra, rowActions }) {
   const [status, setStatus] = useState('all');
   const [extra, setExtra] = useState('all');
   const [q, setQ] = useState('');
@@ -47,6 +48,13 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
       {u.isActive ? 'Deactivate' : 'Activate'}
     </button>
   );
+  // Clicks and key presses here must not also open the row.
+  const actions = (u, className) => (
+    <div className={`flex flex-wrap gap-2 ${className}`} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      {rowActions?.(u, setToggleError)}
+      {toggleButton(u)}
+    </div>
+  );
 
   return (
     <Page title={title} subtitle={subtitle}>
@@ -71,7 +79,7 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
             ...extraColumns,
             { key: 'joined', header: 'Registered', render: (u) => fmtShortDate(u.createdAt) },
             { key: 'status', header: 'Status', render: (u) => <Badge tone={u.isActive ? 'green' : 'red'}>{u.isActive ? 'Active' : 'Deactivated'}</Badge> },
-            { key: 'actions', header: '', render: toggleButton, className: 'text-right' },
+            { key: 'actions', header: '', render: (u) => actions(u, 'justify-end'), className: 'text-right' },
           ]}
           card={(u) => (
             <>
@@ -82,7 +90,7 @@ export default function PeopleList({ title, subtitle, fetcher, basePath, extraFi
               <p className="break-all text-xs text-ink-500">{u.email}</p>
               <p className="text-xs text-ink-500">{formatPhone(u.phone) || 'No phone yet'} · joined {fmtShortDate(u.createdAt)}</p>
               {cardExtra && <div className="mt-1 text-xs text-ink-700">{cardExtra(u)}</div>}
-              <div className="mt-2">{toggleButton(u)}</div>
+              {actions(u, 'mt-2')}
             </>
           )}
         />

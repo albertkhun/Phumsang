@@ -6,6 +6,7 @@ import { Badge, StatCard, Notice, FilterPills, BackLink } from '../../components
 import BookingHistory from '../people/BookingHistory';
 import GivePlanModal from '../../components/subscriptions/GivePlanModal';
 import ManagePortalButton from '../../components/owners/ManagePortalButton';
+import SendAccountLink from '../../components/owners/SendAccountLink';
 import { inr, fmtDateTime, fmtShortDate, formatPhone } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
@@ -158,12 +159,16 @@ export default function OwnerDetails() {
           {o.application && (
             <section className="card p-5 text-sm">
               <h2 className="font-semibold text-lg text-ink-900">Partner application</h2>
-              <p className="mt-1 text-ink-700">{o.application.homestayName} · {o.application.location}</p>
+              <p className="mt-1 text-ink-700">{[o.application.homestayName, o.application.location].filter(Boolean).join(' · ')}</p>
               <p className="text-xs text-ink-500">Approved {fmtDateTime(o.application.reviewedAt)}</p>
               <Link className="mt-2 inline-block text-xs font-medium text-lake-700" to={`/applications?open=${o.application._id}`}>Open application</Link>
             </section>
           )}
-          <MessageComposer title="Welcome message → owner" name={o.fullName} phone={o.welcomeMessage.phone} template={o.welcomeMessage.text} />
+          {o.claimed === false && o.application ? (
+            <SendAccountLink application={o.application} />
+          ) : (
+            <MessageComposer title="Sign-in link → owner" name={o.fullName} phone={o.welcomeMessage.phone} template={o.welcomeMessage.text} />
+          )}
         </aside>
       </div>
       <GivePlanModal

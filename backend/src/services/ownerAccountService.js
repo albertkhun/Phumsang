@@ -2,10 +2,25 @@ const { sequelize, User, Homestay, OwnerSubscription, PartnerApplication, Notifi
 const { isUnclaimed } = require('../models/User');
 const { syncOwnerPlan } = require('./subscriptionService');
 
-// Owner accounts an admin creates (name, homestay, phone) so Phumsang can run
-// the homestay before the owner has a login. The owner claims the account
+// Owner accounts made when an admin approves an application or adds an owner
+// directly, so Phumsang can run the homestay before the owner has a login. The owner claims the account
 // from the account link: either it gets their login details, or, when they
 // already have a Phumsang account, everything moves into that account.
+
+// Creates an approved owner account with no login yet. The email is left
+// blank when another account already uses it: that account takes the homestay
+// over once its owner signs in through the account link.
+const createManagedOwner = async ({ fullName, phone, email }, transaction) => {
+  const taken = email ? await User.findOne({ where: { email }, transaction }) : null;
+  return User.create(
+    { fullName, phone, email: taken ? null : email || null, role: 'owner', isApprovedOwner: true, emailVerified: false },
+    { transaction }
+  );
+};
+
+// Once an owner has a login, every account link made for them is spent.
+const markInvitesUsed = (ownerId) =>
+  PartnerApplication.update({ inviteUsedAt: new Date() }, { where: { ownerUserId: ownerId, inviteUsedAt: null } });
 
 // Gives an unclaimed account its login details.
 // login: { email, passwordHash?, googleId?, fullName?, emailVerified, avatarUrl? }
@@ -57,4 +72,4 @@ const mergeManagedInto = async (managed, target) => {
   return User.findByPk(target.id);
 };
 
-module.exports = { claimManagedAccount, mergeManagedInto };
+module.exports = { createManagedOwner, markInvitesUsed, claimManagedAccount, mergeManagedInto };

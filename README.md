@@ -221,7 +221,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 | Who | Sign-up | Sign-in |
 |---|---|---|
 | Guest | Guest website: **Google**, or **name + email + phone + password + confirm password** | Google or email + password |
-| Owner | Applies on the guest website (no account needed). After an admin approves, they get a single-use account link by email, then create the owner account (Google or password), or link an existing Phumsang account with that email. | Owner portal: Google or email + password |
+| Owner | Applies on the guest website (no account needed). Approval (or an admin adding them directly) creates the owner account at once, without a login. The owner gets a single-use account link by email, WhatsApp or SMS and sets up a login (Google or password), or signs in to an existing Phumsang account, which then takes over the homestay. | Owner portal: Google or email + password |
 | Admin | Created by an operator with `npm run seed:admin` (no public sign-up) | Admin portal: Google or email + password |
 
 **Rules**
@@ -310,7 +310,7 @@ The owner records a phone, WhatsApp or walk-in booking from the calendar (see [O
 
 ## 9. Owner portal
 
-Owners get their account from the **invite link** emailed after their partner application is approved (`/accept-invite`). They can create it with Google or a password, or sign in to link an existing Phumsang account with the same email. They then sign in with Google or email + password.
+The owner account exists as soon as the application is approved, so admins can manage the portal from then on. Owners set up their login from the **account link** (`/accept-invite`) with Google or a password, or by signing in to an existing Phumsang account. The link ignores any session already open in the browser. They then sign in with Google or email + password.
 
 | # | Module | Features |
 |---|---|---|
@@ -331,14 +331,14 @@ Owners get their account from the **invite link** emailed after their partner ap
 | # | Module | Features |
 |---|---|---|
 | 1 | **Dashboard** | Homestays (active/inactive), owners, customers; bookings today / upcoming / this month / total; advance collected; pending applications; recent bookings and applications |
-| 2 | **Partner Applications** | Search, pending/approved/rejected filters with counts, photos, submission date. **Approve** (no reason needed) creates a single-use 7-day account link, emails it via Resend, and shows it to copy / WhatsApp / SMS. **Reject** sends a short email. New link if expired. |
+| 2 | **Partner Applications** | Search, pending/approved/rejected filters with counts, photos, submission date. **Approve** (no reason needed) creates the owner account (unless the applicant is already an owner: the link then adds the homestay to that account) and a single-use 7-day account link, emails it via Resend, and shows it to copy / WhatsApp / SMS. **Reject** sends a short email. New link if expired. |
 | 3 | **Homestay Management** | Search, active/inactive filter, details (photos, location, amenities, pricing, linked owner, stats), **edit listing**, activate/deactivate |
 | 4 | **Booking Management** | Search by booking ID, guest, phone, homestay or owner; filter by stay date, status, online/offline. Details show stay, guests, amounts, coupon, PayU transaction, platform fee and payout, plus prefilled messages. |
 | 5 | **Payment Management** | Successful / pending / failed / refunded payments with PayU IDs; totals; **record owner payouts** (method, reference, date); filters; Excel/PDF export. Refunds stay manual. |
 | 6 | **Discount Coupons** | Fixed or %, max cap, minimum amount, eligible homestays, start/expiry, total / per-customer / first-N-bookings-per-homestay limits, who funds it; activate/deactivate; usage and bookings |
 | 7 | **Banner Management** | Types: New Homestay, Homestay Offer, Festival Offer, Promo Code, Instagram, Apply as Partner. Fields change by type. Images (desktop + optional mobile), schedule, draft/active/inactive, ordering, delete, **live desktop/mobile preview**. Only active, in-schedule banners with a valid homestay/coupon show. |
 | 8 | **Customer Management** | Search; profile, registration date, booking history; activate/deactivate |
-| 9 | **Owner Management** | Search; profile, homestays, booking history, offline bookings, application, welcome message; **Basic/Pro switch**; activate/deactivate |
+| 9 | **Owner Management** | Search; profile, homestays, booking history, offline bookings, application; **Manage portal** (from the list too); send an account setup link (no login yet) or the portal sign-in link; **Basic/Pro switch**; activate/deactivate |
 | 10 | **Notifications** | See below |
 | 11 | **Reports & Analytics** | Period presets; KPIs; monthly chart; monthly trends, advance collection, online vs offline, day vs night, homestay-wise, owner-wise, customers, booking report; Excel and PDF |
 | 12 | **Platform Settings** | Advance per slot, platform fee (fixed + % + GST, with a live example), booking window, contact details, admin profile and password |
@@ -396,7 +396,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | POST | `/auth/register` · `/auth/login` · `/auth/google` | public | Sign-up / sign-in |
 | GET / PUT | `/auth/me` · `/auth/profile` | user | Current user / update name and phone |
 | GET | `/auth/invite/:token` | public | Check an owner invite link |
-| POST | `/auth/accept-invite` | optional | Create or link the owner account `{ token, credential }` or `{ token, fullName, phone, password, confirmPassword }` |
+| POST | `/auth/accept-invite` | optional | Set up or link the owner account. A credential or password in the body wins over the session. `{ token, credential }` or `{ token, fullName, phone, password, confirmPassword }` |
 | GET | `/homestays` · `/homestays/:id` · `/homestays/:id/availability` | public | Browse, detail, day/night availability |
 | POST | `/bookings/initiate` | optional | Start checkout (+ `couponCode`; `guestName`, `contactPhone` when not logged in) and get the PayU form |
 | GET | `/bookings/:bookingId` | optional | Booking for its user, or with `?access=<token>` |

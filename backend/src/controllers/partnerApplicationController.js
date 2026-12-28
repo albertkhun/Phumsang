@@ -2,7 +2,9 @@ const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, PartnerApplication, User } = require('../models');
+const { sequelize, PartnerApplication, User, Homestay } = require('../models');
+const { isUnclaimed } = require('../models/User');
+const { createManagedOwner } = require('../services/ownerAccountService');
 const env = require('../config/env');
 const { cloudinary } = require('../config/cloudinary');
 const { normalizePhone } = require('../utils/phone');
@@ -148,21 +150,50 @@ const reviewPayload = (application, invite = null) => ({
   messages: templates.messagesForApplication(application, invite ? invite.inviteUrl : null),
 });
 
+// The owner account an approved application belongs to, created now so the
+// owner is listed and the team can manage their portal before they sign in.
+// Returns null when the applicant already runs an owner account: the account
+// link adds this homestay to it, so they are not listed twice.
+const ownerForApproval = async (application, transaction) => {
+  const { applicantId, email, contactNumber, fullName } = application;
+  const matches = await User.findAll({
+    where: {
+      role: 'owner',
+      [Op.or]: [{ phone: contactNumber }, ...(email ? [{ email }] : []), ...(applicantId ? [{ id: applicantId }] : [])],
+    },
+    transaction,
+  });
+  // Set up earlier for the same email and still without a login: share it.
+  // Not on a phone match alone, which doesn't prove it is the same person.
+  const waiting = matches.find((u) => isUnclaimed(u) && email && u.email === email);
+  if (waiting) return waiting;
+  if (matches.length) return null;
+  return createManagedOwner({ fullName, phone: contactNumber, email }, transaction);
+};
+
 // @route PATCH /api/admin/partner-applications/:id/approve
 // @access Private (admin). No reason or report needed.
 const approveApplication = asyncHandler(async (req, res) => {
-  const application = await PartnerApplication.findByPk(req.params.id);
-  if (!application) return failure(res, 404, 'Application not found.');
-  if (application.status !== 'pending') {
-    return failure(res, 409, `Application is already ${application.status}.`);
-  }
+  const { application, error } = await sequelize.transaction(async (transaction) => {
+    // Locked, so approving twice at once can't create two owners.
+    const app = await PartnerApplication.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!app) return { error: [404, 'Application not found.'] };
+    if (app.status !== 'pending') return { error: [409, `Application is already ${app.status}.`] };
 
-  await application.update({
-    status: 'approved',
-    reviewedById: req.user.id,
-    reviewedAt: new Date(),
-    reviewNote: String(req.body.reviewNote || ''),
+    const owner = await ownerForApproval(app, transaction);
+    await app.update(
+      {
+        status: 'approved',
+        reviewedById: req.user.id,
+        reviewedAt: new Date(),
+        reviewNote: String(req.body.reviewNote || ''),
+        ownerUserId: owner ? owner.id : null,
+      },
+      { transaction }
+    );
+    return { application: app };
   });
+  if (error) return failure(res, ...error);
   const invite = await issueInvite(application);
 
   background('application.approved', () => notificationService.notifyApplicationReviewed(application, req.user));
@@ -232,10 +263,7 @@ const createOwnerInvite = asyncHandler(async (req, res) => {
   }
 
   const { owner, application } = await sequelize.transaction(async (transaction) => {
-    const created = await User.create(
-      { fullName, phone: contactNumber, email, role: 'owner', isApprovedOwner: true, emailVerified: false },
-      { transaction }
-    );
+    const created = await createManagedOwner({ fullName, phone: contactNumber, email }, transaction);
     const app = await PartnerApplication.create(
       {
         fullName,
@@ -342,9 +370,10 @@ const getInvite = asyncHandler(async (req, res) => {
     homestayName: application.homestayName,
     location: application.location,
     expiresAt: application.inviteExpiresAt,
-    // Phumsang already set up this owner's account (and maybe the homestay);
-    // the owner only chooses how to sign in.
+    // The owner's account already exists; they only choose how to sign in.
     managed: !!application.ownerUserId,
+    // Phumsang has already added a homestay to it.
+    homestayReady: !!application.ownerUserId && (await Homestay.count({ where: { ownerId: application.ownerUserId } })) > 0,
   });
 });
 
