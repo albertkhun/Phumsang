@@ -1,6 +1,7 @@
 const { DataTypes, Model } = require('sequelize');
 const { sequelize } = require('../config/db');
 const { compact, ref, plain } = require('./serialize');
+const { DEFAULT_STAY_TIMES, stayWindow } = require('../utils/stayTimes');
 
 class Booking extends Model {
   // accessToken is deliberately never serialized.
@@ -20,6 +21,8 @@ class Booking extends Model {
       isGuestBooking: v.guestId === undefined ? undefined : isGuestBooking,
       homestay: ref(v.homestay, v.homestayId),
       slots: v.slots ? v.slots.map(plain) : undefined,
+      // { checkInDate, checkInTime, checkOutDate, checkOutTime }
+      stay: v.slots && v.stayTimes !== undefined ? stayWindow(v.slots, v.stayTimes || DEFAULT_STAY_TIMES) : undefined,
       guestCount: v.guestCount,
       source: v.source,
       channel: v.channel,
@@ -146,6 +149,11 @@ Booking.init(
     // never part of totalAmount. null = not recorded (older / offline).
     kitchenCharge: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     kitchenChargeOriginal: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
+
+    // Check-in / check-out times when the booking was made, so later changes
+    // never alter a guest's ticket. null = made before times were recorded:
+    // the original defaults apply.
+    stayTimes: { type: DataTypes.JSON, allowNull: true },
 
     // Phumsang platform fee on the online advance (fee + GST on it).
     platformFee: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { CalendarDots, Check, DownloadSimple, MapPin, Moon, Sun, Users } from '@phosphor-icons/react';
+import { CalendarDots, Check, DownloadSimple, MapPin, Moon, SignIn, SignOut, Sun, Users } from '@phosphor-icons/react';
 import { getBookingById } from '../api/bookingApi';
 import Logo from '../components/common/Logo';
 import { EmptyState } from '../components/common/PageBits';
@@ -9,6 +9,7 @@ import BookingTicket, { BRAND_RED } from '../components/booking/BookingTicket';
 import { cldUrl } from '../utils/image';
 import { stayDateLabel, stayTypeLabel, guestsLabel } from '../utils/bookingTicket';
 import { downloadTicketPdf, toDataUrl } from '../utils/ticketPdf';
+import { formatTime } from '../utils/stayTimes';
 
 const FALLBACK_PHOTO = '/loktak-lake-hero.jpg';
 
@@ -25,7 +26,7 @@ async function loadTicketPhoto(cover) {
   return (await toDataUrl(cropped)) || (cropped !== cover ? await toDataUrl(cover) : null);
 }
 
-function Stat({ icon: Icon, label, value, first, weight = 'fill' }) {
+function Stat({ icon: Icon, label, value, note, first, weight = 'fill' }) {
   return (
     <div className={`min-w-0 ${first ? '' : 'border-l border-[#E5E7EB] pl-2.5'}`}>
       <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.02em] text-[#6B7280]">
@@ -33,6 +34,7 @@ function Stat({ icon: Icon, label, value, first, weight = 'fill' }) {
         <span className="truncate">{label}</span>
       </div>
       <p className="mt-1 whitespace-nowrap pl-[4px] text-[14px] font-bold text-[#111827]">{value}</p>
+      {note && <p className="whitespace-nowrap pl-[4px] text-[12.5px] text-[#4B5563]">{note}</p>}
     </div>
   );
 }
@@ -178,6 +180,15 @@ export default function BookingSuccess() {
               <Stat icon={night ? Moon : Sun} label="Stay type" value={stayTypeLabel(slot?.period)} />
               <Stat icon={Users} label="Guests" value={guestsLabel(booking.guestCount)} />
             </div>
+            {booking.stay && (
+              <>
+                <div className="my-3.5 h-px bg-[#E5E7EB]" />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Stat first icon={SignIn} label="Check-in" value={formatTime(booking.stay.checkInTime)} note={stayDateLabel(booking.stay.checkInDate)} />
+                  <Stat icon={SignOut} label="Check-out" value={formatTime(booking.stay.checkOutTime)} note={stayDateLabel(booking.stay.checkOutDate)} />
+                </div>
+              </>
+            )}
           </section>
 
           {/* QR + download */}

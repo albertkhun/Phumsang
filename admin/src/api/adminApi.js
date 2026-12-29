@@ -26,6 +26,8 @@ export const listAllHomestays = (params) => apiClient.get('/admin/homestays', { 
 export const listHomestayOptions = () => apiClient.get('/admin/homestays', { params: { view: 'options' } });
 export const getHomestay = (id) => apiClient.get(`/admin/homestays/${id}`);
 export const updateHomestay = (id, data) => apiClient.put(`/admin/homestays/${id}`, data);
+// One homestay's own check-in / check-out times; null = back to the common ones.
+export const setHomestayStayTimes = (id, stayTimes) => apiClient.patch(`/admin/homestays/${id}/stay-times`, { stayTimes });
 export const setHomestayStatus = (id, status) => apiClient.patch(`/admin/homestays/${id}/status`, { status });
 
 // 4. Booking Management

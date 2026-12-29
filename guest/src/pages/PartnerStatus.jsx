@@ -7,7 +7,7 @@ const PartnerStatus = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex flex-grow items-center justify-center px-margin-mobile pb-24 pt-[120px] md:pb-section-padding">
+      <main className="flex flex-grow items-center justify-center px-margin-mobile pb-bottom-bar pt-[120px] md:pb-section-padding">
         <div className="w-full max-w-lg">
           <p className="eyebrow mb-4 flex justify-center">For homestay owners</p>
           <h1 className="mb-8 text-center font-display-lg-mobile text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface md:text-[48px]">
@@ -23,7 +23,6 @@ const PartnerStatus = () => {
         </div>
       </main>
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

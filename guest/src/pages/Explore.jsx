@@ -17,8 +17,8 @@ export default function Explore() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
-        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile md:pb-section-padding pt-12 md:px-gutter md:pt-20">
           <PageHeader
             eyebrow="All stays"
             title={<>Explore <em>homestays</em></>}
@@ -61,7 +61,6 @@ export default function Explore() {
         </section>
       </main>
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

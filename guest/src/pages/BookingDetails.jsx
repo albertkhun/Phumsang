@@ -7,6 +7,7 @@ import { EmptyState, StatusChip } from '../components/common/PageBits';
 import { getBookingById, cancelBooking } from '../api/bookingApi';
 import { cldUrl } from '../utils/image';
 import { bookingKitchen, chargeText } from '../utils/homestay';
+import { formatTime } from '../utils/stayTimes';
 
 function formatDate(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -67,7 +68,7 @@ export default function BookingDetails() {
     return (
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
-        <main className="mx-auto w-full max-w-container-max flex-grow px-margin-mobile pb-24 pt-[104px] md:px-gutter md:pb-16">
+        <main className="mx-auto w-full max-w-container-max flex-grow px-margin-mobile pb-bottom-bar pt-[104px] md:px-gutter md:pb-16">
           <div className="animate-pulse space-y-4">
             <div className="h-10 w-1/2 rounded bg-surface-container" />
             <div className="h-64 rounded-lg bg-surface-container" />
@@ -75,7 +76,6 @@ export default function BookingDetails() {
           </div>
         </main>
         <Footer />
-        <div className="h-16 md:hidden" />
         <BottomNav />
       </div>
     );
@@ -85,11 +85,10 @@ export default function BookingDetails() {
     return (
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
-        <main className="flex flex-grow items-center justify-center px-margin-mobile pb-24 pt-[104px] md:pb-16">
+        <main className="flex flex-grow items-center justify-center px-margin-mobile pb-bottom-bar pt-[104px] md:pb-16">
           <EmptyState tone="error" icon="receipt_long" title="Booking not found" text={error || 'Booking not found.'} actionLabel="My bookings" actionTo="/bookings" />
         </main>
         <Footer />
-        <div className="h-16 md:hidden" />
         <BottomNav />
       </div>
     );
@@ -108,8 +107,8 @@ export default function BookingDetails() {
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
 
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
-        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-8 md:px-gutter md:pt-12">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile md:pb-section-padding pt-8 md:px-gutter md:pt-12">
           <Link
             to="/bookings"
             className="mb-6 flex w-fit items-center gap-1.5 font-body-md text-[14px] font-medium text-on-surface-variant transition-colors hover:text-on-surface"
@@ -142,9 +141,14 @@ export default function BookingDetails() {
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_400px]">
             <div className="min-w-0">
               <h2 className="mb-5 font-headline-md text-[26px] font-bold text-on-surface">Your stay</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className={`grid gap-3 ${booking.stay ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'}`}>
                 {[
-                  { icon: 'calendar_today', label: 'Date', value: formatDate(booking.slots[0]?.date) },
+                  ...(booking.stay
+                    ? [
+                        { icon: 'login', label: 'Check-in', value: formatTime(booking.stay.checkInTime), note: formatDate(booking.stay.checkInDate) },
+                        { icon: 'logout', label: 'Check-out', value: formatTime(booking.stay.checkOutTime), note: formatDate(booking.stay.checkOutDate) },
+                      ]
+                    : [{ icon: 'calendar_today', label: 'Date', value: formatDate(booking.slots[0]?.date) }]),
                   { icon: period === 'night' ? 'dark_mode' : 'light_mode', label: 'Stay type', value: period === 'night' ? 'Night Stay' : 'Day Stay' },
                   { icon: 'group', label: 'Guests', value: `${booking.guestCount} ${booking.guestCount === 1 ? 'Guest' : 'Guests'}` },
                 ].map((f) => (
@@ -154,6 +158,7 @@ export default function BookingDetails() {
                       {f.label}
                     </p>
                     <p className="text-[20px] font-display font-bold text-on-surface">{f.value}</p>
+                    {f.note && <p className="mt-1 font-body-md text-[13px] text-on-surface-variant">{f.note}</p>}
                   </div>
                 ))}
               </div>
@@ -243,7 +248,6 @@ export default function BookingDetails() {
       </main>
 
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
 
       {showContactHost && (

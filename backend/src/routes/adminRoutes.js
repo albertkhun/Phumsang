@@ -5,7 +5,7 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 const { makeUploader } = require('../config/cloudinary');
 const admin = require('../controllers/adminController');
 const applications = require('../controllers/partnerApplicationController');
-const { adminUpdateHomestay } = require('../controllers/homestayController');
+const { adminUpdateHomestay, setHomestayStayTimes } = require('../controllers/homestayController');
 const payments = require('../controllers/paymentController');
 const coupons = require('../controllers/couponController');
 const discounts = require('../controllers/platformDiscountController');
@@ -46,6 +46,7 @@ router.get('/homestays', admin.listAllHomestays);
 router.get('/homestays/:id', admin.getHomestayDetails);
 router.put('/homestays/:id', uploadHomestayImages, adminUpdateHomestay);
 router.patch('/homestays/:id/status', [body('status').isIn(['active', 'inactive'])], validate, admin.setHomestayStatus);
+router.patch('/homestays/:id/stay-times', setHomestayStayTimes);
 
 // 4. Booking Management
 router.get('/bookings', admin.listAllBookings);

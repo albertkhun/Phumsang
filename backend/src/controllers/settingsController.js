@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const bcrypt = require('bcryptjs');
 const { success, failure } = require('../utils/apiResponse');
 const settingsService = require('../services/settingsService');
+const publicCatalog = require('../services/publicCatalog');
 const { computePlatformFee, computeOwnerPayout } = require('../utils/bookingAmounts');
 const { normalizePhone } = require('../utils/phone');
 
@@ -29,6 +30,8 @@ const getSettings = asyncHandler(async (req, res) => {
 // @access Private (admin)
 const updateSettings = asyncHandler(async (req, res) => {
   const s = await settingsService.update(req.body);
+  // Homestay pages show the common check-in / check-out times.
+  publicCatalog.invalidate();
   return success(res, 200, 'Settings saved.', { ...s, feeExample: feeExample(s) });
 });
 

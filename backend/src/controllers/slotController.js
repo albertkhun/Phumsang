@@ -6,6 +6,8 @@ const notificationService = require('../services/notificationService');
 const { include } = require('../services/bookingService');
 const { resolveHomestayId } = require('../services/homestaySlugService');
 const { isValidDate } = require('../utils/dates');
+const settingsService = require('../services/settingsService');
+const { resolveStayTimes, isBookingClosed } = require('../utils/stayTimes');
 
 // Longest from→to span a calendar request may ask for. Each day becomes a
 // row in an IN (...) list, so an unbounded range could exhaust memory.
@@ -38,7 +40,8 @@ const findOwnedHomestay = async (req, res) => {
 // @route GET /api/homestays/:id/availability?from=YYYY-MM-DD&to=YYYY-MM-DD
 // @access Public
 // Returns explicit day/night status for every date in range, used by the
-// guest booking calendar.
+// guest booking calendar. A free slot too close to its check-in to be booked
+// online is 'closed' with reason 'cutoff'.
 const getAvailability = asyncHandler(async (req, res) => {
   const { from, to } = req.query;
 
@@ -47,10 +50,19 @@ const getAvailability = asyncHandler(async (req, res) => {
 
   // Like GET /api/homestays/:id, also takes the homestay's web address.
   const id = await resolveHomestayId(req.params.id);
-  const homestay = id && (await Homestay.findOne({ where: Homestay.publicWhere({ id }), attributes: ['id'] }));
+  const homestay = id && (await Homestay.findOne({ where: Homestay.publicWhere({ id }), attributes: ['id', 'stayTimes'] }));
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
   const slots = await slotService.getSlotsForRange(id, enumerateDates(from, to));
+  const stayTimes = resolveStayTimes(homestay, await settingsService.getAll());
+  const now = Date.now();
+  slots.forEach((slot) => {
+    ['day', 'night'].forEach((period) => {
+      if (slot[period].status === 'available' && isBookingClosed({ date: slot.date, period }, stayTimes, now)) {
+        slot[period] = { ...slot[period], status: 'closed', reason: 'cutoff' };
+      }
+    });
+  });
   return success(res, 200, 'Availability fetched.', { slots });
 });
 

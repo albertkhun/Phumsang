@@ -33,6 +33,8 @@ class Homestay extends Model {
       images: v.images,
       contactName: v.contactName,
       contactPhone: v.contactPhone,
+      // Its own check-in / check-out times; null = the common ones.
+      stayTimes: v.stayTimes,
       status: v.status,
       pausedForPlan: v.pausedForPlan,
       createdAt: v.createdAt,
@@ -64,6 +66,8 @@ class Homestay extends Model {
       if (!json.owner.fullName) json.owner = json.owner.id;
     }
     delete json.pausedForPlan;
+    // The homestay's page adds the times that apply (publicCatalog.getPage).
+    delete json.stayTimes;
     return json;
   }
 
@@ -130,6 +134,10 @@ Homestay.init(
     // Step 7 - Contact Details
     contactName: { type: DataTypes.STRING(120), allowNull: false },
     contactPhone: { type: DataTypes.STRING(20), allowNull: false },
+
+    // Check-in / check-out times set by an admin for this homestay only (see
+    // utils/stayTimes.js). null = the common times from Settings.
+    stayTimes: { type: DataTypes.JSON, allowNull: true },
 
     // Only 'active' homestays show on the guest site.
     status: {

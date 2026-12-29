@@ -146,6 +146,13 @@
     @apply font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary;
   }
 
+  /* Mobile: room at the end of a page for the fixed bottom menu or booking
+     bar, plus a small gap. The only bottom spacing a page needs on mobile, so
+     don't add spacers or section padding on top of it. */
+  .pb-bottom-bar {
+    padding-bottom: calc(max(10px, env(safe-area-inset-bottom)) + 88px);
+  }
+
   .no-scrollbar {
     scrollbar-width: none;
   }

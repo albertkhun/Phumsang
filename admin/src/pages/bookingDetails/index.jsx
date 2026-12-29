@@ -5,6 +5,7 @@ import MessageComposer from '../../components/booking/MessageComposer';
 import { SourceBadge } from '../../components/notifications/BookingAlertSummary';
 import { Badge, BackLink, Notice } from '../../components/ui';
 import { inr, inr2, fmtDate, fmtDateTime, formatPhone, titleCase } from '../../utils/format';
+import { formatTime } from '../../utils/stayTimes';
 import { PageSkeleton } from '../../components/common/Skeleton';
 
 const Row = ({ label, children }) => (
@@ -63,8 +64,12 @@ export default function BookingDetails() {
                 {b.homestay?.owner?.phone && <span className="block text-xs font-normal text-ink-500">{formatPhone(b.homestay.owner.phone)}</span>}
               </Row>
               <Row label="Stay type">{b.stayType}</Row>
-              <Row label="Check-in">{fmtDate(b.checkIn)}</Row>
-              <Row label="Check-out">{b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'}</Row>
+              <Row label="Check-in">{b.stay ? `${fmtDate(b.stay.checkInDate)}, ${formatTime(b.stay.checkInTime)}` : fmtDate(b.checkIn)}</Row>
+              <Row label="Check-out">
+                {b.stay
+                  ? `${fmtDate(b.stay.checkOutDate)}, ${formatTime(b.stay.checkOutTime)}`
+                  : b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'}
+              </Row>
               <Row label="Guests">{b.guestCount}</Row>
               <Row label="Slots">
                 {b.slots.map((s) => (

@@ -1,4 +1,5 @@
 const { Setting } = require('../models');
+const { DEFAULT_STAY_TIMES, parseStayTimes } = require('../utils/stayTimes');
 
 // Platform settings with defaults. Values saved by an admin (Platform
 // Settings) override these; everything else falls back to the defaults.
@@ -22,6 +23,8 @@ const DEFAULTS = {
   proDiscount6m: 10,
   proDiscount12m: 20,
   planGraceDays: 7,
+  // Check-in / check-out times of every homestay without its own.
+  stayTimes: DEFAULT_STAY_TIMES,
 };
 
 const NUMERIC = {
@@ -69,6 +72,12 @@ const update = async (changes) => {
       }
     } else if (TEXT.includes(key)) {
       toSave[key] = String(raw || '').trim().slice(0, 191);
+    } else if (key === 'stayTimes') {
+      try {
+        toSave[key] = parseStayTimes(raw);
+      } catch (err) {
+        errors.push(err.message);
+      }
     }
   });
   if (errors.length) {

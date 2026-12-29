@@ -113,7 +113,7 @@ test('homestay lists are paged; the picker list is complete and light', async ()
   assert.equal(first.images, undefined);
   const options = (await get('/api/admin/homestays?view=options')).body.data;
   assert.equal(options.length, 7);
-  assert.deepEqual(Object.keys(options[0]).sort(), ['_id', 'dayPrice', 'id', 'kitchenCharge', 'nightPrice', 'status', 'title']);
+  assert.deepEqual(Object.keys(options[0]).sort(), ['_id', 'dayPrice', 'id', 'kitchenCharge', 'nightPrice', 'status', 'stayTimes', 'title']);
 });
 
 test('a coupon with an invalid minimum amount is refused', async () => {

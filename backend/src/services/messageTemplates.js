@@ -3,6 +3,7 @@
 // owners never get send buttons. Edit wording here only.
 const env = require('../config/env');
 const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
+const { formatTime } = require('../utils/stayTimes');
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -28,6 +29,15 @@ const kitchenOfferLine = (b) => {
   const price = Number(k.charge) === 0 ? 'Free' : inr(k.charge);
   return `Kitchen use (offer): ${price}, normally ${inr(k.originalCharge)}, payable at the homestay if used`;
 };
+
+// "Check-in: 15 December 2026, 4:30 pm", then the same for check-out.
+const stayTimeLines = (b) =>
+  b.stay
+    ? [
+        `Check-in: ${fmtDate(b.stay.checkInDate)}, ${formatTime(b.stay.checkInTime)}`,
+        `Check-out: ${fmtDate(b.stay.checkOutDate)}, ${formatTime(b.stay.checkOutTime)}`,
+      ]
+    : [];
 
 const lines = (arr) => arr.filter((l) => l !== null && l !== undefined && l !== false).join('\n');
 
@@ -56,6 +66,7 @@ const bookingConfirmationCustomer = (b) => {
     `Booking ID: ${b.bookingId}`,
     `Date: ${f.date}`,
     `Slot: ${f.slot}`,
+    ...stayTimeLines(b),
     `Guests: ${b.guestCount}`,
     f.a.discountAmount > 0 ? `Coupon ${f.a.couponCode || ''}: −${inr(f.a.discountAmount)}`.replace('  ', ' ') : null,
     b.source === 'offline'
@@ -91,6 +102,7 @@ const ownerBookingAlert = (b) => {
     `Guest phone: ${f.phone}`,
     `Date: ${f.date}`,
     `Slot: ${f.slot}`,
+    ...stayTimeLines(b),
     `Guests: ${b.guestCount}`,
     `Advance payment: ${inr(f.a.advancePaid)}`,
     f.a.discountAmount > 0 ? `Coupon discount: ${inr(f.a.discountAmount)}` : null,

@@ -5,6 +5,7 @@ import { Page, Field, Notice } from '../../components/ui';
 import { inr2 } from '../../utils/format';
 import PushAlertsToggle from '../../components/notifications/PushAlertsToggle';
 import { PageSkeleton } from '../../components/common/Skeleton';
+import StayTimesCard from './StayTimesCard';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -16,12 +17,15 @@ export default function Settings() {
   }, []);
 
   return (
-    <Page title="Settings" subtitle="Booking rules, fees, contact details and your account.">
+    <Page title="Settings" subtitle="Booking rules, fees, check-in times, contact details and your account.">
       {error && <Notice tone="red">{error}</Notice>}
       {!s && !error && <PageSkeleton />}
       {s && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <PlatformForm initial={s} />
+          <div className="flex flex-col gap-6">
+            <PlatformForm initial={s} />
+            <StayTimesCard initial={s.stayTimes} />
+          </div>
           <div className="flex flex-col gap-6">
             <PushAlertsToggle />
             <ProPlanForm initial={s} />

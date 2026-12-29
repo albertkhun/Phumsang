@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
-import { CalendarDots, Check, EnvelopeSimple, InstagramLogo, MapPin, Moon, Phone, Sun, Users } from '@phosphor-icons/react';
+import { CalendarDots, Check, EnvelopeSimple, InstagramLogo, MapPin, Moon, Phone, SignIn, SignOut, Sun, Users } from '@phosphor-icons/react';
 import { TICKET_CONTACT, bookingStatusLabel, guestCountLabel, stayDateLabel, stayTypeLabel } from '../../utils/bookingTicket';
+import { formatTime } from '../../utils/stayTimes';
 
 // Landscape check-in ticket, drawn at a fixed 1000px width and exported to
 // PDF by utils/ticketPdf.js. Plain inline styles (no theme tokens) so it
@@ -63,6 +64,9 @@ function Contact({ icon: Icon, children }) {
     </div>
   );
 }
+
+// "Fri, 9 Oct, 4:30 pm"
+const stayMoment = (date, time) => `${stayDateLabel(date)}, ${formatTime(time)}`;
 
 const BookingTicket = forwardRef(function BookingTicket({ booking, qr, imageSrc }, ref) {
   const slot = booking.slots?.[0];
@@ -143,6 +147,13 @@ const BookingTicket = forwardRef(function BookingTicket({ booking, qr, imageSrc 
             <Stat width={236} indent={48} icon={night ? Moon : Sun} label="Stay type" value={stayTypeLabel(slot?.period)} />
             <Stat indent={44} icon={Users} label="Guests" value={guestCountLabel(booking.guestCount)} />
           </div>
+
+          {booking.stay && (
+            <div style={{ display: 'flex', marginTop: 16, paddingTop: 16, marginRight: 8, borderTop: `1.5px solid ${RULE}` }}>
+              <Stat first width={300} indent={46} icon={SignIn} label="Check-in" value={stayMoment(booking.stay.checkInDate, booking.stay.checkInTime)} />
+              <Stat indent={46} icon={SignOut} label="Check-out" value={stayMoment(booking.stay.checkOutDate, booking.stay.checkOutTime)} />
+            </div>
+          )}
         </div>
 
         <div style={{ width: 1.5, background: RULE, margin: '0 0 0 20px' }} />

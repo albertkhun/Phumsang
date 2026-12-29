@@ -12,6 +12,7 @@ import { getPublicConfig } from '../api/configApi';
 import { useAuth } from '../context/AuthContext';
 import { formatPhone, isValidLocalPhone, sanitizeLocalPhone, toApiPhone } from '../utils/phone';
 import { priceFor, chargeText, hostName } from '../utils/homestay';
+import { formatTime, stayWindow } from '../utils/stayTimes';
 import { DiscountMeta } from '../components/common/OfferBadge';
 import { cldUrl } from '../utils/image';
 
@@ -440,11 +441,18 @@ export default function BookingConfirmation() {
     </div>
   );
 
+  const stay = stayWindow(homestay.stayTimes, date, type);
   const tripFacts = (
     <div className="grid grid-cols-2 gap-3">
       {[
         { icon: 'calendar_today', label: 'Date', value: formatDate(date) },
         { icon: isNightStay ? 'dark_mode' : 'light_mode', label: 'Stay type', value: stayLabel },
+        ...(stay
+          ? [
+              { icon: 'login', label: 'Check-in', value: formatTime(stay.checkInTime), note: formatDate(stay.checkInDate) },
+              { icon: 'logout', label: 'Check-out', value: formatTime(stay.checkOutTime), note: formatDate(stay.checkOutDate) },
+            ]
+          : []),
       ].map((f) => (
         <div key={f.label} className="rounded-md border border-outline-variant/70 bg-surface-bright p-4">
           <p className="mb-1.5 flex items-center gap-1.5 font-label-sm text-[10px] uppercase tracking-[0.14em] text-on-surface-variant">
@@ -452,6 +460,7 @@ export default function BookingConfirmation() {
             {f.label}
           </p>
           <p className="font-body-md text-[15px] font-semibold leading-snug text-on-surface">{f.value}</p>
+          {f.note && <p className="mt-0.5 font-body-md text-[12px] text-on-surface-variant">{f.note}</p>}
         </div>
       ))}
     </div>
@@ -584,7 +593,7 @@ export default function BookingConfirmation() {
             ====================================================== */}
 
         <div className="md:hidden">
-          <section className="px-margin-mobile pb-44 pt-6">
+          <section className={`px-margin-mobile pt-6 ${submitError ? 'pb-44' : 'pb-bottom-bar'}`}>
             <p className="eyebrow mb-3">Almost there</p>
             <h1 className="mb-2 font-display-lg-mobile text-[32px] font-bold leading-[1.08] tracking-[-0.02em] text-on-surface">
               Confirm your <em className="text-primary not-italic">booking</em>

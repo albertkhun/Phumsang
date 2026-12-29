@@ -76,8 +76,8 @@ export default function BecomePartnerForm() {
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
 
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
-        <section className="mx-auto grid max-w-container-max grid-cols-1 gap-10 px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
+        <section className="mx-auto grid max-w-container-max grid-cols-1 gap-10 px-margin-mobile md:pb-section-padding pt-12 md:px-gutter md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           {/* Intro */}
           <div className="lg:sticky lg:top-28 lg:h-fit">
             <p className="eyebrow mb-4">For homestay & property owners</p>
@@ -161,7 +161,6 @@ export default function BecomePartnerForm() {
       </main>
 
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

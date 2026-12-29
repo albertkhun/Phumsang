@@ -13,6 +13,7 @@ import {
   amountToCollect,
 } from './bookingDisplay';
 import { inr2, fmtDateTime, titleCase } from '../../utils/format';
+import { formatTime } from '../../utils/stayTimes';
 import { PageSkeleton } from '../../components/common/Skeleton';
 
 function Field({ label, children }) {
@@ -90,6 +91,12 @@ export default function BookingDetailPage() {
                 <span className="capitalize">{periods.length ? periods.join(' + ') : '—'}</span>
               </Field>
               <Field label="Guests">{booking.guestCount}</Field>
+              {booking.stay && (
+                <>
+                  <Field label="Check-in">{formatDate(booking.stay.checkInDate)}, {formatTime(booking.stay.checkInTime)}</Field>
+                  <Field label="Check-out">{formatDate(booking.stay.checkOutDate)}, {formatTime(booking.stay.checkOutTime)}</Field>
+                </>
+              )}
             </dl>
 
             <div className="mt-6 border-t border-line pt-5">

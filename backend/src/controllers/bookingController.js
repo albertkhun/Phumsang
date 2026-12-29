@@ -11,6 +11,8 @@ const { normalizeSlots, include, idsWithSlotDate, createBooking, tokenMatches } 
 const { normalizePhone } = require('../utils/phone');
 const { quoteOnlineBooking, assertBookableDates } = require('../services/quoteService');
 const subscriptionService = require('../services/subscriptionService');
+const settingsService = require('../services/settingsService');
+const { resolveStayTimes, isBookingClosed, bookingClosesAt } = require('../utils/stayTimes');
 const { todayIST } = require('../utils/dates');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -116,6 +118,12 @@ const loadBookingRequest = async (req, res) => {
     return null;
   }
   await assertBookableDates(slots);
+  const stayTimes = resolveStayTimes(homestay, await settingsService.getAll());
+  const closed = slots.find((s) => isBookingClosed(s, stayTimes));
+  if (closed) {
+    failure(res, 409, `Online booking for this ${closed.period} stay closed at ${bookingClosesAt(closed, stayTimes)}. Please choose another date.`);
+    return null;
+  }
   return { homestay, slots, guestCount };
 };
 
@@ -207,6 +215,7 @@ const initiateBooking = asyncHandler(async (req, res) => {
       kitchenCharge: quote.kitchenCharge,
       kitchenChargeOriginal: quote.kitchenChargeOriginal,
       payoutStatus: 'not_applicable', // becomes 'pending' once paid
+      stayTimes: resolveStayTimes(homestay, await settingsService.getAll()),
       payuTxnId,
       paymentStatus: 'pending',
       status: 'pending_payment',

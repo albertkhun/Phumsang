@@ -90,7 +90,7 @@ export default function Profile() {
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
 
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
         <section className="mx-auto max-w-container-max px-margin-mobile pt-10 md:px-gutter md:pt-16">
           {/* Identity card */}
           <div className="relative mb-10 overflow-hidden rounded-lg bg-primary px-6 py-8 text-on-primary md:px-10 md:py-10">
@@ -130,7 +130,7 @@ export default function Profile() {
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-container-max grid-cols-1 gap-8 px-margin-mobile pb-section-padding md:px-gutter lg:grid-cols-[1fr_380px]">
+        <section className="mx-auto grid max-w-container-max grid-cols-1 gap-8 px-margin-mobile md:pb-section-padding md:px-gutter lg:grid-cols-[1fr_380px]">
           {/* Account Information */}
           <div className="card h-fit p-6 md:p-8">
             <p className="mb-1 text-[14px] text-tertiary font-bold">Settings</p>
@@ -265,7 +265,6 @@ export default function Profile() {
       </main>
 
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

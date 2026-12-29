@@ -7,6 +7,7 @@ import { PageHeader, EmptyState, StatusChip } from '../components/common/PageBit
 import { getMyUpcomingBookings, getMyBookingHistory } from '../api/bookingApi';
 import { cldUrl } from '../utils/image';
 import { bookingKitchen, chargeText } from '../utils/homestay';
+import { formatTime } from '../utils/stayTimes';
 
 const TABS = ['Upcoming', 'Completed', 'Cancelled'];
 
@@ -50,6 +51,12 @@ function BookingCard({ booking }) {
         <p className="mt-1 font-body-md text-[14px] text-on-surface-variant">
           {formatDate(booking.slots[0]?.date)} · {period === 'night' ? 'Night Stay' : 'Day Stay'} · {booking.guestCount} {booking.guestCount === 1 ? 'guest' : 'guests'}
         </p>
+        {booking.stay && (
+          <p className="mt-1 font-body-md text-[13px] text-on-surface-variant">
+            Check-in {formatTime(booking.stay.checkInTime)} · Check-out {formatTime(booking.stay.checkOutTime)}
+            {booking.stay.checkOutDate !== booking.stay.checkInDate && `, ${formatDate(booking.stay.checkOutDate)}`}
+          </p>
+        )}
 
         <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-outline-variant/70 pt-4 font-body-md">
           <div>
@@ -133,8 +140,8 @@ export default function MyBookings() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
-        <section className="mx-auto max-w-container-max px-margin-mobile pb-section-padding pt-12 md:px-gutter md:pt-20">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
+        <section className="mx-auto max-w-container-max px-margin-mobile md:pb-section-padding pt-12 md:px-gutter md:pt-20">
           <PageHeader eyebrow="Trips" title={<>My <em>bookings</em></>} text="View and manage your homestay bookings." />
 
           <div role="tablist" aria-label="Booking status" className="mb-10 grid grid-cols-3 gap-2 md:flex">
@@ -193,7 +200,6 @@ export default function MyBookings() {
         </section>
       </main>
       <Footer />
-      <div className="h-16 md:hidden" />
       <BottomNav />
     </div>
   );

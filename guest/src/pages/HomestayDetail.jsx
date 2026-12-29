@@ -14,6 +14,7 @@ import { EmptyState } from '../components/common/PageBits';
 import ProBadge from '../components/common/ProBadge';
 import OfferBadge, { DiscountMeta } from '../components/common/OfferBadge';
 import { priceFor, chargeText, hostName } from '../utils/homestay';
+import { formatTime, stayWindow } from '../utils/stayTimes';
 import AreaMap from '../components/common/AreaMap';
 import MoreHomestays from '../components/common/MoreHomestays';
 import MiniCalendar from '../components/common/MiniCalendar';
@@ -34,6 +35,14 @@ function toISODate(date) {
 }
 
 const isFree = (status) => status !== 'booked' && status !== 'closed';
+
+// Why a stay can't be booked online, shown on its card and on the Book button.
+// null when it is free.
+function blockedLabelFor(status, cutoff) {
+  if (isFree(status)) return null;
+  if (cutoff) return 'Closed for today';
+  return status === 'booked' ? 'Sold out' : 'Not available';
+}
 
 function buildDateStrip(startDate, length) {
   const dates = [];
@@ -140,6 +149,9 @@ function HomestayDetailPage({ slug }) {
           map[s.date] = {
             day: s.day?.status || 'available',
             night: s.night?.status || 'available',
+            // Too close to check-in to book online (not taken).
+            dayCutoff: s.day?.reason === 'cutoff',
+            nightCutoff: s.night?.reason === 'cutoff',
           };
         });
         if (mountedRef.current) setAvailability((prev) => ({ ...prev, ...map }));
@@ -170,8 +182,24 @@ function HomestayDetailPage({ slug }) {
     };
   }, [loadAvailability, dateStrip]);
 
-  // When only one stay type is free on the chosen date, select that one.
+  // Slots close shortly before check-in: check again when the guest comes back
+  // to a page left open.
   useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') loadAvailability(toISODate(dateStrip[0]), toISODate(dateStrip[dateStrip.length - 1]));
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [loadAvailability, dateStrip]);
+
+  // When only one stay type is free on the chosen date, select that one, unless
+  // the guest has tapped a stay type for this date (a taken one can be looked at).
+  const typePickedRef = useRef(false);
+  useEffect(() => {
+    typePickedRef.current = false;
+  }, [selectedDate]);
+  useEffect(() => {
+    if (typePickedRef.current) return;
     const status = selectedDate && availability[selectedDate];
     if (!status) return;
     setSelectedType((type) => {
@@ -287,7 +315,7 @@ function HomestayDetailPage({ slug }) {
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
 
-        <main className="mx-auto w-full max-w-container-max flex-grow px-margin-mobile pb-24 pt-[96px] md:px-gutter md:pb-16 md:pt-[112px]">
+        <main className="mx-auto w-full max-w-container-max flex-grow px-margin-mobile pb-bottom-bar pt-[96px] md:px-gutter md:pb-16 md:pt-[112px]">
           <div className="animate-pulse">
             <div className="mb-4 h-3 w-40 rounded bg-surface-container" />
             <div className="mb-8 h-10 w-2/3 rounded bg-surface-container" />
@@ -298,7 +326,6 @@ function HomestayDetailPage({ slug }) {
 
         <Footer />
 
-        <div className="h-16 md:hidden" />
         <BottomNav />
       </div>
     );
@@ -312,7 +339,7 @@ function HomestayDetailPage({ slug }) {
       <div className="flex min-h-screen flex-col bg-background">
         <Header />
 
-        <main className="flex flex-grow items-center justify-center px-margin-mobile pb-24 pt-[112px] md:pb-16">
+        <main className="flex flex-grow items-center justify-center px-margin-mobile pb-bottom-bar pt-[112px] md:pb-16">
           <EmptyState
             tone="error"
             icon="travel_explore"
@@ -325,7 +352,6 @@ function HomestayDetailPage({ slug }) {
 
         <Footer />
 
-        <div className="h-16 md:hidden" />
         <BottomNav />
       </div>
     );
@@ -386,32 +412,15 @@ function HomestayDetailPage({ slug }) {
     ? availability[selectedDate]
     : null;
 
-  const isDayBooked =
-    selectedStatus?.day === 'booked' ||
-    selectedStatus?.day === 'closed';
-
-  const isNightBooked =
-    selectedStatus?.night === 'booked' ||
-    selectedStatus?.night === 'closed';
-
-  const canBook =
-    selectedType === 'day'
-      ? !isDayBooked
-      : !isNightBooked;
-
   /* ============================================================
      SHARED RENDER HELPERS (plain functions, not components, so the
      date strip keeps its scroll position across re-renders)
      ============================================================ */
   const inr = (n) => (Number(n) || 0).toLocaleString('en-IN');
 
-  const isFullyBooked = (iso) => {
+  const isFullyTaken = (iso) => {
     const status = availability[iso];
-    return (
-      status &&
-      (status.day === 'booked' || status.day === 'closed') &&
-      (status.night === 'booked' || status.night === 'closed')
-    );
+    return !!status && !isFree(status.day) && !isFree(status.night);
   };
 
   const selectedOutsideStrip =
@@ -425,23 +434,29 @@ function HomestayDetailPage({ slug }) {
     <div className={`no-scrollbar flex gap-2 overflow-x-auto pb-2 ${compact ? '[mask-image:linear-gradient(to_right,black_80%,transparent)] pr-8' : '-mx-margin-mobile px-margin-mobile'}`}>
       {dateStrip.map((d) => {
         const iso = toISODate(d);
-        const fullyBooked = isFullyBooked(iso);
+        const fullyTaken = isFullyTaken(iso);
         const isSelected = selectedDate === iso;
 
         return (
           <button
             key={iso}
             type="button"
-            disabled={fullyBooked}
             aria-pressed={isSelected}
+            aria-label={
+              fullyTaken
+                ? `${d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}, ${
+                    availability[iso].day === 'booked' && availability[iso].night === 'booked' ? 'sold out' : 'not available'
+                  }`
+                : undefined
+            }
             onClick={() => setSelectedDate(iso)}
             className={`flex flex-shrink-0 flex-col items-center justify-center rounded-md border transition-all ${
               compact ? 'h-[72px] w-[58px]' : 'h-[92px] w-[68px]'
             } ${
               isSelected
                 ? 'border-btn bg-btn text-on-primary shadow-soft'
-                : fullyBooked
-                  ? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-outline line-through'
+                : fullyTaken
+                  ? 'border-outline-variant/50 bg-surface-container-low text-outline line-through'
                   : 'border-outline-variant bg-surface-bright text-on-surface hover:border-on-surface/40'
             }`}
           >
@@ -492,11 +507,27 @@ function HomestayDetailPage({ slug }) {
   );
 
   const stayOptions = [
-    { key: 'day', label: 'Day Stay', icon: 'light_mode', price: priceFor(homestay, selectedDate, 'day'), booked: isDayBooked },
-    { key: 'night', label: 'Night Stay', icon: 'dark_mode', price: priceFor(homestay, selectedDate, 'night'), booked: isNightBooked },
+    { key: 'day', label: 'Day Stay', icon: 'light_mode', price: priceFor(homestay, selectedDate, 'day'), blockedLabel: blockedLabelFor(selectedStatus?.day, selectedStatus?.dayCutoff) },
+    { key: 'night', label: 'Night Stay', icon: 'dark_mode', price: priceFor(homestay, selectedDate, 'night'), blockedLabel: blockedLabelFor(selectedStatus?.night, selectedStatus?.nightCutoff) },
   ];
   // Per-person price for the selected date and stay type, discounts included.
-  const selectedPrice = stayOptions.find((o) => o.key === selectedType).price;
+  const selectedOption = stayOptions.find((o) => o.key === selectedType);
+  const selectedPrice = selectedOption.price;
+  const { blockedLabel } = selectedOption;
+  const canBook = !!selectedDate && !blockedLabel;
+
+  // Desktop card and mobile sheet. A taken stay turns it grey and says why.
+  const renderBookButton = (className = '') => (
+    <button
+      type="button"
+      disabled={!canBook}
+      onClick={handleBookNow}
+      className={`${blockedLabel ? 'btn bg-surface-container-high text-on-surface-variant disabled:opacity-100' : 'btn-accent'} w-full py-4 text-[16px] ${className}`}
+    >
+      {blockedLabel || (selectedDate ? `Book ${selectedDateLabel}` : 'Select a date')}
+      {canBook && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
+    </button>
+  );
 
   const renderStayTypes = () => (
     <div className="grid grid-cols-2 gap-3">
@@ -506,29 +537,31 @@ function HomestayDetailPage({ slug }) {
           <button
             key={opt.key}
             type="button"
-            disabled={opt.booked}
             aria-pressed={active}
-            onClick={() => setSelectedType(opt.key)}
+            onClick={() => {
+              typePickedRef.current = true;
+              setSelectedType(opt.key);
+            }}
             className={`relative flex flex-col items-start rounded-md border p-4 text-left transition-all ${
               active
                 ? 'border-primary bg-surface-bright shadow-soft ring-1 ring-primary'
-                : opt.booked
-                  ? 'cursor-not-allowed border-outline-variant/50 bg-surface-container-low text-outline'
+                : opt.blockedLabel
+                  ? 'border-outline-variant/50 bg-surface-container-low text-outline'
                   : 'border-outline-variant bg-surface-bright hover:border-on-surface/40'
             }`}
           >
             <span
               className={`material-symbols-outlined mb-3 text-[22px] ${
-                opt.booked ? 'text-outline' : opt.key === 'day' ? 'text-tertiary' : 'text-primary'
+                opt.blockedLabel ? 'text-outline' : opt.key === 'day' ? 'text-tertiary' : 'text-primary'
               }`}
             >
               {opt.icon}
             </span>
-            <span className={`font-body-md text-[15px] font-semibold ${opt.booked ? 'text-outline' : 'text-on-surface'}`}>{opt.label}</span>
+            <span className={`font-body-md text-[15px] font-semibold ${opt.blockedLabel ? 'text-outline' : 'text-on-surface'}`}>{opt.label}</span>
             <span className="font-body-md text-[13px] text-on-surface-variant">
-              {opt.booked ? 'Unavailable' : <>₹{inr(opt.price.price)} / person</>}
+              {opt.blockedLabel || <>₹{inr(opt.price.price)} / person</>}
             </span>
-            {!opt.booked && opt.price.discounted && (
+            {!opt.blockedLabel && opt.price.discounted && (
               <DiscountMeta originalPrice={opt.price.originalPrice} percentOff={opt.price.percentOff} className="mt-1" />
             )}
             {active && (
@@ -537,6 +570,37 @@ function HomestayDetailPage({ slug }) {
               </span>
             )}
           </button>
+        );
+      })}
+    </div>
+  );
+
+  // Day / Night check-in and check-out times, laid out like the Pricing cards.
+  const renderStayTimes = () => (
+    <div className="card grid max-w-2xl grid-cols-2 divide-x divide-outline-variant/70 overflow-hidden md:gap-4 md:divide-x-0 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:shadow-none md:hover:shadow-none">
+      {stayOptions.map((opt) => {
+        const hours = stayWindow(homestay.stayTimes, selectedDate, opt.key);
+        return (
+          <div key={opt.key} className="p-5 md:rounded-2xl md:border md:border-gray-100 md:bg-white md:p-6 md:shadow-sm">
+            <p className="flex items-center gap-1.5 font-label-sm text-[10px] uppercase tracking-[0.14em] text-on-surface-variant md:text-[11px]">
+              <span className={`material-symbols-outlined text-[16px] md:text-[18px] ${opt.key === 'day' ? 'text-tertiary' : 'text-primary'}`}>{opt.icon}</span>
+              {opt.label}
+            </p>
+            <dl className="mt-3 space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+              {[
+                { label: 'Check-in', time: hours.checkInTime },
+                { label: 'Check-out', time: hours.checkOutTime, note: opt.key === 'night' && 'next day' },
+              ].map((row) => (
+                <div key={row.label}>
+                  <dt className="font-body-md text-[12px] text-on-surface-variant md:text-[13px]">{row.label}</dt>
+                  <dd className="mt-0.5 whitespace-nowrap font-display text-[20px] font-bold leading-tight text-on-surface md:text-[22px]">
+                    {formatTime(row.time)}
+                    {row.note && <span className="block font-body-md text-[12px] font-normal text-on-surface-variant">{row.note}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         );
       })}
     </div>
@@ -623,7 +687,7 @@ function HomestayDetailPage({ slug }) {
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
       <Header />
 
-      <main className="flex-grow pb-24 pt-[72px] md:pb-0">
+      <main className="flex-grow pb-bottom-bar pt-[72px] md:pb-0">
         {/* ======================================================
             MOBILE
             ====================================================== */}
@@ -745,6 +809,14 @@ function HomestayDetailPage({ slug }) {
               </div>
               <div className="mt-3">{renderExtras()}</div>
             </section>
+
+            {/* Check-in and check-out times */}
+            {homestay.stayTimes && (
+              <section className="mt-10">
+                <SectionTitle eyebrow="Timings">Check-in &amp; check-out</SectionTitle>
+                {renderStayTimes()}
+              </section>
+            )}
 
             {/* About */}
             <section className="mt-10">
@@ -959,6 +1031,13 @@ function HomestayDetailPage({ slug }) {
                 </div>
                 <div className="mt-4 max-w-2xl">{renderExtras()}</div>
               </section>
+
+              {homestay.stayTimes && (
+                <section className="border-t border-outline-variant py-10">
+                  <SectionTitle eyebrow="Timings">Check-in &amp; check-out</SectionTitle>
+                  {renderStayTimes()}
+                </section>
+              )}
             </div>
 
             {/* RIGHT BOOKING CARD */}
@@ -983,10 +1062,7 @@ function HomestayDetailPage({ slug }) {
                 <p className="mb-3 font-body-md text-[13px] font-semibold uppercase tracking-[0.1em] text-on-surface-variant">Stay type</p>
                 <div className="mb-6">{renderStayTypes()}</div>
 
-                <button type="button" disabled={!canBook || !selectedDate} onClick={handleBookNow} className="btn-accent w-full py-4 text-[16px]">
-                  {canBook ? (selectedDate ? `Book ${selectedDateLabel}` : 'Select a date') : 'Not Available'}
-                  {canBook && selectedDate && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
-                </button>
+                {renderBookButton()}
 
                 <p className="mt-3 flex items-center justify-center gap-1.5 font-body-md text-[13px] text-on-surface-variant">
                   <span className="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
@@ -1008,7 +1084,7 @@ function HomestayDetailPage({ slug }) {
       <div className="fixed inset-x-0 bottom-0 z-50 px-3 md:hidden" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="flex items-center gap-2 rounded-[22px] border border-outline-variant/70 bg-surface-bright/95 p-2 pl-3 shadow-pill backdrop-blur-xl">
           <button type="button" aria-haspopup="dialog" onClick={() => setShowStaySheet(true)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-tertiary-container text-tertiary">
+            <span className="hidden h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-tertiary-container text-tertiary min-[375px]:flex">
               <span className="material-symbols-outlined text-[20px]">calendar_month</span>
             </span>
             <span className="min-w-0">
@@ -1028,12 +1104,16 @@ function HomestayDetailPage({ slug }) {
 
           <button
             type="button"
-            disabled={!canBook || !selectedDate}
+            disabled={!canBook}
             onClick={handleBookNow}
-            className="flex flex-shrink-0 items-center gap-1 rounded-2xl bg-btn px-4 py-3 font-body-md text-[14px] font-semibold text-on-tertiary transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50"
+            className={`flex min-h-[45px] flex-shrink-0 items-center justify-center gap-1 rounded-2xl font-body-md font-semibold transition-colors disabled:cursor-not-allowed ${
+              blockedLabel
+                ? 'max-w-[88px] bg-surface-container-high px-2 py-1.5 text-center text-[13px] leading-tight text-on-surface-variant'
+                : 'bg-btn px-4 py-3 text-[14px] text-on-tertiary hover:bg-brand disabled:opacity-50'
+            }`}
           >
-            {canBook ? 'Book' : 'Unavailable'}
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            {blockedLabel || 'Book'}
+            {!blockedLabel && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
           </button>
         </div>
       </div>
@@ -1089,10 +1169,7 @@ function HomestayDetailPage({ slug }) {
             <p className="mb-3 mt-5 font-body-md text-[15px] font-semibold text-on-surface">Stay type</p>
             {renderStayTypes()}
 
-            <button type="button" disabled={!canBook || !selectedDate} onClick={handleBookNow} className="btn-accent mt-6 w-full py-4 text-[16px]">
-              {canBook ? (selectedDate ? `Book ${selectedDateLabel}` : 'Select a date') : 'Not Available'}
-              {canBook && selectedDate && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
-            </button>
+            {renderBookButton('mt-6')}
           </div>
         </div>
       )}

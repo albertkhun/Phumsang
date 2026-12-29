@@ -1,6 +1,7 @@
 const { Homestay, HomestayDiscount, PlatformDiscount, PlatformDiscountHomestay, User } = require('../models');
 const discountService = require('./discountService');
 const settingsService = require('./settingsService');
+const { resolveStayTimes } = require('../utils/stayTimes');
 const { resolveHomestayId } = require('./homestaySlugService');
 
 // What guests browse, ready to send: every listed homestay as its card JSON
@@ -18,7 +19,7 @@ const MAX_PAGES = 500;
 const CHUNK = 200;
 
 let version = 0;
-let catalog = null; // { version, at, cards: [{ json, text, dayPrice, hasPin }] }
+let catalog = null; // { version, at, cards: [{ json, text, dayPrice, hasPin, ownStayTimes }] }
 let building = null; // { version, promise }
 const pages = new Map(); // id or web address → { at, json }
 
@@ -56,8 +57,14 @@ const build = async () => {
     const entries = ids.filter((id) => byId.has(id)).map((id) => ({ homestay: byId.get(id), json: byId.get(id).toPublicJSON() }));
     // eslint-disable-next-line no-await-in-loop
     await discountService.attachGuestPricing(entries);
-    entries.forEach(({ json }) =>
-      cards.push({ json, text: `${normalize(json.title)}\n${normalize(json.address)}`, dayPrice: Number(json.dayPrice), hasPin: !!json.location })
+    entries.forEach(({ homestay, json }) =>
+      cards.push({
+        json,
+        text: `${normalize(json.title)}\n${normalize(json.address)}`,
+        dayPrice: Number(json.dayPrice),
+        hasPin: !!json.location,
+        ownStayTimes: homestay.stayTimes, // null = the common times
+      })
     );
   }
   const built = { version: builtFor, at: Date.now(), cards };
@@ -109,9 +116,11 @@ const getPage = async (key) => {
     }));
   if (!homestay) return null;
   const json = homestay.toPublicJSON();
+  const settings = await settingsService.getAll();
+  json.stayTimes = resolveStayTimes(homestay, settings);
   // The nearest offer plus discounted prices for every date that can be
   // booked, so the booking card shows what checkout will charge.
-  await discountService.attachGuestPricing([{ json, homestay }], { priceMapDays: await settingsService.get('bookingWindowDays') });
+  await discountService.attachGuestPricing([{ json, homestay }], { priceMapDays: settings.bookingWindowDays });
 
   if (readAt === version) {
     pages.delete(key); // re-insert so Map order stays oldest-first

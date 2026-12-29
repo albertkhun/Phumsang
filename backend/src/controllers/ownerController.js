@@ -4,6 +4,8 @@ const { success, failure } = require('../utils/apiResponse');
 const { Homestay, Booking, User } = require('../models');
 const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
+const settingsService = require('../services/settingsService');
+const { resolveStayTimes } = require('../utils/stayTimes');
 const { normalizeSlots, include, idsWithSlotDate, idsWithSlotBetween, createBooking } = require('../services/bookingService');
 const { normalizePhone } = require('../utils/phone');
 const { findOwnedHomestay } = require('./slotController');
@@ -239,6 +241,7 @@ const createOfflineBooking = asyncHandler(async (req, res) => {
   const homestay = await findOwnedHomestay(req, res);
   if (!homestay) return undefined;
 
+  const stayTimes = resolveStayTimes(homestay, await settingsService.getAll());
   const booking = await slotService.withHomestayLock(homestay.id, async (t) => {
     await slotService.assertSlotsAvailable(homestay.id, slots, { transaction: t });
     const created = await createBooking(
@@ -252,6 +255,7 @@ const createOfflineBooking = asyncHandler(async (req, res) => {
         channel,
         totalAmount,
         advanceAmount,
+        stayTimes,
         paymentStatus: 'offline',
         status: 'confirmed',
         confirmedAt: new Date(),

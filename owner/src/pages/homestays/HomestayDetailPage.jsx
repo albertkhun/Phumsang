@@ -11,6 +11,7 @@ import { getAmenityIcon } from '../../utils/amenityIcons';
 import { homestayStatusTone, homestayStatusLabel } from './HomestaysList';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
+import { dayHours, nightHours } from '../../utils/stayTimes';
 
 function Row({ label, children }) {
   return (
@@ -184,6 +185,17 @@ export default function HomestayDetailPage() {
           <Link to="/pricing" className="btn-secondary mt-4 w-full">
             Change prices
           </Link>
+
+          {homestay.stayTimes && (
+            <div className="mt-6 border-t border-line pt-5">
+              <h2 className="text-base font-medium text-ink-900">Check-in and check-out</h2>
+              <p className="mt-1 text-xs text-ink-500">Set by Phumsang. Contact us to change them.</p>
+              <dl className="mt-3 divide-y divide-line">
+                <Row label="Day">{dayHours(homestay.stayTimes)}</Row>
+                <Row label="Night">{nightHours(homestay.stayTimes)}</Row>
+              </dl>
+            </div>
+          )}
         </aside>
       </div>
     </div>

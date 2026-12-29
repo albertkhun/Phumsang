@@ -5,6 +5,7 @@ import { Badge, Field, Notice, StatCard, BackLink } from '../../components/ui';
 import { inr } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
+import { dayHours, nightHours } from '../../utils/stayTimes';
 import ManagePortalButton from '../../components/owners/ManagePortalButton';
 
 const GUEST_SITE_URL = import.meta.env.VITE_GUEST_SITE_URL || 'http://localhost:5173';
@@ -138,6 +139,17 @@ export default function HomestayDetails() {
             {[
               ['Day price', `${inr(h.dayPrice)} / person`],
               ['Night price', `${inr(h.nightPrice)} / person`],
+              ...(h.stayTimes || h.defaultStayTimes
+                ? [
+                    ['Day stay', dayHours(h.stayTimes || h.defaultStayTimes)],
+                    ['Night stay', nightHours(h.stayTimes || h.defaultStayTimes)],
+                    ['Check-in times', (
+                      <Link key="times" to="/settings" className="text-lake-700">
+                        {h.stayTimes ? 'Separate for this homestay' : 'Default'}
+                      </Link>
+                    )],
+                  ]
+                : []),
               ['Rooms', h.rooms],
               ['Max guests', h.maxGuests],
               ['Kitchen charge', inr(h.kitchenCharge)],

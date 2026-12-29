@@ -5,6 +5,7 @@ const { Homestay, Booking, User, PartnerApplication } = require('../models');
 const { include, idsWithSlotDate, idsWithSlotBetween } = require('../services/bookingService');
 const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
 const templates = require('../services/messageTemplates');
+const settingsService = require('../services/settingsService');
 const { createHandoffCode } = require('../services/sessionHandoff');
 const { pageOf } = require('../utils/paging');
 const { isValidDate, todayIST, startOfMonth, endOfMonth } = require('../utils/dates');
@@ -93,7 +94,7 @@ const listAllHomestays = asyncHandler(async (req, res) => {
   if (req.query.view === 'options') {
     const options = await Homestay.findAll({
       where: where.status ? { status: where.status } : {},
-      attributes: ['id', 'title', 'dayPrice', 'nightPrice', 'kitchenCharge', 'status'],
+      attributes: ['id', 'title', 'dayPrice', 'nightPrice', 'kitchenCharge', 'stayTimes', 'status'],
       order: [['createdAt', 'DESC']],
     });
     return success(res, 200, 'Homestays fetched.', options);
@@ -125,6 +126,8 @@ const getHomestayDetails = asyncHandler(async (req, res) => {
   ]);
   return success(res, 200, 'Homestay fetched.', {
     ...homestay.toJSON(),
+    // What applies when stayTimes is null.
+    defaultStayTimes: await settingsService.get('stayTimes'),
     stats: { bookingCount, onlineCount, offlineCount },
   });
 });

@@ -7,6 +7,8 @@ const subscriptionService = require('../services/subscriptionService');
 const discountService = require('../services/discountService');
 const publicCatalog = require('../services/publicCatalog');
 const slotService = require('../services/slotService');
+const settingsService = require('../services/settingsService');
+const { parseStayTimes, resolveStayTimes, isBookingClosed } = require('../utils/stayTimes');
 const { assignSlug, sameSlug } = require('../services/homestaySlugService');
 const { isValidDate, todayIST } = require('../utils/dates');
 
@@ -34,6 +36,7 @@ const pickRandom = (list, count) => {
 // `search` matches any word against the title or address.
 // `date` keeps only homestays free that day: for every stay in `types`
 // ('day', 'night' or 'day,night'), or for at least one when types is empty.
+// A stay too close to its check-in to be booked online is not free.
 // `sort=random` shuffles on every request and ignores the Pro priority (it is
 // for a single page of picks: pages of a random order can overlap).
 const listHomestays = asyncHandler(async (req, res) => {
@@ -56,12 +59,14 @@ const listHomestays = asyncHandler(async (req, res) => {
     // A past date has nothing left to book.
     const taken = date < todayIST() ? null : await slotService.getTakenOn(date);
     const wanted = String(req.query.types || '').split(',').filter((t) => ['day', 'night'].includes(t));
+    const settings = await settingsService.getAll();
+    const now = Date.now();
     cards = !taken
       ? []
       : cards.filter((c) => {
-          const periods = taken.get(c.json.id);
-          if (!periods) return true;
-          return wanted.length ? wanted.every((p) => !periods.has(p)) : periods.size < 2;
+          const times = resolveStayTimes({ stayTimes: c.ownStayTimes }, settings);
+          const isFree = (period) => !taken.get(c.json.id)?.has(period) && !isBookingClosed({ date, period }, times, now);
+          return wanted.length ? wanted.every(isFree) : isFree('day') || isFree('night');
         });
   }
 
@@ -107,7 +112,8 @@ const getHomestayById = asyncHandler(async (req, res) => {
 // Owner's own homestay(s) - MVP assumes one homestay per owner but supports many.
 const getMyHomestays = asyncHandler(async (req, res) => {
   const homestays = await Homestay.findAll({ where: { ownerId: req.user.id }, order: [['createdAt', 'DESC']] });
-  const json = homestays.map((h) => h.toJSON());
+  const settings = await settingsService.getAll();
+  const json = homestays.map((h) => ({ ...h.toJSON(), stayTimes: resolveStayTimes(h, settings) }));
   // Discounted prices per date, so manual-booking forms can suggest the right total.
   await discountService.attachOwnerPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
   return success(res, 200, 'Your homestays fetched.', json);
@@ -367,6 +373,20 @@ const adminUpdateHomestay = asyncHandler(async (req, res) => {
   return success(res, 200, 'Homestay updated.', homestay);
 });
 
+// @route PATCH /api/admin/homestays/:id/stay-times
+// body: { stayTimes: { dayCheckIn, dayCheckOut, nightCheckIn, nightCheckOut } | null }
+// @access Private (admin)
+// This homestay's own check-in / check-out times; null goes back to the
+// common ones. The only place they are set: the update routes ignore them.
+const setHomestayStayTimes = asyncHandler(async (req, res) => {
+  if (req.body.stayTimes === undefined) return failure(res, 422, 'Enter all four check-in and check-out times.');
+  const stayTimes = req.body.stayTimes === null ? null : parseStayTimes(req.body.stayTimes);
+  const homestay = await Homestay.findByPk(req.params.id);
+  if (!homestay) return failure(res, 404, 'Homestay not found.');
+  await homestay.update({ stayTimes });
+  return success(res, 200, stayTimes ? 'Times saved for this homestay.' : 'This homestay uses the default times again.', homestay);
+});
+
 // @route DELETE /api/owner/homestays/:id/images/:publicId
 // @access Private (owner)
 // Removes a gallery photo only. The cover photo is replaced via updateHomestay.
@@ -431,5 +451,6 @@ module.exports = {
   createHomestay,
   updateHomestay,
   adminUpdateHomestay,
+  setHomestayStayTimes,
   deleteHomestayImage,
 };

@@ -109,7 +109,7 @@ function PartnerCta() {
   const ringsY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-60, 60]);
 
   return (
-    <section className="mx-auto max-w-container-max px-margin-mobile pb-12 md:px-gutter md:pb-section-padding">
+    <section className="mx-auto max-w-container-max px-margin-mobile md:px-gutter md:pb-section-padding">
       <Reveal y={40} amount={0.3}>
         <div ref={ref} className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand to-brand-dark text-white">
           <div className="relative overflow-hidden px-6 py-12 md:px-14 md:py-20">
@@ -208,7 +208,7 @@ export default function Home() {
         <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-on-background antialiased">
           <Header overlay />
 
-          <main className="flex-grow pb-24 md:pb-0">
+          <main className="flex-grow pb-bottom-bar md:pb-0">
             <CinematicHero homestayCount={homestayCount} advance={advance} nextId={hasBanners ? 'offers' : 'stays'} />
 
             {/* Offers & new stays — Admin → Banner Management. Hidden when none is live. */}
@@ -223,7 +223,7 @@ export default function Home() {
 
             {/* Featured homestays */}
             <section id="stays" className="mx-auto max-w-container-max scroll-mt-24 px-margin-mobile py-12 md:px-gutter md:pt-section-padding md:pb-6">
-              <Reveal as="p" className="eyebrow mb-5 md:mb-4">Featured stays</Reveal>
+              <Reveal as="p" className="eyebrow mb-4 max-md:hidden">Featured stays</Reveal>
               <CategoryStrip />
 
               {noStays ? (
@@ -337,7 +337,6 @@ export default function Home() {
           </main>
 
           <Footer />
-          <div className="h-16 md:hidden" />
           <BottomNav />
         </div>
       </MotionConfig>
