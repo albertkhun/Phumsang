@@ -1,94 +1,77 @@
 const asyncHandler = require('express-async-handler');
-const { Op } = require('sequelize');
-const { Booking, Homestay, User } = require('../models');
-const { include } = require('../services/bookingService');
-const { computeBookingAmounts, round2 } = require('../utils/bookingAmounts');
+const { QueryTypes } = require('sequelize');
+const { sequelize } = require('../models');
+const { round2 } = require('../utils/bookingAmounts');
+const { isValidDate, todayIST, startOfMonth } = require('../utils/dates');
 const { sendReport } = require('../services/exportService');
 
 // Business reports for admins (whole platform) and owners (their homestays).
-// Reports cover bookings CONFIRMED in the chosen period (by confirmation date).
-
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
-const todayStr = () => new Date().toISOString().slice(0, 10);
+// Reports cover bookings CONFIRMED in the chosen period (by confirmation
+// date, India time).
+//
+// Totals are added up by MySQL and long lists are read in batches, so a report
+// over many thousands of bookings never sits in memory as a whole: this
+// process shares a small server with everyone who is booking.
 
 // Default period: the last 12 months including this one.
 const resolveRange = (query) => {
-  const to = isDate(query.to) ? query.to : todayStr();
-  let from = query.from;
-  if (!isDate(from)) {
-    const d = new Date(`${to}T00:00:00Z`);
-    d.setUTCMonth(d.getUTCMonth() - 11, 1);
+  const to = isValidDate(query.to) ? query.to : todayIST();
+  let { from } = query;
+  if (!isValidDate(from)) {
+    const d = new Date(`${startOfMonth(to)}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 11);
     from = d.toISOString().slice(0, 10);
   }
   return { from, to };
 };
 
-const loadBookings = (range, extraWhere = {}) =>
-  Booking.findAll({
-    where: {
-      ...extraWhere,
-      status: ['confirmed', 'completed', 'cancelled'],
-      confirmedAt: { [Op.between]: [new Date(`${range.from}T00:00:00Z`), new Date(`${range.to}T23:59:59.999Z`)] },
+// The bookings a report is about. scope: { range, ownerId? }
+const FROM = `
+  FROM bookings b
+  JOIN homestays h ON h.id = b.homestay_id
+ WHERE b.status IN ('confirmed', 'completed', 'cancelled')
+   AND b.confirmed_at BETWEEN :start AND :end`;
+const fromWhere = (scope) => `${FROM}${scope.ownerId ? ' AND h.owner_id = :ownerId' : ''}`;
+
+// An instant as MySQL stores it (UTC). Sequelize would write a Date in a raw
+// query's replacements in this machine's own timezone.
+const utc = (when) => new Date(when).toISOString().slice(0, 19).replace('T', ' ');
+
+const select = (sql, scope, extra = {}) =>
+  sequelize.query(sql, {
+    type: QueryTypes.SELECT,
+    replacements: {
+      start: utc(`${scope.range.from}T00:00:00+05:30`),
+      end: utc(`${scope.range.to}T23:59:59+05:30`),
+      ...(scope.ownerId ? { ownerId: scope.ownerId } : {}),
+      ...extra,
     },
-    include: [
-      include.slots,
-      include.guest(['id', 'fullName', 'phone']),
-      include.homestay(
-        ['id', 'title', 'ownerId', 'dayPrice', 'nightPrice'],
-        [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'plan'] }]
-      ),
-    ],
-    order: [['confirmedAt', 'ASC']],
   });
 
-// Flattens a booking for report rows.
-const row = (b) => {
-  const json = b.toJSON();
-  const a = computeBookingAmounts(json, json.homestay);
-  const live = b.status !== 'cancelled';
-  return {
-    live,
-    bookingId: b.bookingId,
-    confirmedAt: b.confirmedAt,
-    month: (b.confirmedAt || b.createdAt).toISOString().slice(0, 7),
-    stayDate: (json.slots[0] || {}).date,
-    slotsText: json.slots.map((s) => `${s.date} ${s.period}`).join(', '),
-    customer: json.guest.fullName || b.guestName,
-    phone: b.contactPhone,
-    customerKey: b.guestId || `phone:${b.contactPhone}`,
-    hasAccount: !!b.guestId,
-    homestay: (json.homestay && json.homestay.title) || '',
-    homestayId: b.homestayId,
-    owner: (json.homestay && json.homestay.owner && json.homestay.owner.fullName) || '',
-    ownerPhone: (json.homestay && json.homestay.owner && json.homestay.owner.phone) || '',
-    ownerPlan: (json.homestay && json.homestay.owner && json.homestay.owner.plan) || '',
-    ownerId: json.homestay && json.homestay.ownerId,
-    source: b.source,
-    channel: b.channel || '',
-    status: b.status,
-    guests: b.guestCount,
-    slots: json.slots,
-    ...a,
-    advanceOnline: b.source === 'online' && b.paymentStatus === 'paid' ? a.advancePaid : 0,
-    feeTotal: round2(Number(b.platformFee) + Number(b.platformFeeGst)),
-    payoutStatus: b.payoutStatus,
-    payoutPaidAt: b.payoutPaidAt,
-    payoutMethod: b.payoutMethod || '',
-    payoutReference: b.payoutReference || '',
-  };
-};
+// Same rules as computeBookingAmounts (utils/bookingAmounts).
+const PAYABLE = 'GREATEST(b.total_amount - b.discount_amount, 0)';
+const REMAINING = 'GREATEST(b.total_amount - b.discount_amount - b.advance_amount, 0)';
+const FEE = '(b.platform_fee + b.platform_fee_gst)';
+const ONLINE_ADVANCE = "IF(b.source = 'online' AND b.payment_status = 'paid', b.advance_amount, 0)";
+const LIVE = "b.status <> 'cancelled'";
 
 const sum = (rows, key) => round2(rows.reduce((s, r) => s + (Number(r[key]) || 0), 0));
 
-const groupBy = (rows, keyFn) => {
-  const map = new Map();
-  rows.forEach((r) => {
-    const k = keyFn(r);
-    if (!map.has(k)) map.set(k, []);
-    map.get(k).push(r);
-  });
-  return map;
-};
+// One small row per month × source × live/cancelled × payout state × coupon
+// funder: every total on the page is a sum over some of these.
+const loadTotals = async (scope) =>
+  (
+    await select(
+      `SELECT DATE_FORMAT(b.confirmed_at + INTERVAL 330 MINUTE, '%Y-%m') AS month, b.source, ${LIVE} AS live,
+              b.payout_status AS payoutStatus, b.discount_funded_by AS fundedBy,
+              COUNT(*) AS bookings, SUM(${PAYABLE}) AS payable, SUM(b.discount_amount) AS discount,
+              SUM(${ONLINE_ADVANCE}) AS advanceOnline, SUM(b.advance_amount) AS advance, SUM(${REMAINING}) AS remaining,
+              SUM(${FEE}) AS fees, SUM(b.owner_payout_amount) AS payout, SUM(b.guest_count) AS guests
+         ${fromWhere(scope)}
+        GROUP BY month, b.source, live, b.payout_status, b.discount_funded_by`,
+      scope
+    )
+  ).map((r) => ({ ...r, live: !!Number(r.live) }));
 
 const monthsBetween = (from, to) => {
   const out = [];
@@ -101,9 +84,90 @@ const monthsBetween = (from, to) => {
   return out;
 };
 
-const customersSection = (rows) => {
-  const groups = groupBy(rows, (r) => r.customerKey);
+// ── Long lists ──────────────────────────────────────────────────────────────
+
+// Rows shown on screen; Excel and PDF get everything.
+const SCREEN_ROWS = 200;
+const BATCH = 1000;
+
+const bookingRows = async (scope, extraWhere, after, limit) => {
+  const rows = await select(
+    `SELECT b.id, b.booking_id AS bookingId, b.confirmed_at AS confirmedAt, h.title AS homestay,
+            COALESCE(NULLIF(g.full_name, ''), b.guest_name) AS customer, b.contact_phone AS phone,
+            b.source, COALESCE(b.channel, '') AS channel, b.status, b.guest_count AS guests,
+            b.total_amount AS totalAmount, b.discount_amount AS discountAmount, b.discount_funded_by AS discountFundedBy,
+            b.coupon_code AS couponCode, b.advance_amount AS advancePaid, ${REMAINING} AS remainingAmount, ${FEE} AS feeTotal,
+            b.owner_payout_amount AS ownerPayout, b.payout_status AS payoutStatus, b.payout_paid_at AS payoutPaidAt,
+            COALESCE(b.payout_reference, '') AS payoutReference
+       ${fromWhere(scope).replace('FROM bookings b', 'FROM bookings b\n  LEFT JOIN users g ON g.id = b.guest_id')}
+        ${extraWhere ? `AND ${extraWhere}` : ''}
+        ${after ? 'AND (b.confirmed_at < :at OR (b.confirmed_at = :at AND b.id < :id))' : ''}
+      ORDER BY b.confirmed_at DESC, b.id DESC
+      LIMIT ${Number(limit)}`,
+    scope,
+    after ? { at: utc(after.confirmedAt), id: after.id } : {}
+  );
+  if (!rows.length) return rows;
+  const slots = await sequelize.query(
+    'SELECT booking_id AS bookingId, date, period FROM booking_slots WHERE booking_id IN (:ids) ORDER BY date, period',
+    { type: QueryTypes.SELECT, replacements: { ids: rows.map((r) => r.id) } }
+  );
+  const byBooking = new Map();
+  slots.forEach((s) => byBooking.set(s.bookingId, [...(byBooking.get(s.bookingId) || []), `${String(s.date)} ${s.period}`]));
+  return rows.map((r) => ({ ...r, slotsText: (byBooking.get(r.id) || []).join(', ') }));
+};
+
+// A section listing bookings, newest first: `rows` for the screen, `total` in
+// all, and `batches()` for exports.
+const bookingSection = async (scope, { where = '', total, map = (r) => r, ...section }) => {
+  const cut = (r) => {
+    const mapped = map(r);
+    return Object.fromEntries(section.columns.map((c) => [c.key, mapped[c.key]]));
+  };
   return {
+    ...section,
+    total,
+    rows: (await bookingRows(scope, where, null, SCREEN_ROWS)).map(cut),
+    async *batches() {
+      let last = null;
+      for (;;) {
+        // eslint-disable-next-line no-await-in-loop
+        const rows = await bookingRows(scope, where, last, BATCH);
+        if (rows.length) yield rows.map(cut);
+        if (rows.length < BATCH) return;
+        last = rows[rows.length - 1];
+      }
+    },
+  };
+};
+
+// A section whose rows are already in memory (one per homestay, owner or
+// customer): shortened on screen only.
+const listSection = (section) => ({
+  ...section,
+  total: section.rows.length,
+  rows: section.rows.slice(0, SCREEN_ROWS),
+  async *batches() {
+    yield section.rows;
+  },
+});
+
+const customersSection = async (scope) => {
+  const rows = await select(
+    // The name and phone of the latest booking, one row per account (or per
+    // phone number for guests without one).
+    `SELECT x.customer, x.phone, x.guestId IS NOT NULL AS hasAccount, t.bookings, t.value, t.last
+       FROM (SELECT COALESCE(b.guest_id, CONCAT('phone:', b.contact_phone)) AS k, COUNT(*) AS bookings,
+                    SUM(${PAYABLE}) AS value, MAX(b.confirmed_at) AS last,
+                    SUBSTRING_INDEX(GROUP_CONCAT(b.id ORDER BY b.confirmed_at DESC, b.id DESC), ',', 1) AS lastId
+               ${fromWhere(scope)} AND ${LIVE}
+              GROUP BY k) t
+       JOIN (SELECT b.id, b.guest_id AS guestId, b.contact_phone AS phone, COALESCE(NULLIF(g.full_name, ''), b.guest_name) AS customer
+               FROM bookings b LEFT JOIN users g ON g.id = b.guest_id) x ON x.id = t.lastId
+      ORDER BY t.bookings DESC, t.value DESC, t.last DESC`,
+    scope
+  );
+  return listSection({
     key: 'customers',
     title: 'Customers',
     columns: [
@@ -114,68 +178,92 @@ const customersSection = (rows) => {
       { header: 'Booking value', key: 'value', type: 'money', width: 12 },
       { header: 'Last booking', key: 'last', type: 'date', width: 11 },
     ],
-    rows: [...groups.values()]
-      .map((g) => ({
-        customer: g[g.length - 1].customer,
-        phone: g[0].phone,
-        account: g[0].hasAccount ? 'Yes' : 'No',
-        bookings: g.length,
-        value: sum(g, 'payableAmount'),
-        last: g[g.length - 1].confirmedAt,
-      }))
-      .sort((a, b) => b.bookings - a.bookings || b.value - a.value),
-  };
+    rows: rows.map((r) => ({
+      customer: r.customer,
+      phone: r.phone,
+      account: Number(r.hasAccount) ? 'Yes' : 'No',
+      bookings: Number(r.bookings),
+      value: round2(r.value),
+      last: r.last,
+    })),
+  });
 };
 
 const periodLabel = (range) => `Bookings confirmed ${range.from} to ${range.to}`;
 
+const monthlySection = (title, range, live) => ({
+  key: 'monthly',
+  title,
+  columns: [
+    { header: 'Month', key: 'month', width: 9 },
+    { header: 'Bookings', key: 'bookings', type: 'number', width: 8 },
+    { header: 'Online', key: 'online', type: 'number', width: 7 },
+    { header: 'Offline', key: 'offline', type: 'number', width: 7 },
+    { header: 'Booking value', key: 'value', type: 'money', width: 12 },
+    { header: 'Guests', key: 'guests', type: 'number', width: 7 },
+  ],
+  rows: monthsBetween(range.from, range.to).map((month) => {
+    const g = live.filter((r) => r.month === month);
+    return {
+      month,
+      bookings: sum(g, 'bookings'),
+      online: sum(g.filter((r) => r.source === 'online'), 'bookings'),
+      offline: sum(g.filter((r) => r.source === 'offline'), 'bookings'),
+      value: sum(g, 'payable'),
+      guests: sum(g, 'guests'),
+    };
+  }),
+});
+
 // ── Admin ──────────────────────────────────────────────────────────────────
 
 const buildAdminReport = async (range) => {
-  const all = (await loadBookings(range)).map(row);
+  const scope = { range };
+  const [all, homestays, owners, periods, customers] = await Promise.all([
+    loadTotals(scope),
+    select(
+      `SELECT MAX(h.title) AS homestay, MAX(o.full_name) AS owner, COUNT(*) AS bookings,
+              SUM(b.source = 'online') AS online, SUM(b.source = 'offline') AS offline,
+              SUM(${PAYABLE}) AS value, SUM(${ONLINE_ADVANCE}) AS advance
+         ${FROM.replace('JOIN homestays h ON h.id = b.homestay_id', 'JOIN homestays h ON h.id = b.homestay_id\n  JOIN users o ON o.id = h.owner_id')} AND ${LIVE}
+        GROUP BY h.id ORDER BY bookings DESC, value DESC`,
+      scope
+    ),
+    select(
+      `SELECT MAX(o.full_name) AS owner, MAX(o.phone) AS phone, MAX(o.plan) AS plan, COUNT(*) AS bookings, SUM(${PAYABLE}) AS value,
+              SUM(IF(b.payout_status = 'pending', b.owner_payout_amount, 0)) AS pending,
+              SUM(IF(b.payout_status = 'paid', b.owner_payout_amount, 0)) AS paid
+         ${FROM.replace('JOIN homestays h ON h.id = b.homestay_id', 'JOIN homestays h ON h.id = b.homestay_id\n  JOIN users o ON o.id = h.owner_id')} AND ${LIVE}
+        GROUP BY o.id ORDER BY bookings DESC, value DESC`,
+      scope
+    ),
+    select(
+      `SELECT s.period, COUNT(*) AS slots
+         ${FROM.replace('FROM bookings b', 'FROM bookings b\n  JOIN booking_slots s ON s.booking_id = b.id')} AND ${LIVE}
+        GROUP BY s.period`,
+      scope
+    ),
+    customersSection(scope),
+  ]);
+
   const live = all.filter((r) => r.live);
   const online = live.filter((r) => r.source === 'online');
   const offline = live.filter((r) => r.source === 'offline');
+  const liveCount = sum(live, 'bookings');
 
   const summary = [
-    { label: 'Bookings', value: live.length, type: 'number' },
-    { label: 'Online bookings', value: online.length, type: 'number' },
-    { label: 'Offline bookings', value: offline.length, type: 'number' },
-    { label: 'Cancelled', value: all.length - live.length, type: 'number' },
-    { label: 'Booking value (after discounts)', value: sum(live, 'payableAmount'), type: 'money' },
-    { label: 'Coupon discounts', value: sum(live, 'discountAmount'), type: 'money' },
+    { label: 'Bookings', value: liveCount, type: 'number' },
+    { label: 'Online bookings', value: sum(online, 'bookings'), type: 'number' },
+    { label: 'Offline bookings', value: sum(offline, 'bookings'), type: 'number' },
+    { label: 'Cancelled', value: sum(all, 'bookings') - liveCount, type: 'number' },
+    { label: 'Booking value (after discounts)', value: sum(live, 'payable'), type: 'money' },
+    { label: 'Coupon discounts', value: sum(live, 'discount'), type: 'money' },
     { label: 'Advance collected online', value: sum(all, 'advanceOnline'), type: 'money' },
-    { label: 'Platform fees (incl. GST)', value: sum(online, 'feeTotal'), type: 'money' },
-    { label: 'Owner payouts pending', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'), type: 'money' },
-    { label: 'Owner payouts paid', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'), type: 'money' },
+    { label: 'Platform fees (incl. GST)', value: sum(online, 'fees'), type: 'money' },
+    { label: 'Owner payouts pending', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'payout'), type: 'money' },
+    { label: 'Owner payouts paid', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'payout'), type: 'money' },
     { label: 'Guests hosted', value: sum(live, 'guests'), type: 'number' },
   ];
-
-  const byMonth = groupBy(live, (r) => r.month);
-  const allByMonth = groupBy(all, (r) => r.month);
-  const monthly = {
-    key: 'monthly',
-    title: 'Monthly booking trends',
-    columns: [
-      { header: 'Month', key: 'month', width: 9 },
-      { header: 'Bookings', key: 'bookings', type: 'number', width: 8 },
-      { header: 'Online', key: 'online', type: 'number', width: 7 },
-      { header: 'Offline', key: 'offline', type: 'number', width: 7 },
-      { header: 'Booking value', key: 'value', type: 'money', width: 12 },
-      { header: 'Guests', key: 'guests', type: 'number', width: 7 },
-    ],
-    rows: monthsBetween(range.from, range.to).map((m) => {
-      const g = byMonth.get(m) || [];
-      return {
-        month: m,
-        bookings: g.length,
-        online: g.filter((r) => r.source === 'online').length,
-        offline: g.filter((r) => r.source === 'offline').length,
-        value: sum(g, 'payableAmount'),
-        guests: sum(g, 'guests'),
-      };
-    }),
-  };
 
   const advance = {
     key: 'advance',
@@ -188,21 +276,23 @@ const buildAdminReport = async (range) => {
       { header: 'Owner payouts', key: 'payouts', type: 'money', width: 12 },
       { header: 'Payouts pending', key: 'pending', type: 'money', width: 12 },
     ],
-    rows: monthsBetween(range.from, range.to).map((m) => {
-      const g = (allByMonth.get(m) || []).filter((r) => r.source === 'online');
+    rows: monthsBetween(range.from, range.to).map((month) => {
+      const g = all.filter((r) => r.month === month && r.source === 'online');
       const liveG = g.filter((r) => r.live);
       return {
-        month: m,
+        month,
         collected: sum(g, 'advanceOnline'),
-        fees: sum(liveG, 'feeTotal'),
-        funded: sum(liveG.filter((r) => r.discountFundedBy === 'platform'), 'discountAmount'),
-        payouts: sum(liveG, 'ownerPayout'),
-        pending: sum(liveG.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'),
+        fees: sum(liveG, 'fees'),
+        funded: sum(liveG.filter((r) => r.fundedBy === 'platform'), 'discount'),
+        payouts: sum(liveG, 'payout'),
+        pending: sum(liveG.filter((r) => r.payoutStatus === 'pending'), 'payout'),
       };
     }),
   };
 
-  const byHomestay = {
+  const numbers = (r, keys) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, round2(r[k])])) });
+
+  const byHomestay = listSection({
     key: 'homestays',
     title: 'Homestay-wise bookings',
     columns: [
@@ -214,20 +304,10 @@ const buildAdminReport = async (range) => {
       { header: 'Booking value', key: 'value', type: 'money', width: 12 },
       { header: 'Advance collected', key: 'advance', type: 'money', width: 12 },
     ],
-    rows: [...groupBy(live, (r) => r.homestayId).values()]
-      .map((g) => ({
-        homestay: g[0].homestay,
-        owner: g[0].owner,
-        bookings: g.length,
-        online: g.filter((r) => r.source === 'online').length,
-        offline: g.filter((r) => r.source === 'offline').length,
-        value: sum(g, 'payableAmount'),
-        advance: sum(g, 'advanceOnline'),
-      }))
-      .sort((a, b) => b.bookings - a.bookings),
-  };
+    rows: homestays.map((r) => numbers(r, ['bookings', 'online', 'offline', 'value', 'advance'])),
+  });
 
-  const byOwner = {
+  const byOwner = listSection({
     key: 'owners',
     title: 'Owner-wise bookings',
     columns: [
@@ -239,18 +319,10 @@ const buildAdminReport = async (range) => {
       { header: 'Payouts pending', key: 'pending', type: 'money', width: 12 },
       { header: 'Payouts paid', key: 'paid', type: 'money', width: 12 },
     ],
-    rows: [...groupBy(live, (r) => r.ownerId).values()]
-      .map((g) => ({
-        owner: g[0].owner,
-        phone: g[0].ownerPhone,
-        plan: g[0].ownerPlan === 'pro' ? 'Pro' : 'Basic',
-        bookings: g.length,
-        value: sum(g, 'payableAmount'),
-        pending: sum(g.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'),
-        paid: sum(g.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'),
-      }))
-      .sort((a, b) => b.bookings - a.bookings),
-  };
+    rows: owners.map((r) => ({ ...numbers(r, ['bookings', 'value', 'pending', 'paid']), plan: r.plan === 'pro' ? 'Pro' : 'Basic' })),
+  });
+
+  const share = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : '0%');
 
   const onlineVsOffline = {
     key: 'sources',
@@ -267,14 +339,14 @@ const buildAdminReport = async (range) => {
       ['Offline (owner)', offline],
     ].map(([source, g]) => ({
       source,
-      bookings: g.length,
-      share: live.length ? `${Math.round((g.length / live.length) * 100)}%` : '0%',
-      value: sum(g, 'payableAmount'),
+      bookings: sum(g, 'bookings'),
+      share: share(sum(g, 'bookings'), liveCount),
+      value: sum(g, 'payable'),
       guests: sum(g, 'guests'),
     })),
   };
 
-  const slots = live.flatMap((r) => r.slots);
+  const slotCount = sum(periods, 'slots');
   const dayVsNight = {
     key: 'periods',
     title: 'Day vs night bookings',
@@ -284,18 +356,15 @@ const buildAdminReport = async (range) => {
       { header: 'Share', key: 'share', width: 7 },
     ],
     rows: ['day', 'night'].map((p) => {
-      const n = slots.filter((s) => s.period === p).length;
-      return {
-        period: p === 'day' ? 'Day stay' : 'Night stay',
-        slots: n,
-        share: slots.length ? `${Math.round((n / slots.length) * 100)}%` : '0%',
-      };
+      const n = sum(periods.filter((r) => r.period === p), 'slots');
+      return { period: p === 'day' ? 'Day stay' : 'Night stay', slots: n, share: share(n, slotCount) };
     }),
   };
 
-  const bookings = {
+  const bookings = await bookingSection(scope, {
     key: 'bookings',
     title: 'Booking report',
+    total: sum(all, 'bookings'),
     columns: [
       { header: 'Booking ID', key: 'bookingId', width: 20 },
       { header: 'Confirmed', key: 'confirmedAt', type: 'datetime', width: 13 },
@@ -311,15 +380,16 @@ const buildAdminReport = async (range) => {
       { header: 'Advance', key: 'advancePaid', type: 'money', width: 8 },
       { header: 'Remaining', key: 'remainingAmount', type: 'money', width: 9 },
     ],
-    rows: [...all].reverse(),
-  };
+  });
 
   return {
     title: 'Platform report',
     subtitle: periodLabel(range),
     range,
     summary,
-    sections: [monthly, advance, onlineVsOffline, dayVsNight, byHomestay, byOwner, customersSection(live), bookings],
+    sections: [
+      monthlySection('Monthly booking trends', range, live), advance, onlineVsOffline, dayVsNight, byHomestay, byOwner, customers, bookings,
+    ],
   };
 };
 
@@ -334,115 +404,94 @@ const getAdminReport = asyncHandler(async (req, res) => {
 // ── Owner ──────────────────────────────────────────────────────────────────
 
 const buildOwnerReport = async (ownerId, range) => {
-  const homestayIds = (await Homestay.findAll({ where: { ownerId }, attributes: ['id'], raw: true })).map((h) => h.id);
-  const all = (await loadBookings(range, { homestayId: homestayIds })).map(row);
+  const scope = { range, ownerId };
+  const [all, customers] = await Promise.all([loadTotals(scope), customersSection(scope)]);
   const live = all.filter((r) => r.live);
   const online = live.filter((r) => r.source === 'online');
   const offline = live.filter((r) => r.source === 'offline');
+  const liveCount = sum(live, 'bookings');
 
   const summary = [
-    { label: 'Bookings', value: live.length, type: 'number' },
-    { label: 'Online bookings', value: online.length, type: 'number' },
-    { label: 'Offline bookings', value: offline.length, type: 'number' },
-    { label: 'Cancelled', value: all.length - live.length, type: 'number' },
-    { label: 'Booking value (after discounts)', value: sum(live, 'payableAmount'), type: 'money' },
-    { label: 'To collect at homestay', value: sum(live, 'remainingAmount'), type: 'money' },
-    { label: 'Advance received offline', value: sum(offline, 'advancePaid'), type: 'money' },
-    { label: 'Payout due from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'), type: 'money' },
-    { label: 'Payout received from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'), type: 'money' },
+    { label: 'Bookings', value: liveCount, type: 'number' },
+    { label: 'Online bookings', value: sum(online, 'bookings'), type: 'number' },
+    { label: 'Offline bookings', value: sum(offline, 'bookings'), type: 'number' },
+    { label: 'Cancelled', value: sum(all, 'bookings') - liveCount, type: 'number' },
+    { label: 'Booking value (after discounts)', value: sum(live, 'payable'), type: 'money' },
+    { label: 'To collect at homestay', value: sum(live, 'remaining'), type: 'money' },
+    { label: 'Advance received offline', value: sum(offline, 'advance'), type: 'money' },
+    { label: 'Payout due from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'pending'), 'payout'), type: 'money' },
+    { label: 'Payout received from Phumsang', value: sum(online.filter((r) => r.payoutStatus === 'paid'), 'payout'), type: 'money' },
     { label: 'Guests hosted', value: sum(live, 'guests'), type: 'number' },
   ];
 
-  const byMonth = groupBy(live, (r) => r.month);
-  const monthly = {
-    key: 'monthly',
-    title: 'Monthly bookings',
-    columns: [
-      { header: 'Month', key: 'month', width: 9 },
-      { header: 'Bookings', key: 'bookings', type: 'number', width: 8 },
-      { header: 'Online', key: 'online', type: 'number', width: 7 },
-      { header: 'Offline', key: 'offline', type: 'number', width: 7 },
-      { header: 'Booking value', key: 'value', type: 'money', width: 12 },
-      { header: 'Guests', key: 'guests', type: 'number', width: 7 },
-    ],
-    rows: monthsBetween(range.from, range.to).map((m) => {
-      const g = byMonth.get(m) || [];
-      return {
-        month: m,
-        bookings: g.length,
-        online: g.filter((r) => r.source === 'online').length,
-        offline: g.filter((r) => r.source === 'offline').length,
-        value: sum(g, 'payableAmount'),
-        guests: sum(g, 'guests'),
-      };
+  const [bookings, payments, offlineSection] = await Promise.all([
+    bookingSection(scope, {
+      key: 'bookings',
+      title: 'Booking report',
+      total: sum(all, 'bookings'),
+      columns: [
+        { header: 'Booking ID', key: 'bookingId', width: 20 },
+        { header: 'Stay', key: 'slotsText', width: 16 },
+        { header: 'Homestay', key: 'homestay', width: 14 },
+        { header: 'Customer', key: 'customer', width: 13 },
+        { header: 'Phone', key: 'phone', width: 12 },
+        { header: 'Source', key: 'source', width: 7 },
+        { header: 'Status', key: 'status', width: 9 },
+        { header: 'Guests', key: 'guests', type: 'number', width: 6 },
+        { header: 'Total', key: 'totalAmount', type: 'money', width: 9 },
+        { header: 'Discount', key: 'discountAmount', type: 'money', width: 8 },
+        { header: 'Advance', key: 'advancePaid', type: 'money', width: 8 },
+        { header: 'To collect', key: 'remainingAmount', type: 'money', width: 9 },
+      ],
     }),
-  };
-
-  const bookings = {
-    key: 'bookings',
-    title: 'Booking report',
-    columns: [
-      { header: 'Booking ID', key: 'bookingId', width: 20 },
-      { header: 'Stay', key: 'slotsText', width: 16 },
-      { header: 'Homestay', key: 'homestay', width: 14 },
-      { header: 'Customer', key: 'customer', width: 13 },
-      { header: 'Phone', key: 'phone', width: 12 },
-      { header: 'Source', key: 'source', width: 7 },
-      { header: 'Status', key: 'status', width: 9 },
-      { header: 'Guests', key: 'guests', type: 'number', width: 6 },
-      { header: 'Total', key: 'totalAmount', type: 'money', width: 9 },
-      { header: 'Discount', key: 'discountAmount', type: 'money', width: 8 },
-      { header: 'Advance', key: 'advancePaid', type: 'money', width: 8 },
-      { header: 'To collect', key: 'remainingAmount', type: 'money', width: 9 },
-    ],
-    rows: [...all].reverse(),
-  };
-
-  const payments = {
-    key: 'payments',
-    title: 'Payments & payouts (online bookings)',
-    columns: [
-      { header: 'Booking ID', key: 'bookingId', width: 20 },
-      { header: 'Confirmed', key: 'confirmedAt', type: 'datetime', width: 13 },
-      { header: 'Advance paid online', key: 'advancePaid', type: 'money', width: 11 },
-      { header: 'Platform fee + GST', key: 'feeTotal', type: 'money', width: 11 },
-      { header: 'Coupon', key: 'couponText', width: 14 },
-      { header: 'Payout to you', key: 'ownerPayout', type: 'money', width: 10 },
-      { header: 'Payout status', key: 'payoutStatus', width: 9 },
-      { header: 'Paid on', key: 'payoutPaidAt', type: 'date', width: 9 },
-      { header: 'Reference', key: 'payoutReference', width: 12 },
-    ],
-    rows: [...online].reverse().map((r) => ({
-      ...r,
-      couponText: r.discountAmount
-        ? `${r.couponCode || ''} −${r.discountAmount} (${r.discountFundedBy === 'platform' ? 'Phumsang' : 'you'})`
-        : '',
-    })),
-  };
-
-  const offlineSection = {
-    key: 'offline',
-    title: 'Offline bookings',
-    columns: [
-      { header: 'Booking ID', key: 'bookingId', width: 20 },
-      { header: 'Stay', key: 'slotsText', width: 16 },
-      { header: 'Customer', key: 'customer', width: 13 },
-      { header: 'Phone', key: 'phone', width: 12 },
-      { header: 'Channel', key: 'channel', width: 9 },
-      { header: 'Guests', key: 'guests', type: 'number', width: 6 },
-      { header: 'Total', key: 'totalAmount', type: 'money', width: 9 },
-      { header: 'Advance received', key: 'advancePaid', type: 'money', width: 10 },
-      { header: 'To collect', key: 'remainingAmount', type: 'money', width: 9 },
-    ],
-    rows: [...offline].reverse(),
-  };
+    bookingSection(scope, {
+      key: 'payments',
+      title: 'Payments & payouts (online bookings)',
+      where: `${LIVE} AND b.source = 'online'`,
+      total: sum(online, 'bookings'),
+      columns: [
+        { header: 'Booking ID', key: 'bookingId', width: 20 },
+        { header: 'Confirmed', key: 'confirmedAt', type: 'datetime', width: 13 },
+        { header: 'Advance paid online', key: 'advancePaid', type: 'money', width: 11 },
+        { header: 'Platform fee + GST', key: 'feeTotal', type: 'money', width: 11 },
+        { header: 'Coupon', key: 'couponText', width: 14 },
+        { header: 'Payout to you', key: 'ownerPayout', type: 'money', width: 10 },
+        { header: 'Payout status', key: 'payoutStatus', width: 9 },
+        { header: 'Paid on', key: 'payoutPaidAt', type: 'date', width: 9 },
+        { header: 'Reference', key: 'payoutReference', width: 12 },
+      ],
+      map: (r) => ({
+        ...r,
+        couponText: Number(r.discountAmount)
+          ? `${r.couponCode || ''} −${r.discountAmount} (${r.discountFundedBy === 'platform' ? 'Phumsang' : 'you'})`
+          : '',
+      }),
+    }),
+    bookingSection(scope, {
+      key: 'offline',
+      title: 'Offline bookings',
+      where: `${LIVE} AND b.source = 'offline'`,
+      total: sum(offline, 'bookings'),
+      columns: [
+        { header: 'Booking ID', key: 'bookingId', width: 20 },
+        { header: 'Stay', key: 'slotsText', width: 16 },
+        { header: 'Customer', key: 'customer', width: 13 },
+        { header: 'Phone', key: 'phone', width: 12 },
+        { header: 'Channel', key: 'channel', width: 9 },
+        { header: 'Guests', key: 'guests', type: 'number', width: 6 },
+        { header: 'Total', key: 'totalAmount', type: 'money', width: 9 },
+        { header: 'Advance received', key: 'advancePaid', type: 'money', width: 10 },
+        { header: 'To collect', key: 'remainingAmount', type: 'money', width: 9 },
+      ],
+    }),
+  ]);
 
   return {
     title: 'Owner report',
     subtitle: periodLabel(range),
     range,
     summary,
-    sections: [monthly, bookings, payments, customersSection(live), offlineSection],
+    sections: [monthlySection('Monthly bookings', range, live), bookings, payments, customers, offlineSection],
   };
 };
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { getMyHomestays, getOwnerCalendar, updateOwnerSlot, createOfflineBooking } from '../../api/ownerApi';
 import { localDateStr as toDateStr } from '../../utils/format';
 
@@ -29,19 +29,27 @@ export default function useCalendarFlow() {
     return dates;
   }, [rangeStart]);
 
+  // Only the latest request may fill the calendar, so a late reply for the
+  // previous homestay or month is never shown under the current one.
+  const calendarRequest = useRef(0);
   const loadCalendar = useCallback((id, dates) => {
     if (!id) return;
+    calendarRequest.current += 1;
+    const request = calendarRequest.current;
+    const isLatest = () => request === calendarRequest.current;
     setCalendarLoading(true);
+    setError('');
     getOwnerCalendar(id, dates[0], dates[dates.length - 1])
       .then((res) => {
+        if (!isLatest()) return;
         const map = {};
         res.data.slots.forEach((s) => {
           map[s.date] = s;
         });
         setSlotsByDate(map);
       })
-      .catch((err) => setError(err.message))
-      .finally(() => setCalendarLoading(false));
+      .catch((err) => isLatest() && setError(err.message))
+      .finally(() => isLatest() && setCalendarLoading(false));
   }, []);
 
   // Load the owner's homestays once.

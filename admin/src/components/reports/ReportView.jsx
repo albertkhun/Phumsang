@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { inr2 } from '../../utils/format';
+import { inr2, localDateStr as iso } from '../../utils/format';
 
 // Renders report JSON from the backend: { summary: [...], sections: [{ key, title, columns, rows }] }.
 // The same structure is exported to Excel/PDF on the server.
@@ -130,11 +130,15 @@ function roundedTop(x, yTop, w, h, r) {
 export function ReportTable({ section, limit = 50 }) {
   const [all, setAll] = useState(false);
   const rows = all ? section.rows : section.rows.slice(0, limit);
+  // Long lists arrive cut to their first rows; `total` is the real count and
+  // the Excel/PDF export has them all.
+  const total = section.total ?? section.rows.length;
+  const cut = total > section.rows.length;
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between px-4 pt-4 md:px-5">
         <h3 className="font-semibold text-lg text-ink-900">{section.title}</h3>
-        <span className="text-xs text-ink-500">{section.rows.length} rows</span>
+        <span className="text-xs text-ink-500">{total.toLocaleString('en-IN')} rows</span>
       </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -163,16 +167,20 @@ export function ReportTable({ section, limit = 50 }) {
           </tbody>
         </table>
       </div>
+      {cut && (all || section.rows.length <= limit) && (
+        <p className="border-t border-line px-4 py-2.5 text-center text-xs text-ink-500">
+          Showing the first {section.rows.length} of {total.toLocaleString('en-IN')}. Export to Excel or PDF for the full list.
+        </p>
+      )}
       {section.rows.length > limit && (
         <button className="w-full border-t border-line py-2.5 text-sm font-medium text-lake-700" onClick={() => setAll((a) => !a)}>
-          {all ? 'Show fewer' : `Show all ${section.rows.length}`}
+          {all ? 'Show fewer' : cut ? `Show first ${section.rows.length}` : `Show all ${section.rows.length}`}
         </button>
       )}
     </section>
   );
 }
 
-const iso = (d) => d.toISOString().slice(0, 10);
 export const PRESETS = {
   month: () => { const d = new Date(); return { from: `${iso(d).slice(0, 8)}01`, to: iso(d) }; },
   quarter: () => { const d = new Date(); const f = new Date(d); f.setMonth(f.getMonth() - 2, 1); return { from: iso(f), to: iso(d) }; },

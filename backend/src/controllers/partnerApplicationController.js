@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
+const { pageOf } = require('../utils/paging');
 const { sequelize, PartnerApplication, User, Homestay } = require('../models');
 const { isUnclaimed } = require('../models/User');
 const { createManagedOwner } = require('../services/ownerAccountService');
@@ -100,7 +101,12 @@ const listApplications = asyncHandler(async (req, res) => {
     ];
   }
   const [applications, counts] = await Promise.all([
-    PartnerApplication.findAll({ where, include: withPeople, order: [['createdAt', 'DESC']] }),
+    PartnerApplication.findAll({
+      where,
+      include: withPeople,
+      order: [['createdAt', 'DESC'], ['id', 'DESC']],
+      ...pageOf(req.query, 200),
+    }),
     PartnerApplication.count({ group: ['status'] }),
   ]);
   return success(res, 200, 'Applications fetched.', {

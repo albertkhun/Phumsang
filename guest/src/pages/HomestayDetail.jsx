@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
@@ -33,6 +33,8 @@ function toISODate(date) {
   return `${y}-${m}-${d}`;
 }
 
+const isFree = (status) => status !== 'booked' && status !== 'closed';
+
 function buildDateStrip(startDate, length) {
   const dates = [];
 
@@ -66,6 +68,7 @@ function HomestayDetailPage({ slug }) {
   const [isFavorite, setIsFavorite] = useState(false);
 
   const [availability, setAvailability] = useState({});
+  const mountedRef = useRef(true);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedType, setSelectedType] = useState('day');
   const [showCalendar, setShowCalendar] = useState(false);
@@ -124,43 +127,58 @@ function HomestayDetailPage({ slug }) {
   /* ============================================================
      AVAILABILITY
      ============================================================ */
-  useEffect(() => {
-    const from = toISODate(dateStrip[0]);
-    const to = toISODate(dateStrip[dateStrip.length - 1]);
-
-    getAvailability(slug, from, to)
-      .then((res) => {
+  // Adds the availability of these dates to what is already loaded. A failed
+  // request is tried twice more, since without it every date looks free.
+  // (Checkout always checks again on the server.)
+  const loadAvailability = useCallback(async (from, to) => {
+    for (let attempt = 0; mountedRef.current; attempt += 1) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const res = await getAvailability(slug, from, to);
         const map = {};
-
-        res.data.slots.forEach((s) => {
+        (res.data.slots || []).forEach((s) => {
           map[s.date] = {
             day: s.day?.status || 'available',
             night: s.night?.status || 'available',
           };
         });
-
-        setAvailability(map);
-
-        const firstOpen = dateStrip.find((d) => {
-          const iso = toISODate(d);
-
-          const dayStatus = map[iso]?.day || 'available';
-          const nightStatus = map[iso]?.night || 'available';
-
-          return (
-            dayStatus === 'available' ||
-            nightStatus === 'available'
-          );
-        });
-
-        setSelectedDate(
-          toISODate(firstOpen || dateStrip[0])
-        );
-      })
-      .catch(() => {});
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (mountedRef.current) setAvailability((prev) => ({ ...prev, ...map }));
+        return map;
+      } catch (err) {
+        const refused = err.statusCode >= 400 && err.statusCode < 500 && err.statusCode !== 429;
+        if (refused || attempt >= 2) return null;
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => { setTimeout(resolve, 1500 * (attempt + 1)); });
+      }
+    }
+    return null;
   }, [slug]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    loadAvailability(toISODate(dateStrip[0]), toISODate(dateStrip[dateStrip.length - 1])).then((map) => {
+      if (!map || !mountedRef.current) return;
+      const firstOpen = dateStrip.find((d) => {
+        const status = map[toISODate(d)];
+        return !status || isFree(status.day) || isFree(status.night);
+      });
+      // Keep a date the guest already picked while this was loading.
+      setSelectedDate((current) => current || toISODate(firstOpen || dateStrip[0]));
+    });
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [loadAvailability, dateStrip]);
+
+  // When only one stay type is free on the chosen date, select that one.
+  useEffect(() => {
+    const status = selectedDate && availability[selectedDate];
+    if (!status) return;
+    setSelectedType((type) => {
+      const other = type === 'day' ? 'night' : 'day';
+      return !isFree(status[type]) && isFree(status[other]) ? other : type;
+    });
+  }, [selectedDate, availability]);
 
   /* ============================================================
      FAVORITE
@@ -223,24 +241,7 @@ function HomestayDetailPage({ slug }) {
     const inStrip = dateStrip.some((d) => toISODate(d) === iso);
 
     // Dates outside the strip have no availability loaded yet
-    if (!inStrip) {
-      getAvailability(slug, iso, iso)
-        .then((res) => {
-          setAvailability((prev) => {
-            const next = { ...prev };
-
-            (res.data.slots || []).forEach((s) => {
-              next[s.date] = {
-                day: s.day?.status || 'available',
-                night: s.night?.status || 'available',
-              };
-            });
-
-            return next;
-          });
-        })
-        .catch(() => {});
-    }
+    if (!inStrip) loadAvailability(iso, iso);
   };
 
   /* ============================================================

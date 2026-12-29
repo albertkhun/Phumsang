@@ -22,6 +22,8 @@ export const createOwnerInvite = (body) => apiClient.post('/admin/partner-applic
 
 // 3. Homestay Management
 export const listAllHomestays = (params) => apiClient.get('/admin/homestays', { params: clean(params) });
+// Every homestay, with only what a picker needs (title, prices, status).
+export const listHomestayOptions = () => apiClient.get('/admin/homestays', { params: { view: 'options' } });
 export const getHomestay = (id) => apiClient.get(`/admin/homestays/${id}`);
 export const updateHomestay = (id, data) => apiClient.put(`/admin/homestays/${id}`, data);
 export const setHomestayStatus = (id, status) => apiClient.patch(`/admin/homestays/${id}/status`, { status });

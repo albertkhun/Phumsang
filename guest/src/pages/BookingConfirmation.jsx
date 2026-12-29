@@ -75,8 +75,8 @@ export default function BookingConfirmation() {
      ============================================================ */
 
   useEffect(() => {
-    if (!homestayId) {
-      setError('Missing homestay selection.');
+    if (!homestayId || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) {
+      setError(homestayId ? 'Choose a date on the homestay page first.' : 'Missing homestay selection.');
       setLoading(false);
       return;
     }
@@ -87,6 +87,9 @@ export default function BookingConfirmation() {
       .then((res) => {
         if (!cancelled) {
           setHomestay(res.data);
+          // The default of 4 may be more than this homestay takes.
+          const max = res.data.maxGuests;
+          if (max) setGuestCount((count) => Math.min(count, max));
         }
       })
       .catch((err) => {
@@ -103,7 +106,7 @@ export default function BookingConfirmation() {
     return () => {
       cancelled = true;
     };
-  }, [homestayId]);
+  }, [homestayId, date]);
 
   /* ============================================================
      PAYU AUTO SUBMIT
@@ -114,6 +117,18 @@ export default function BookingConfirmation() {
       payuFormRef.current.submit();
     }
   }, [payuData]);
+
+  // Coming back from PayU with the browser's Back button can restore this
+  // page exactly as it was left: make Pay usable again.
+  useEffect(() => {
+    const onPageShow = (e) => {
+      if (!e.persisted) return;
+      setPayuData(null);
+      setSubmitting(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   /* ============================================================
      CALCULATIONS
@@ -171,34 +186,49 @@ export default function BookingConfirmation() {
       : {}),
   });
 
+  // The code applied or being checked, and which check is the latest: a reply
+  // for an earlier guest count or a removed coupon is ignored.
+  const activeCodeRef = useRef('');
+  const couponCheckRef = useRef(0);
+
   const applyCoupon = async (codeArg) => {
     const code = String(codeArg ?? couponInput).trim().toUpperCase();
     if (!code) {
       setCouponError('Enter a coupon code.');
       return;
     }
+    activeCodeRef.current = code;
+    couponCheckRef.current += 1;
+    const check = couponCheckRef.current;
+    const isLatest = () => check === couponCheckRef.current;
     setCouponBusy(true);
     setCouponError('');
     try {
       const res = await validateCoupon(couponRequest(code));
+      if (!isLatest()) return;
       setCoupon(res.data);
       setCouponInput(res.data.couponCode);
     } catch (err) {
+      if (!isLatest()) return;
+      activeCodeRef.current = '';
       setCoupon(null);
       setCouponError(err.message || 'This coupon cannot be used.');
     } finally {
-      setCouponBusy(false);
+      if (isLatest()) setCouponBusy(false);
     }
   };
 
   const removeCoupon = () => {
+    activeCodeRef.current = '';
+    couponCheckRef.current += 1;
+    setCouponBusy(false);
     setCoupon(null);
     setCouponError('');
   };
 
   // Guest count changes the total, so re-check an applied coupon.
   useEffect(() => {
-    if (coupon) applyCoupon(coupon.couponCode);
+    if (activeCodeRef.current) applyCoupon(activeCodeRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guestCount]);
 

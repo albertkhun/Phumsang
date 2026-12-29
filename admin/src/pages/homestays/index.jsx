@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listAllHomestays, setHomestayStatus } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, useDebounced } from '../../components/ui';
+import { Page, SearchInput, FilterPills, DataList, Badge, LoadMore, useDebounced } from '../../components/ui';
+import usePagedList from '../../hooks/usePagedList';
 import { inr } from '../../utils/format';
 import { cldUrl } from '../../utils/image';
 
@@ -9,29 +10,23 @@ export default function Homestays() {
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
   const debouncedQ = useDebounced(q);
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const params = useMemo(() => ({ status, q: debouncedQ }), [status, debouncedQ]);
+  const { rows, setRows, loading, loadingMore, error: loadError, hasMore, loadMore } = usePagedList(listAllHomestays, params);
+  const [toggleError, setToggleError] = useState('');
+  const error = loadError || toggleError;
   const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
-
-  const load = useCallback(() => {
-    setLoading(true);
-    listAllHomestays({ status, q: debouncedQ })
-      .then((res) => setRows(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [status, debouncedQ]);
-  useEffect(load, [load]);
 
   const toggle = async (e, h) => {
     e.stopPropagation();
     setTogglingId(h._id);
+    setToggleError('');
+    const next = h.status === 'active' ? 'inactive' : 'active';
     try {
-      await setHomestayStatus(h._id, h.status === 'active' ? 'inactive' : 'active');
-      load();
+      await setHomestayStatus(h._id, next);
+      setRows((prev) => prev.map((r) => (r._id === h._id ? { ...r, status: next } : r)));
     } catch (err) {
-      setError(err.message);
+      setToggleError(err.message);
     } finally {
       setTogglingId(null);
     }
@@ -93,6 +88,7 @@ export default function Homestays() {
             </div>
           )}
         />
+        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
       </div>
     </Page>
   );

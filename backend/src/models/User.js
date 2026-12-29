@@ -115,7 +115,7 @@ User.init(
     sequelize,
     modelName: 'User',
     tableName: 'users',
-    indexes: [{ fields: ['role'] }],
+    indexes: [{ fields: ['role'] }, { fields: ['role', 'created_at'] }],
   }
 );
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listBanners, createBanner, updateBanner, setBannerStatus, reorderBanners, deleteBanner, listAllHomestays, listCoupons } from '../../api/adminApi';
+import { listBanners, createBanner, updateBanner, setBannerStatus, reorderBanners, deleteBanner, listHomestayOptions, listCoupons } from '../../api/adminApi';
 import { Page, Badge, Modal, Field, Notice, FilterPills } from '../../components/ui';
 import EmptyState from '../../components/common/EmptyState';
 import Icon from '../../components/common/Icon';
@@ -159,7 +159,7 @@ function BannerForm({ banner, onClose, onSaved }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listAllHomestays().then((res) => setHomestays(res.data)).catch(() => {});
+    listHomestayOptions().then((res) => setHomestays(res.data)).catch(() => {});
     listCoupons().then((res) => setCoupons(res.data)).catch(() => {});
   }, []);
 

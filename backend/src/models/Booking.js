@@ -220,6 +220,10 @@ Booking.init(
       { fields: ['coupon_id'] },
       { fields: ['payout_status'] },
       { fields: ['source', 'status', 'created_at'] },
+      // Admin lists (newest first), payments, reports and lookups by phone.
+      { fields: ['created_at'] },
+      { fields: ['confirmed_at'] },
+      { fields: ['contact_phone'] },
     ],
   }
 );

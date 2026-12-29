@@ -80,6 +80,12 @@ const start = async () => {
   server = app.listen(env.port, () => {
     console.log(`[server] Phumsang backend running on port ${env.port} (${env.nodeEnv})`);
   });
+  // Keep idle connections longer than the proxies in front do (Vercel,
+  // Cloudflare and Nginx reuse them for 60 s or more). With Node's default of
+  // 5 s a proxy can send a request on a connection that is just being closed,
+  // which guests see as a random 502.
+  server.keepAliveTimeout = 95 * 1000;
+  server.headersTimeout = 100 * 1000;
 
   // Real-time channel (Socket.IO) for notifications.
   realtime.init(server);

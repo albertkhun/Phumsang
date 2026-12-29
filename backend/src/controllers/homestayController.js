@@ -1,18 +1,14 @@
 const asyncHandler = require('express-async-handler');
-const { Op } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, Homestay, User } = require('../models');
+const { sequelize, Homestay } = require('../models');
 const { cloudinary } = require('../config/cloudinary');
 const { AMENITIES } = require('../constants/amenities');
 const subscriptionService = require('../services/subscriptionService');
 const discountService = require('../services/discountService');
-const { assignSlug, sameSlug, resolveHomestayId } = require('../services/homestaySlugService');
-
-// The owner's plan only, for the Pro badge and featured ordering.
-const proOwner = { model: User, as: 'owner', attributes: ['id', 'plan'] };
-
-// Escapes LIKE wildcards so user input is matched literally.
-const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+const publicCatalog = require('../services/publicCatalog');
+const slotService = require('../services/slotService');
+const { assignSlug, sameSlug } = require('../services/homestaySlugService');
+const { isValidDate, todayIST } = require('../utils/dates');
 
 const toNumberOrNull = (v) => {
   if (v === undefined || v === null || v === '') return null;
@@ -20,56 +16,59 @@ const toNumberOrNull = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
-// @route GET /api/homestays
+// `count` random items, without changing the list.
+const pickRandom = (list, count) => {
+  const pool = [...list];
+  const n = Math.min(count, pool.length);
+  for (let i = 0; i < n; i += 1) {
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, n);
+};
+
+// @route GET /api/homestays?search=&minPrice=&maxPrice=&date=&types=&sort=&page=&limit=
 // @access Public
-// Guest-facing browse/search. Only returns 'active' homestays.
+// Guest-facing browse/search. Only returns 'active' homestays, Pro owners'
+// first (featured placement), then newest.
 // `search` matches any word against the title or address.
+// `date` keeps only homestays free that day: for every stay in `types`
+// ('day', 'night' or 'day,night'), or for at least one when types is empty.
 // `sort=random` shuffles on every request and ignores the Pro priority (it is
 // for a single page of picks: pages of a random order can overlap).
 const listHomestays = asyncHandler(async (req, res) => {
-  const { search, minPrice, maxPrice, sort } = req.query;
+  const { search, minPrice, maxPrice, sort, date } = req.query;
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+  if (date && !isValidDate(date)) return failure(res, 400, 'date must be a valid YYYY-MM-DD date.');
 
-  const where = Homestay.publicWhere();
+  let cards = await publicCatalog.getCards();
 
-  const terms = String(search || '').trim().split(/\s+/).filter(Boolean).slice(0, 10);
-  if (terms.length) {
-    where[Op.or] = terms.flatMap((t) => {
-      const like = { [Op.like]: `%${escapeLike(t)}%` };
-      return [{ title: like }, { address: like }];
-    });
-  }
+  const terms = publicCatalog.normalize(search).trim().split(/\s+/).filter(Boolean).slice(0, 10);
+  if (terms.length) cards = cards.filter((c) => publicCatalog.matchesSearch(c, terms));
 
   const min = toNumberOrNull(minPrice);
   const max = toNumberOrNull(maxPrice);
-  if (min !== null || max !== null) {
-    where.dayPrice = {};
-    if (min !== null) where.dayPrice[Op.gte] = min;
-    if (max !== null) where.dayPrice[Op.lte] = max;
+  if (min !== null) cards = cards.filter((c) => c.dayPrice >= min);
+  if (max !== null) cards = cards.filter((c) => c.dayPrice <= max);
+
+  if (date) {
+    // A past date has nothing left to book.
+    const taken = date < todayIST() ? null : await slotService.getTakenOn(date);
+    const wanted = String(req.query.types || '').split(',').filter((t) => ['day', 'night'].includes(t));
+    cards = !taken
+      ? []
+      : cards.filter((c) => {
+          const periods = taken.get(c.json.id);
+          if (!periods) return true;
+          return wanted.length ? wanted.every((p) => !periods.has(p)) : periods.size < 2;
+        });
   }
 
-  const { rows: homestays, count: total } = await Homestay.findAndCountAll({
-    where,
-    // Cards show the cover photo only: skip the long description and gallery.
-    attributes: { exclude: ['description', 'images'] },
-    include: [proOwner],
-    distinct: true,
-    // Featured placement: Pro owners' homestays first, unless random is asked for.
-    order:
-      sort === 'random'
-        ? Homestay.sequelize.random()
-        : [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
-    offset: (page - 1) * limit,
-    limit,
-  });
-
-  const json = homestays.map((h) => h.toPublicJSON());
-  // Owner discounts: the nearest upcoming offer, for the card.
-  await discountService.attachGuestPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
-
+  const total = cards.length;
+  const shown = sort === 'random' ? pickRandom(cards, limit) : cards.slice((page - 1) * limit, page * limit);
   return success(res, 200, 'Homestays fetched.', {
-    homestays: json,
+    homestays: shown.map((c) => c.json),
     pagination: { page, limit, total },
   });
 });
@@ -78,33 +77,28 @@ const listHomestays = asyncHandler(async (req, res) => {
 // @access Public
 // Every active homestay with a map pin, for the guest Explore Map. Not
 // paginated (capped as a safety net) and trimmed to what the map card shows.
-const MAP_LIMIT = 500;
+const MAP_LIMIT = 2000;
+const MAP_FIELDS = ['_id', 'id', 'title', 'slug', 'address', 'location', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'isPro', 'offer'];
+// The response text for the current cards: it is the largest one guests load
+// and the same for everybody.
+let mapBody = { cards: null, text: '' };
 const listMapHomestays = asyncHandler(async (req, res) => {
-  const homestays = await Homestay.findAll({
-    where: Homestay.publicWhere({ lat: { [Op.ne]: null }, lng: { [Op.ne]: null } }),
-    attributes: ['id', 'title', 'slug', 'address', 'rooms', 'maxGuests', 'dayPrice', 'nightPrice', 'coverImage', 'lat', 'lng'],
-    include: [proOwner],
-    order: [[{ model: User, as: 'owner' }, 'plan', 'DESC'], ['createdAt', 'DESC']],
-    limit: MAP_LIMIT,
-  });
-  const json = homestays.map((h) => h.toPublicJSON());
-  await discountService.attachGuestPricing(homestays.map((h, i) => ({ json: json[i], homestay: h })));
-  return success(res, 200, 'Map homestays fetched.', { homestays: json });
+  const cards = await publicCatalog.getCards();
+  if (mapBody.cards !== cards) {
+    const homestays = cards
+      .filter((c) => c.hasPin)
+      .slice(0, MAP_LIMIT)
+      .map(({ json }) => Object.fromEntries(MAP_FIELDS.map((f) => [f, json[f]])));
+    mapBody = { cards, text: JSON.stringify({ success: true, message: 'Map homestays fetched.', data: { homestays } }) };
+  }
+  return res.status(200).type('json').send(mapBody.text);
 });
 
 // @route GET /api/homestays/:id
 // @access Public — :id is the homestay's id or its web address, current or old
 const getHomestayById = asyncHandler(async (req, res) => {
-  const id = await resolveHomestayId(req.params.id);
-  const homestay = id && await Homestay.findByPk(id, {
-    include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'plan'] }],
-  });
-  // Paused homestays (owner on Basic, not their listed one) are hidden.
-  if (!homestay || homestay.pausedForPlan) return failure(res, 404, 'Homestay not found.');
-  const json = homestay.toPublicJSON();
-  // Owner discounts: the nearest offer plus per-date discounted prices, so the
-  // booking card shows the right price for the selected date.
-  await discountService.attachGuestPricing([{ json, homestay }], { priceMap: true });
+  const json = await publicCatalog.getPage(req.params.id);
+  if (!json) return failure(res, 404, 'Homestay not found.');
   return success(res, 200, 'Homestay fetched.', json);
 });
 

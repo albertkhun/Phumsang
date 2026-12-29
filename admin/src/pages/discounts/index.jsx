@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listDiscounts, createDiscount, updateDiscount, setDiscountActive, deleteDiscount, listAllHomestays } from '../../api/adminApi';
+import { listDiscounts, createDiscount, updateDiscount, setDiscountActive, deleteDiscount, listHomestayOptions } from '../../api/adminApi';
 import { Page, DataList, Badge, Modal, Field, Toggle, Notice, FilterPills } from '../../components/ui';
 import Icon from '../../components/common/Icon';
 import { inr, todayLocal } from '../../utils/format';
@@ -198,7 +198,7 @@ function DiscountForm({ discount, onClose, onSaved }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listAllHomestays().then((res) => setHomestays(res.data || [])).catch(() => {});
+    listHomestayOptions().then((res) => setHomestays(res.data || [])).catch(() => {});
   }, []);
 
   const targets = useMemo(

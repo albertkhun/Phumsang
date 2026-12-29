@@ -1,39 +1,18 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
-import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
-import { listHomestays } from '../api/homestayApi';
+import { PageHeader, EmptyState, CardSkeleton, LoadMore, CARD_GRID } from '../components/common/PageBits';
 import useFavorites from '../hooks/useFavorites';
+import useHomestayList from '../hooks/useHomestayList';
 import useSeo from '../hooks/useSeo';
 import { EXPLORE_SEO } from '../../seo/homestaySeo.js';
 
 export default function Explore() {
   useSeo(EXPLORE_SEO);
-  const [homestays, setHomestays] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { homestays, loading, loadingMore, error, moreError, hasMore, loadMore } = useHomestayList();
   const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    listHomestays({ limit: 50 })
-      .then((res) => {
-        if (!cancelled) setHomestays(res.data.homestays);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-on-background antialiased">
@@ -78,6 +57,7 @@ export default function Explore() {
               ))}
             </div>
           )}
+          {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} error={moreError} onClick={loadMore} />}
         </section>
       </main>
       <Footer />

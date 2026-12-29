@@ -1,17 +1,11 @@
 const asyncHandler = require('express-async-handler');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, Homestay, Booking } = require('../models');
+const { Homestay, Booking } = require('../models');
 const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
 const { include } = require('../services/bookingService');
 const { resolveHomestayId } = require('../services/homestaySlugService');
-
-// A real calendar date in YYYY-MM-DD form (rejects e.g. 2026-13-45).
-const isValidDate = (d) => {
-  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-  const parsed = new Date(`${d}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
-};
+const { isValidDate } = require('../utils/dates');
 
 // Longest from→to span a calendar request may ask for. Each day becomes a
 // row in an IN (...) list, so an unbounded range could exhaust memory.
@@ -53,7 +47,7 @@ const getAvailability = asyncHandler(async (req, res) => {
 
   // Like GET /api/homestays/:id, also takes the homestay's web address.
   const id = await resolveHomestayId(req.params.id);
-  const homestay = id && (await Homestay.findByPk(id, { attributes: ['id'] }));
+  const homestay = id && (await Homestay.findOne({ where: Homestay.publicWhere({ id }), attributes: ['id'] }));
   if (!homestay) return failure(res, 404, 'Homestay not found.');
 
   const slots = await slotService.getSlotsForRange(id, enumerateDates(from, to));
@@ -93,32 +87,36 @@ const updateOwnerSlot = asyncHandler(async (req, res) => {
   const homestay = await findOwnedHomestay(req, res);
   if (!homestay) return undefined;
 
-  const unit = await slotService.getUnit(homestay.id, date, period);
-  const holder =
-    unit && unit.status === 'booked' && unit.bookingId
-      ? await Booking.findByPk(unit.bookingId, { include: [include.slots] })
-      : null;
+  // Look and write under the homestay's lock, so a guest's payment can't take
+  // the slot in between and then be overwritten.
+  const { slot, cancelled } = await slotService.withHomestayLock(homestay.id, async (t) => {
+    const unit = await slotService.getUnit(homestay.id, date, period, { transaction: t });
+    const holder =
+      unit && unit.status === 'booked' && unit.bookingId
+        ? await Booking.findByPk(unit.bookingId, { include: [include.slots], transaction: t })
+        : null;
 
-  if (holder && holder.status === 'confirmed') {
-    if (holder.source === 'online') {
-      return failure(res, 409, 'This slot is held by a Phumsang booking and is managed automatically.');
-    }
-    if (status === 'booked') {
-      return success(res, 200, 'Slot updated.', (await slotService.getSlotsForRange(homestay.id, [date]))[0]);
-    }
-    // Reopening/closing a slot of an offline booking cancels that booking.
-    const slot = await sequelize.transaction(async (t) => {
+    if (holder && holder.status === 'confirmed') {
+      if (holder.source === 'online') {
+        throw Object.assign(new Error('This slot is held by a Phumsang booking and is managed automatically.'), { statusCode: 409 });
+      }
+      if (status === 'booked') {
+        return { slot: (await slotService.getSlotsForRange(homestay.id, [date], { transaction: t }))[0] };
+      }
+      // Reopening/closing a slot of an offline booking cancels that booking.
       await holder.update({ status: 'cancelled' }, { transaction: t });
       await slotService.releaseSlots(homestay.id, holder.slots, holder.id, { transaction: t });
-      return slotService.setSlotStatus(homestay.id, date, period, status, { transaction: t });
-    });
-    Promise.resolve()
-      .then(() => notificationService.notifyBookingCancelled(holder, 'owner'))
-      .catch((err) => console.error('[Notify] booking.cancelled failed:', err));
-    return success(res, 200, `Slot updated. Offline booking ${holder.bookingId} was cancelled.`, slot);
-  }
+      return { slot: await slotService.setSlotStatus(homestay.id, date, period, status, { transaction: t }), cancelled: holder };
+    }
+    return { slot: await slotService.setSlotStatus(homestay.id, date, period, status, { transaction: t }) };
+  });
 
-  const slot = await slotService.setSlotStatus(homestay.id, date, period, status);
+  if (cancelled) {
+    Promise.resolve()
+      .then(() => notificationService.notifyBookingCancelled(cancelled, 'owner'))
+      .catch((err) => console.error('[Notify] booking.cancelled failed:', err));
+    return success(res, 200, `Slot updated. Offline booking ${cancelled.bookingId} was cancelled.`, slot);
+  }
   return success(res, 200, 'Slot updated.', slot);
 });
 

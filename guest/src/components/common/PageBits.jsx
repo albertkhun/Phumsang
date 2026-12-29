@@ -48,6 +48,19 @@ export function CardSkeleton() {
   );
 }
 
+// "Load more" under a card grid, with the reason when a page failed to load.
+export function LoadMore({ hasMore, loading, error, onClick }) {
+  if (!hasMore) return null;
+  return (
+    <div className="mt-12 flex flex-col items-center gap-3">
+      {error && <p role="alert" className="font-body-md text-[14px] text-error">{error}</p>}
+      <button type="button" onClick={onClick} disabled={loading} className="btn-ghost text-[14px] disabled:opacity-50">
+        {loading ? 'Loading…' : 'Load more'}
+      </button>
+    </div>
+  );
+}
+
 export const CARD_GRID = 'grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3';
 
 const STATUS_CHIP = {

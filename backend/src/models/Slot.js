@@ -50,7 +50,8 @@ Slot.init(
     sequelize,
     modelName: 'Slot',
     tableName: 'slots',
-    indexes: [{ unique: true, fields: ['homestay_id', 'date', 'period'] }],
+    // By date: which homestays are taken on the day a guest searches for.
+    indexes: [{ unique: true, fields: ['homestay_id', 'date', 'period'] }, { fields: ['date', 'status'] }],
   }
 );
 

@@ -2,8 +2,7 @@ const crypto = require('crypto');
 const { Op, literal, UniqueConstraintError } = require('sequelize');
 const { sequelize, Booking, BookingSlot, Homestay, User } = require('../models');
 const generateBookingId = require('../utils/generateBookingId');
-
-const isValidDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+const { isValidDate } = require('../utils/dates');
 
 // Validates and de-duplicates [{ date, period }]. Returns null when invalid.
 const normalizeSlots = (slots) => {
@@ -50,14 +49,15 @@ const idsWithSlotBetween = (from, to) => {
  * on the (rare) collision. Returns the booking with `slots` loaded.
  */
 const createBooking = async (fields, slots, { transaction } = {}) => {
-  // Booking IDs have 1,000 values per day (PHS + YYMMDD + 3 digits), so a
-  // collision is retried with a fresh ID.
-  for (let attempt = 0; attempt < 15; attempt += 1) {
+  // The usual 3-digit ID first. After 3 collisions the day is filling up, so
+  // use 5 digits, then 7, instead of failing the booking.
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const digits = attempt < 3 ? 3 : attempt < 7 ? 5 : 7;
     const run = async (t) => {
       const booking = await Booking.create(
         {
           ...fields,
-          bookingId: generateBookingId(slots[0]?.period),
+          bookingId: generateBookingId(digits),
           accessToken: crypto.randomBytes(24).toString('hex'),
         },
         { transaction: t }

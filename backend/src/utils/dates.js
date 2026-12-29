@@ -8,6 +8,13 @@ const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ, year: 'num
 // 'YYYY-MM-DD' for an instant, in India.
 const dateInBusinessTz = (when = new Date()) => fmt.format(when);
 
+// A real calendar date in YYYY-MM-DD form (rejects e.g. 2026-02-31).
+const isValidDate = (d) => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const parsed = new Date(`${d}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+};
+
 const todayIST = () => dateInBusinessTz(new Date());
 
 // Pure calendar arithmetic on 'YYYY-MM-DD' strings (timezone-free).
@@ -30,4 +37,4 @@ const endOfMonth = (dateStr) => {
   return d.toISOString().slice(0, 10);
 };
 
-module.exports = { BUSINESS_TZ, dateInBusinessTz, todayIST, addDays, startOfWeek, startOfMonth, endOfMonth };
+module.exports = { BUSINESS_TZ, dateInBusinessTz, isValidDate, todayIST, addDays, startOfWeek, startOfMonth, endOfMonth };

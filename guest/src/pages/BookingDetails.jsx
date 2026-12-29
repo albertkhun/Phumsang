@@ -23,7 +23,9 @@ const STATUS_LABEL = {
 
 function isUpcoming(booking) {
   if (booking.status !== 'confirmed') return false;
-  const today = new Date().toISOString().slice(0, 10);
+  // Today where the guest is (toISOString is UTC, a day behind in the Indian morning).
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return booking.slots.some((s) => s.date >= today);
 }
 

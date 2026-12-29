@@ -1,7 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const { literal } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, Homestay, Booking, User } = require('../models');
+const { Homestay, Booking, User } = require('../models');
 const slotService = require('../services/slotService');
 const notificationService = require('../services/notificationService');
 const { normalizeSlots, include, idsWithSlotDate, idsWithSlotBetween, createBooking } = require('../services/bookingService');
@@ -139,7 +139,15 @@ const checkInOwnerBooking = asyncHandler(async (req, res) => {
     return success(res, 200, 'Check-in opens on the stay date.', { result: 'too_early', opensOn, booking });
   }
 
-  await booking.update({ status: 'completed', checkedInAt: new Date() });
+  // The guest may be cancelling at this very moment: check again under the lock.
+  const status = await slotService.withHomestayLock(booking.homestayId, async (t) => {
+    const fresh = await Booking.findByPk(booking.id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (fresh.status === 'confirmed') await fresh.update({ status: 'completed', checkedInAt: new Date() }, { transaction: t });
+    else if (fresh.status !== 'completed') return fresh.status;
+    return 'completed';
+  });
+  if (status !== 'completed') return failure(res, 409, `This booking was ${status}.`);
+  await booking.reload();
   return success(res, 200, 'Guest checked in. Stay completed.', { result: 'checked_in', booking });
 });
 
@@ -231,8 +239,8 @@ const createOfflineBooking = asyncHandler(async (req, res) => {
   const homestay = await findOwnedHomestay(req, res);
   if (!homestay) return undefined;
 
-  const booking = await sequelize.transaction(async (t) => {
-    await slotService.assertSlotsAvailable(homestay.id, slots, { transaction: t, lock: true });
+  const booking = await slotService.withHomestayLock(homestay.id, async (t) => {
+    await slotService.assertSlotsAvailable(homestay.id, slots, { transaction: t });
     const created = await createBooking(
       {
         guestId: null,

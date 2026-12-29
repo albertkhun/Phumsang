@@ -28,7 +28,8 @@ const weekdayOf = (date) => new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Su
 const sourceOf = (d) => (d instanceof PlatformDiscount ? 'platform' : 'owner');
 
 // Does this discount's schedule cover the calendar date ('YYYY-MM-DD')?
-const appliesOn = (discount, date) => {
+// `weekday` can be passed when it is already known.
+const appliesOn = (discount, date, weekday = null) => {
   if (!discount || !discount.isActive) return false;
   switch (discount.scheduleType) {
     case 'always':
@@ -38,7 +39,7 @@ const appliesOn = (discount, date) => {
     case 'range':
       return !!discount.startDate && !!discount.endDate && date >= discount.startDate && date <= discount.endDate;
     case 'weekly':
-      return Array.isArray(discount.weekdays) && discount.weekdays.includes(weekdayOf(date));
+      return Array.isArray(discount.weekdays) && discount.weekdays.includes(weekday === null ? weekdayOf(date) : weekday);
     default:
       return false;
   }
@@ -164,11 +165,13 @@ const usageCounts = async (discountIds, homestayIds = null) => {
 
 const usageKey = (discountId, homestayId) => `${discountId}:${homestayId}`;
 
-// Active admin discounts, with the ids of their selected homestays.
-const loadActivePlatform = () =>
+// Active admin discounts, with those of `homestayIds` each one was given to.
+const loadActivePlatform = (homestayIds) =>
   PlatformDiscount.findAll({
     where: { isActive: true },
-    include: [{ model: Homestay, as: 'homestays', attributes: ['id'], through: { attributes: [] } }],
+    include: [
+      { model: Homestay, as: 'homestays', attributes: ['id'], through: { attributes: [] }, where: { id: homestayIds }, required: false },
+    ],
   });
 
 const covers = (discount, homestayId) =>
@@ -181,8 +184,9 @@ const loadPlatformByHomestay = async (homestayIds) => {
   const map = new Map();
   const ids = [...new Set((homestayIds || []).filter(Boolean))];
   if (ids.length === 0) return map;
-  const discounts = await loadActivePlatform();
+  const discounts = await loadActivePlatform(ids);
   if (discounts.length === 0) return map;
+  const selected = new Map(discounts.map((d) => [d.id, new Set((d.homestays || []).map((h) => h.id))]));
 
   const limited = discounts.filter((d) => d.bookingLimitPerHomestay);
   const used = await usageCounts(limited.map((d) => d.id), ids);
@@ -190,7 +194,7 @@ const loadPlatformByHomestay = async (homestayIds) => {
   ids.forEach((homestayId) => {
     const list = discounts.filter(
       (d) =>
-        covers(d, homestayId) &&
+        (d.appliesToAll || selected.get(d.id).has(homestayId)) &&
         (!d.bookingLimitPerHomestay || (used.get(usageKey(d.id, homestayId)) || 0) < d.bookingLimitPerHomestay)
     );
     if (list.length) map.set(homestayId, list);
@@ -214,7 +218,7 @@ const loadForGuest = async (homestayId) => (await loadGuestDiscountsByHomestay([
 // Admin discounts covering one homestay, for the owner's read-only list:
 // [{ ...discount, used, limitReached }]. Other homestays' names are left out.
 const platformDiscountsFor = async (homestayId) => {
-  const discounts = (await loadActivePlatform()).filter((d) => covers(d, homestayId));
+  const discounts = (await loadActivePlatform([homestayId])).filter((d) => covers(d, homestayId));
   const used = await usageCounts(discounts.filter((d) => d.bookingLimitPerHomestay).map((d) => d.id), [homestayId]);
   return discounts.map((d) => {
     const { homestays, ...json } = d.toJSON();
@@ -231,6 +235,38 @@ const platformDiscountsFor = async (homestayId) => {
 
 const priceInfo = (r) => ({ price: r.price, originalPrice: r.originalPrice, percentOff: r.percentOff });
 
+// `days` dates from `start` with their weekday. Kept for the few ranges in
+// use: every homestay on a page needs the same ones.
+const calendars = new Map();
+const calendarFrom = (start, days) => {
+  const key = `${start}|${days}`;
+  if (!calendars.has(key)) {
+    if (calendars.size > 20) calendars.clear();
+    calendars.set(key, Array.from({ length: days }, (_, i) => {
+      const date = addDays(start, i);
+      return { date, weekday: weekdayOf(date) };
+    }));
+  }
+  return calendars.get(key);
+};
+
+// The discounts that lower one of this homestay's prices, with that price
+// worked out once: [{ d, price }], cheapest first.
+const usableFor = (homestay, discounts, period) => {
+  const normal = basePrice(homestay, period);
+  return discounts
+    .map((d) => ({ d, price: d.isActive ? discountPriceOf(d, period) : null }))
+    .filter((x) => x.price !== null && x.price < normal)
+    .sort((x, y) => x.price - y.price);
+};
+
+const bestOn = (usable, { date, weekday }) => usable.find(({ d }) => appliesOn(d, date, weekday));
+
+const priceInfoFor = (homestay, period, price) => {
+  const originalPrice = basePrice(homestay, period);
+  return priceInfo({ price, originalPrice, percentOff: percentOff(originalPrice, price) });
+};
+
 // Sparse map of the dates (from today, `days` ahead) that have a discount:
 //   { '2026-12-18': { day: { price, originalPrice, percentOff }, night: {...}, kitchen: {...} } }
 // Dates and slots with no discount are left out, so the client falls back to
@@ -238,18 +274,18 @@ const priceInfo = (r) => ({ price: r.price, originalPrice: r.originalPrice, perc
 const buildPriceMap = (homestay, discounts, days) => {
   const map = {};
   if (!discounts || discounts.length === 0) return map;
-  // Starts a day early: the guest date strip is built from UTC dates, which
-  // can still be "yesterday" in India in the early morning.
-  const start = addDays(todayIST(), -1);
-  for (let i = 0; i < days + 1; i += 1) {
-    const date = addDays(start, i);
-    const entry = {};
-    PERIODS.forEach((period) => {
-      const r = resolvePrice(homestay, discounts, date, period);
-      if (r.discounted) entry[period] = priceInfo(r);
+  const usable = PERIODS.map((period) => [period, usableFor(homestay, discounts, period)]).filter(([, list]) => list.length);
+  if (!usable.length) return map;
+  // Starts a day early: the guest's own date can still be "yesterday" in
+  // India in the early morning.
+  calendarFrom(addDays(todayIST(), -1), days + 1).forEach((on) => {
+    usable.forEach(([period, list]) => {
+      const best = bestOn(list, on);
+      if (!best) return;
+      if (!map[on.date]) map[on.date] = {};
+      map[on.date][period] = priceInfoFor(homestay, period, best.price);
     });
-    if (Object.keys(entry).length) map[date] = entry;
-  }
+  });
   return map;
 };
 
@@ -259,31 +295,28 @@ const buildPriceMap = (homestay, discounts, days) => {
 const buildOffer = (homestay, discounts, days) => {
   const offer = { day: null, night: null, kitchen: null };
   if (!discounts || discounts.length === 0) return offer;
-  const start = todayIST();
-  for (let i = 0; i < days && PERIODS.some((p) => !offer[p]); i += 1) {
-    const date = addDays(start, i);
-    PERIODS.forEach((period) => {
-      if (offer[period]) return;
-      const r = resolvePrice(homestay, discounts, date, period);
-      if (r.discounted) offer[period] = { ...priceInfo(r), date };
-    });
-  }
+  const calendar = calendarFrom(todayIST(), days);
+  PERIODS.forEach((period) => {
+    const usable = usableFor(homestay, discounts, period);
+    if (!usable.length) return;
+    const on = calendar.find((c) => bestOn(usable, c));
+    if (on) offer[period] = { ...priceInfoFor(homestay, period, bestOn(usable, on).price), date: on.date };
+  });
   return offer;
 };
 
 const OFFER_DAYS = 120;
-const PRICE_MAP_DAYS = 30;
 
-// Adds `offer` (and, with { priceMap: true }, `discountPrices`) to guest-facing
-// homestay JSON, owner and admin discounts included. `entries` is
-// [{ json, homestay }].
-const attachGuestPricing = async (entries, { priceMap = false } = {}) => {
+// Adds `offer` (and, with { priceMapDays }, `discountPrices` for that many
+// days) to guest-facing homestay JSON, owner and admin discounts included.
+// `entries` is [{ json, homestay }].
+const attachGuestPricing = async (entries, { priceMapDays = 0 } = {}) => {
   const byHomestay = await loadGuestDiscountsByHomestay(entries.map((e) => e.homestay.id));
   entries.forEach(({ json, homestay }) => {
     const discounts = byHomestay.get(homestay.id) || [];
     const offer = buildOffer(homestay, discounts, OFFER_DAYS);
     json.offer = offer.day || offer.night || offer.kitchen ? offer : null;
-    if (priceMap) json.discountPrices = buildPriceMap(homestay, discounts, PRICE_MAP_DAYS);
+    if (priceMapDays) json.discountPrices = buildPriceMap(homestay, discounts, priceMapDays);
   });
 };
 

@@ -202,11 +202,26 @@ const destroyImage = async (img) => {
   }
 };
 
+// Pictures already uploaded for a request that is then refused.
+const discardUploads = (files) => Promise.all(['image', 'mobileImage'].map((field) => destroyImage(uploaded(files, field))));
+
+const parseOrDiscard = async (req, existing) => {
+  try {
+    return await parseBanner(req.body, existing);
+  } catch (err) {
+    await discardUploads(req.files);
+    throw err;
+  }
+};
+
 // @route POST /api/admin/banners  (multipart: image, mobileImage + fields)
 const createBanner = asyncHandler(async (req, res) => {
-  const values = await parseBanner(req.body, null);
+  const values = await parseOrDiscard(req, null);
   const image = uploaded(req.files, 'image');
-  if (!image) return failure(res, 422, 'Banner image is required.');
+  if (!image) {
+    await discardUploads(req.files);
+    return failure(res, 422, 'Banner image is required.');
+  }
   const last = await Banner.max('sortOrder');
   const banner = await Banner.create({
     ...values,
@@ -221,23 +236,26 @@ const createBanner = asyncHandler(async (req, res) => {
 // @route PUT /api/admin/banners/:id  (multipart; images optional; removeMobileImage=true)
 const updateBanner = asyncHandler(async (req, res) => {
   const banner = await Banner.findByPk(req.params.id);
-  if (!banner) return failure(res, 404, 'Banner not found.');
-  const values = await parseBanner(req.body, banner);
+  if (!banner) {
+    await discardUploads(req.files);
+    return failure(res, 404, 'Banner not found.');
+  }
+  const values = await parseOrDiscard(req, banner);
 
   const image = uploaded(req.files, 'image');
   const mobileImage = uploaded(req.files, 'mobileImage');
+  const replaced = [];
   if (image) {
-    await destroyImage(banner.image);
+    replaced.push(banner.image);
     values.image = image;
   }
-  if (mobileImage) {
-    await destroyImage(banner.mobileImage);
-    values.mobileImage = mobileImage;
-  } else if (req.body.removeMobileImage === 'true') {
-    await destroyImage(banner.mobileImage);
-    values.mobileImage = null;
+  if (mobileImage || req.body.removeMobileImage === 'true') {
+    replaced.push(banner.mobileImage);
+    values.mobileImage = mobileImage || null;
   }
   await banner.update(values);
+  // Only now is nothing showing the old pictures.
+  await Promise.all(replaced.map(destroyImage));
   const fresh = await Banner.findByPk(banner.id, { include: bannerInclude });
   return success(res, 200, 'Banner updated.', withCta(fresh));
 });
@@ -269,9 +287,8 @@ const reorderBanners = asyncHandler(async (req, res) => {
 const deleteBanner = asyncHandler(async (req, res) => {
   const banner = await Banner.findByPk(req.params.id);
   if (!banner) return failure(res, 404, 'Banner not found.');
-  await destroyImage(banner.image);
-  await destroyImage(banner.mobileImage);
   await banner.destroy();
+  await Promise.all([banner.image, banner.mobileImage].map(destroyImage));
   return success(res, 200, 'Banner deleted.', { id: banner.id });
 });
 

@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 
-// params: { search, minPrice, maxPrice, page, limit, sort }
+// params: { search, minPrice, maxPrice, date, types, page, limit, sort }
+// date (with types 'day', 'night' or 'day,night') keeps only homestays free then.
 // sort: 'random' shuffles; otherwise Pro homestays come first.
 export const listHomestays = (params = {}) => apiClient.get('/homestays', { params });
 

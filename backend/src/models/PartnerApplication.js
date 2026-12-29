@@ -84,7 +84,7 @@ PartnerApplication.init(
     sequelize,
     modelName: 'PartnerApplication',
     tableName: 'partner_applications',
-    indexes: [{ fields: ['applicant_id'] }, { fields: ['status'] }],
+    indexes: [{ fields: ['applicant_id'] }, { fields: ['status'] }, { fields: ['status', 'created_at'] }],
   }
 );
 

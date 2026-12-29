@@ -41,8 +41,21 @@ const sheetName = (title, used) => {
   return name;
 };
 
-const toXlsx = async (report) => {
-  const wb = new ExcelJS.Workbook();
+// Every row of a section, in batches: from the section's own reader when it
+// has one (long lists), otherwise just its rows.
+const batchesOf = (section) => (section.batches ? section.batches() : [section.rows]);
+
+// Lets other requests run in between: building a big file is long work.
+const breathe = () => new Promise((resolve) => setImmediate(resolve));
+
+// The person closed the page: stop building the file.
+const assertOpen = (out) => {
+  if (out.destroyed) throw Object.assign(new Error('Download cancelled.'), { cancelled: true });
+};
+
+const writeXlsx = async (report, out) => {
+  // Written row by row into the response, never held in memory as a whole.
+  const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: out, useStyles: true });
   wb.creator = 'Phumsang';
   wb.created = new Date();
   const used = new Set();
@@ -54,146 +67,185 @@ const toXlsx = async (report) => {
       { header: report.subtitle || '', key: 'value', width: 22 },
     ];
     ws.getRow(1).font = { bold: true };
+    ws.getRow(1).commit();
     report.summary.forEach((s) => {
       const row = ws.addRow({ label: s.label, value: xlsxCell(s.value, s.type) });
       if (s.type === 'money') row.getCell(2).numFmt = '"₹"#,##0.00';
+      row.commit();
     });
+    ws.commit();
   }
 
-  report.sections.forEach((sec) => {
-    const ws = wb.addWorksheet(sheetName(sec.title, used));
+  const formats = { money: '"₹"#,##0.00', datetime: 'dd-mmm-yyyy hh:mm' };
+  for (const sec of report.sections) {
+    const ws = wb.addWorksheet(sheetName(sec.title, used), { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = sec.columns.map((c) => ({
       header: c.header,
       key: c.key,
       width: Math.max(10, Math.min(40, (c.width || c.header.length) + 4)),
+      style: formats[c.type] ? { numFmt: formats[c.type] } : {},
     }));
     ws.getRow(1).font = { bold: true };
-    ws.views = [{ state: 'frozen', ySplit: 1 }];
-    sec.rows.forEach((r) => ws.addRow(Object.fromEntries(sec.columns.map((c) => [c.key, xlsxCell(r[c.key], c.type)]))));
-    sec.columns.forEach((c, i) => {
-      const column = ws.getColumn(i + 1);
-      if (c.type === 'money') column.numFmt = '"₹"#,##0.00';
-      if (c.type === 'datetime') column.numFmt = 'dd-mmm-yyyy hh:mm';
-    });
-  });
+    ws.getRow(1).commit();
+    for await (const rows of batchesOf(sec)) {
+      for (let i = 0; i < rows.length; i += 1) {
+        ws.addRow(Object.fromEntries(sec.columns.map((c) => [c.key, xlsxCell(rows[i][c.key], c.type)]))).commit();
+        // eslint-disable-next-line no-await-in-loop
+        if (i % 200 === 199) await breathe();
+      }
+      assertOpen(out);
+    }
+    ws.commit();
+  }
 
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  await wb.commit();
 };
 
-const toPdf = (report) =>
-  new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 32, bufferPages: true });
-    const chunks = [];
-    doc.on('data', (c) => chunks.push(c));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+const writePdf = async (report, out) => {
+  // Pages are sent as they fill up, so a long report never sits in memory.
+  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 32 });
+  doc.pipe(out);
 
-    const left = doc.page.margins.left;
-    const usable = doc.page.width - left - doc.page.margins.right;
-    const bottom = () => doc.page.height - doc.page.margins.bottom;
-    const ensure = (h) => {
-      if (doc.y + h > bottom()) doc.addPage();
-    };
-
-    doc.font('Helvetica-Bold').fontSize(16).fillColor('#00342b').text('Phumsang', left, doc.y);
-    doc.font('Helvetica-Bold').fontSize(13).fillColor('#191c1d').text(report.title);
-    if (report.subtitle) doc.font('Helvetica').fontSize(9).fillColor('#555555').text(report.subtitle);
-    doc.moveDown(0.8);
-
-    if (report.summary && report.summary.length) {
-      const colW = usable / 4;
-      report.summary.forEach((s, i) => {
-        if (i % 4 === 0) ensure(30);
-        const x = left + (i % 4) * colW;
-        const y = doc.y;
-        doc.font('Helvetica').fontSize(7.5).fillColor('#555555').text(s.label.toUpperCase(), x, y, { width: colW - 8 });
-        doc.font('Helvetica-Bold').fontSize(11).fillColor('#191c1d').text(pdfCell(s.value, s.type) || '0', x, y + 10, { width: colW - 8 });
-        if (i % 4 === 3 || i === report.summary.length - 1) doc.y = y + 30;
-        else doc.y = y;
+  const generated = fmtDateTime(new Date());
+  let pageNumber = 0;
+  const footer = () => {
+    pageNumber += 1;
+    const { x, y } = doc;
+    const { bottom: margin } = doc.page.margins;
+    // Below the margin, where text would otherwise start a new page.
+    doc.page.margins.bottom = 0;
+    doc
+      .font('Helvetica')
+      .fontSize(7)
+      .fillColor('#888888')
+      .text(`Page ${pageNumber} · Generated ${generated}`, doc.page.margins.left, doc.page.height - 22, {
+        width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
+        align: 'right',
+        lineBreak: false,
       });
-      doc.x = left;
-      doc.moveDown(0.6);
-    }
+    doc.page.margins.bottom = margin;
+    doc.x = x;
+    doc.y = y;
+  };
+  footer();
+  doc.on('pageAdded', footer);
 
-    const rowH = 15;
-    report.sections.forEach((sec) => {
-      const weights = sec.columns.map((c) => c.width || Math.max(8, c.header.length));
-      const totalW = weights.reduce((a, b) => a + b, 0);
-      const widths = weights.map((w) => (usable * w) / totalW);
+  const left = doc.page.margins.left;
+  const usable = doc.page.width - left - doc.page.margins.right;
+  const bottom = () => doc.page.height - doc.page.margins.bottom;
+  const ensure = (h) => {
+    if (doc.y + h > bottom()) doc.addPage();
+  };
 
-      const drawRow = (cells, { bold = false, fill = null } = {}) => {
-        if (doc.y + rowH > bottom()) {
-          doc.addPage();
-          drawHeader();
-        }
-        const y = doc.y;
-        if (fill) doc.rect(left, y - 2, usable, rowH).fill(fill);
-        let x = left;
-        cells.forEach((text, i) => {
-          const numeric = ['money', 'number'].includes(sec.columns[i].type);
-          doc
-            .font(bold ? 'Helvetica-Bold' : 'Helvetica')
-            .fontSize(7.5)
-            .fillColor('#191c1d')
-            .text(text, x + 3, y + 2, {
-              width: widths[i] - 6,
-              height: rowH - 2,
-              ellipsis: true,
-              lineBreak: false,
-              align: numeric ? 'right' : 'left',
-            });
-          x += widths[i];
-        });
-        doc.y = y + rowH;
-        doc.x = left;
-      };
-      const drawHeader = () => drawRow(sec.columns.map((c) => c.header), { bold: true, fill: '#e6efec' });
+  doc.font('Helvetica-Bold').fontSize(16).fillColor('#00342b').text('Phumsang', left, doc.y);
+  doc.font('Helvetica-Bold').fontSize(13).fillColor('#191c1d').text(report.title);
+  if (report.subtitle) doc.font('Helvetica').fontSize(9).fillColor('#555555').text(report.subtitle);
+  doc.moveDown(0.8);
 
-      ensure(rowH * 3 + 20);
-      doc.font('Helvetica-Bold').fontSize(11).fillColor('#00342b').text(sec.title, left, doc.y);
-      doc.moveDown(0.3);
-      drawHeader();
-      if (sec.rows.length === 0) {
-        drawRow(['No data for this period', ...sec.columns.slice(1).map(() => '')]);
-      }
-      sec.rows.forEach((r, idx) =>
-        drawRow(sec.columns.map((c) => pdfCell(r[c.key], c.type)), { fill: idx % 2 ? '#f7f9f9' : null })
-      );
-      doc.moveDown(0.8);
+  if (report.summary && report.summary.length) {
+    const colW = usable / 4;
+    report.summary.forEach((s, i) => {
+      if (i % 4 === 0) ensure(30);
+      const x = left + (i % 4) * colW;
+      const y = doc.y;
+      doc.font('Helvetica').fontSize(7.5).fillColor('#555555').text(s.label.toUpperCase(), x, y, { width: colW - 8 });
+      doc.font('Helvetica-Bold').fontSize(11).fillColor('#191c1d').text(pdfCell(s.value, s.type) || '0', x, y + 10, { width: colW - 8 });
+      if (i % 4 === 3 || i === report.summary.length - 1) doc.y = y + 30;
+      else doc.y = y;
     });
+    doc.x = left;
+    doc.moveDown(0.6);
+  }
 
-    // Page numbers
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i += 1) {
-      doc.switchToPage(i);
-      doc
-        .font('Helvetica')
-        .fontSize(7)
-        .fillColor('#888888')
-        .text(`Page ${i + 1} of ${range.count} · Generated ${fmtDateTime(new Date())}`, left, doc.page.height - 22, {
-          width: usable,
-          align: 'right',
-          lineBreak: false,
-        });
+  const rowH = 15;
+  for (const sec of report.sections) {
+    const weights = sec.columns.map((c) => c.width || Math.max(8, c.header.length));
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    const widths = weights.map((w) => (usable * w) / totalW);
+
+    const drawRow = (cells, { bold = false, fill = null } = {}) => {
+      if (doc.y + rowH > bottom()) {
+        doc.addPage();
+        drawHeader();
+      }
+      const y = doc.y;
+      if (fill) doc.rect(left, y - 2, usable, rowH).fill(fill);
+      let x = left;
+      cells.forEach((text, i) => {
+        const numeric = ['money', 'number'].includes(sec.columns[i].type);
+        doc
+          .font(bold ? 'Helvetica-Bold' : 'Helvetica')
+          .fontSize(7.5)
+          .fillColor('#191c1d')
+          .text(text, x + 3, y + 2, {
+            width: widths[i] - 6,
+            height: rowH - 2,
+            ellipsis: true,
+            lineBreak: false,
+            align: numeric ? 'right' : 'left',
+          });
+        x += widths[i];
+      });
+      doc.y = y + rowH;
+      doc.x = left;
+    };
+    const drawHeader = () => drawRow(sec.columns.map((c) => c.header), { bold: true, fill: '#e6efec' });
+
+    ensure(rowH * 3 + 20);
+    doc.font('Helvetica-Bold').fontSize(11).fillColor('#00342b').text(sec.title, left, doc.y);
+    doc.moveDown(0.3);
+    drawHeader();
+    let idx = 0;
+    for await (const rows of batchesOf(sec)) {
+      for (const r of rows) {
+        drawRow(sec.columns.map((c) => pdfCell(r[c.key], c.type)), { fill: idx % 2 ? '#f7f9f9' : null });
+        idx += 1;
+        // eslint-disable-next-line no-await-in-loop
+        if (idx % 50 === 0) await breathe();
+      }
+      assertOpen(out);
     }
-    doc.end();
-  });
+    if (idx === 0) drawRow(['No data for this period', ...sec.columns.slice(1).map(() => '')]);
+    doc.moveDown(0.8);
+  }
+
+  doc.end();
+};
+
+const FILES = {
+  xlsx: { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', write: writeXlsx },
+  pdf: { type: 'application/pdf', write: writePdf },
+};
+
+// One big file at a time: two admins exporting a year of bookings together
+// would otherwise compete with guests for the same small server.
+let queue = Promise.resolve();
+const inTurn = (work) => {
+  const run = queue.then(work);
+  queue = run.catch(() => {});
+  return run;
+};
 
 // Sends the report as JSON, or as a file when ?format=xlsx|pdf.
 const sendReport = async (res, report, format, filename) => {
-  if (format === 'xlsx') {
-    const buf = await toXlsx(report);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}.xlsx"`);
-    return res.send(buf);
-  }
-  if (format === 'pdf') {
-    const buf = await toPdf(report);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
-    return res.send(buf);
-  }
-  return res.status(200).json({ success: true, message: 'Report fetched.', data: report });
+  const file = FILES[format];
+  if (!file) return res.status(200).json({ success: true, message: 'Report fetched.', data: report });
+  return inTurn(async () => {
+    if (res.destroyed) return;
+    res.setHeader('Content-Type', file.type);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.${format}"`);
+    try {
+      // `close` also ends the wait when the person gave up or their connection
+      // stalled, so one stuck download can't hold up everyone else's.
+      res.setTimeout(3 * 60 * 1000, () => res.destroy());
+      await Promise.race([file.write(report, res), new Promise((resolve) => res.once('close', resolve))]);
+    } catch (err) {
+      if (!err.cancelled) console.error('[export] Failed:', err);
+      // The file has started: cutting the connection is the only way to tell
+      // the browser it is not complete.
+      res.destroy();
+    }
+  });
 };
 
-module.exports = { toXlsx, toPdf, sendReport };
+module.exports = { sendReport };

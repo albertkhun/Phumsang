@@ -37,7 +37,7 @@ const parseCoupon = (body) => {
 
   const maxDiscount = discountType === 'percent' ? optionalAmount(body.maxDiscount) : null;
   if (Number.isNaN(maxDiscount)) errors.push('Maximum discount must be 0 or more.');
-  const minBookingAmount = optionalAmount(body.minBookingAmount) || 0;
+  const minBookingAmount = optionalAmount(body.minBookingAmount) ?? 0;
   if (Number.isNaN(minBookingAmount)) errors.push('Minimum booking amount must be 0 or more.');
 
   const appliesToAll = body.appliesToAll !== false && body.appliesToAll !== 'false';

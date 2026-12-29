@@ -134,11 +134,15 @@ function roundedTop(x, yTop, w, h, r) {
 export function ReportTable({ section, limit = 50 }) {
   const [all, setAll] = useState(false);
   const rows = all ? section.rows : section.rows.slice(0, limit);
+  // Long lists arrive cut to their first rows; `total` is the real count and
+  // the Excel/PDF export has them all.
+  const total = section.total ?? section.rows.length;
+  const cut = total > section.rows.length;
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between px-5 pt-5 md:px-6">
         <h3 className="text-base font-medium text-ink-900">{section.title}</h3>
-        <span className="meta">{section.rows.length} rows</span>
+        <span className="meta">{total.toLocaleString('en-IN')} rows</span>
       </div>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -167,9 +171,14 @@ export function ReportTable({ section, limit = 50 }) {
           </tbody>
         </table>
       </div>
+      {cut && (all || section.rows.length <= limit) && (
+        <p className="border-t border-line px-4 py-2.5 text-center text-xs text-ink-500">
+          Showing the first {section.rows.length} of {total.toLocaleString('en-IN')}. Export to Excel or PDF for the full list.
+        </p>
+      )}
       {section.rows.length > limit && (
         <button className="w-full border-t border-line py-3 text-sm font-medium text-lake-800 transition-colors hover:bg-sand-50" onClick={() => setAll((a) => !a)}>
-          {all ? 'Show fewer' : `Show all ${section.rows.length}`}
+          {all ? 'Show fewer' : cut ? `Show first ${section.rows.length}` : `Show all ${section.rows.length}`}
         </button>
       )}
     </section>

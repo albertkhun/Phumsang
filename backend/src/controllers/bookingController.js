@@ -1,7 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const crypto = require('crypto');
 const { success, failure } = require('../utils/apiResponse');
-const { sequelize, Booking, Homestay, BookingPlatformDiscount } = require('../models');
+const { Booking, Homestay, BookingPlatformDiscount } = require('../models');
 const payuConfig = require('../config/payu');
 const env = require('../config/env');
 const slotService = require('../services/slotService');
@@ -11,6 +11,7 @@ const { normalizeSlots, include, idsWithSlotDate, createBooking, tokenMatches } 
 const { normalizePhone } = require('../utils/phone');
 const { quoteOnlineBooking, assertBookableDates } = require('../services/quoteService');
 const subscriptionService = require('../services/subscriptionService');
+const { todayIST } = require('../utils/dates');
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,18 @@ const payuResultFromBody = (body) => ({
 const redirectFor = (res, { outcome, booking, reason }, bookingId) => {
   if (outcome === 'confirmed' || outcome === 'already') return res.redirect(successUrl(booking));
   return res.redirect(failureUrl(booking ? booking.bookingId : bookingId, reason));
+};
+
+// For the browser's return from PayU: the guest may have paid, so a passing
+// database problem must show "payment processing", never a raw error. The
+// booking stays pending and the webhook or reconciliation job settles it.
+const applyForBrowser = async (body) => {
+  try {
+    return await applyPayUResult(payuResultFromBody(body));
+  } catch (err) {
+    console.error('[PayU] Could not apply result for', body.udf1, err);
+    return { outcome: 'pending', reason: body.status === 'success' ? 'pending' : 'failed' };
+  }
 };
 
 // ─── Controllers ────────────────────────────────────────────────────────────
@@ -269,7 +282,7 @@ const handlePayUSuccess = asyncHandler(async (req, res) => {
     console.error('[PayU] Hash verification FAILED on success callback, txnid:', body.txnid);
     return res.redirect(failureUrl(null, 'hash_mismatch'));
   }
-  const result = await applyPayUResult(payuResultFromBody(body));
+  const result = await applyForBrowser(body);
   return redirectFor(res, result, body.udf1);
 });
 
@@ -287,7 +300,7 @@ const handlePayUFailure = asyncHandler(async (req, res) => {
     console.warn('[PayU] Hash verification failed on failure callback, txnid:', body.txnid, '— booking left unchanged.');
     return res.redirect(failureUrl(body.udf1, 'failed'));
   }
-  const result = await applyPayUResult(payuResultFromBody(body));
+  const result = await applyForBrowser(body);
   return redirectFor(res, result, body.udf1);
 });
 
@@ -375,7 +388,7 @@ const listHomestayAttrs = ['id', 'title', 'address', 'images'];
 
 // GET /api/bookings/my/upcoming
 const getMyUpcomingBookings = asyncHandler(async (req, res) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const bookings = await Booking.findAll({
     where: { guestId: req.user.id, status: 'confirmed', id: idsWithSlotDate('>=', today) },
     include: [include.slots, include.homestay(listHomestayAttrs)],
@@ -406,14 +419,21 @@ const cancelBooking = asyncHandler(async (req, res) => {
   if (booking.guestId !== req.user.id) {
     return failure(res, 403, 'This booking does not belong to you.');
   }
-  if (booking.status !== 'confirmed') {
-    return failure(res, 409, `Cannot cancel a booking with status ${booking.status}.`);
-  }
 
-  await sequelize.transaction(async (t) => {
+  // Checked under the homestay's lock: the owner may be checking the guest in
+  // at this very moment.
+  await slotService.withHomestayLock(booking.homestayId, async (t) => {
+    const fresh = await Booking.findByPk(booking.id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (fresh.status !== 'confirmed') {
+      throw Object.assign(new Error(`Cannot cancel a booking with status ${fresh.status}.`), { statusCode: 409 });
+    }
+    if (!booking.slots.some((s) => s.date >= todayIST())) {
+      throw Object.assign(new Error('This stay is already over and can no longer be cancelled.'), { statusCode: 409 });
+    }
     await slotService.releaseSlots(booking.homestayId, booking.slots, booking.id, { transaction: t });
-    await booking.update({ status: 'cancelled' }, { transaction: t });
+    await fresh.update({ status: 'cancelled' }, { transaction: t });
   });
+  await booking.reload();
 
   Promise.resolve()
     .then(() => notificationService.notifyBookingCancelled(booking, 'guest'))

@@ -6,25 +6,12 @@ const { include, idsWithSlotDate, idsWithSlotBetween } = require('../services/bo
 const { computeBookingAmounts, summarizeStay } = require('../utils/bookingAmounts');
 const templates = require('../services/messageTemplates');
 const { createHandoffCode } = require('../services/sessionHandoff');
+const { pageOf } = require('../utils/paging');
+const { isValidDate, todayIST, startOfMonth, endOfMonth } = require('../utils/dates');
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
-const monthStartStr = () => `${todayStr().slice(0, 8)}01`;
-const monthEndStr = () => {
-  const d = new Date();
-  d.setUTCMonth(d.getUTCMonth() + 1, 0);
-  return d.toISOString().slice(0, 10);
-};
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 const like = (q) => ({ [Op.like]: `%${escapeLike(q)}%` });
 
-// Optional paging for list screens: ?limit=&offset=. Callers that send no
-// limit (e.g. pickers that need every owner) keep getting the full list.
-const pageOf = (query, fallbackLimit) => {
-  const limit = parseInt(query.limit, 10);
-  if (!Number.isFinite(limit) || limit < 1) return fallbackLimit ? { limit: fallbackLimit } : {};
-  return { limit: Math.min(limit, 200), offset: Math.max(0, parseInt(query.offset, 10) || 0) };
-};
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 
 const bookingListIncludes = () => [
   include.slots,
@@ -35,7 +22,7 @@ const bookingListIncludes = () => [
 // @route GET /api/admin/dashboard
 // @access Private (admin)
 const getAdminDashboard = asyncHandler(async (req, res) => {
-  const today = todayStr();
+  const today = todayIST();
   const live = ['confirmed', 'completed'];
   const [
     activeHomestays,
@@ -58,13 +45,13 @@ const getAdminDashboard = asyncHandler(async (req, res) => {
     Booking.count({ where: { status: live } }),
     Booking.count({ where: { status: live, id: idsWithSlotDate('=', today) } }),
     Booking.count({ where: { status: 'confirmed', id: idsWithSlotDate('>=', today) } }),
-    Booking.count({ where: { status: live, id: idsWithSlotBetween(monthStartStr(), monthEndStr()) } }),
+    Booking.count({ where: { status: live, id: idsWithSlotBetween(startOfMonth(today), endOfMonth(today)) } }),
     Booking.sum('advanceAmount', { where: { source: 'online', paymentStatus: 'paid' } }),
     PartnerApplication.count({ where: { status: 'pending' } }),
     Booking.findAll({
       where: { status: live },
       include: bookingListIncludes(),
-      order: [['confirmedAt', 'DESC'], ['createdAt', 'DESC']],
+      order: [['confirmedAt', 'DESC'], ['id', 'DESC']],
       limit: 6,
     }),
     PartnerApplication.findAll({ order: [['createdAt', 'DESC']], limit: 6 }),
@@ -93,18 +80,32 @@ const getAdminDashboard = asyncHandler(async (req, res) => {
 
 // ── Homestay Management ────────────────────────────────────────────────────
 
-// @route GET /api/admin/homestays?q=&status=
+// @route GET /api/admin/homestays?q=&status=&limit=&offset=
 // @access Private (admin)
+// ?view=options is the light, complete list for the "choose a homestay"
+// pickers (coupons, discounts, banners): name, prices and status only.
 const listAllHomestays = asyncHandler(async (req, res) => {
   const where = {};
   const q = String(req.query.q || '').trim();
   if (['active', 'inactive'].includes(req.query.status)) where.status = req.query.status;
   if (q) where[Op.or] = [{ title: like(q) }, { address: like(q) }, { '$owner.full_name$': like(q) }];
 
+  if (req.query.view === 'options') {
+    const options = await Homestay.findAll({
+      where: where.status ? { status: where.status } : {},
+      attributes: ['id', 'title', 'dayPrice', 'nightPrice', 'kitchenCharge', 'status'],
+      order: [['createdAt', 'DESC']],
+    });
+    return success(res, 200, 'Homestays fetched.', options);
+  }
+
   const homestays = await Homestay.findAll({
     where,
+    // The list shows the cover only; the homestay's own page loads the rest.
+    attributes: { exclude: ['description', 'images'] },
     include: [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone', 'email'] }],
-    order: [['createdAt', 'DESC']],
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    ...pageOf(req.query, 200),
   });
   return success(res, 200, 'Homestays fetched.', homestays);
 });
@@ -151,8 +152,8 @@ const bookingFilters = (query) => {
   const q = String(query.q || '').trim();
   if (['pending_payment', 'confirmed', 'completed', 'cancelled', 'expired'].includes(query.status)) where.status = query.status;
   if (['online', 'offline'].includes(query.source)) where.source = query.source;
-  if (isDate(query.from) || isDate(query.to)) {
-    where.id = idsWithSlotBetween(isDate(query.from) ? query.from : null, isDate(query.to) ? query.to : null);
+  if (isValidDate(query.from) || isValidDate(query.to)) {
+    where.id = idsWithSlotBetween(isValidDate(query.from) ? query.from : null, isValidDate(query.to) ? query.to : null);
   }
   if (q) {
     where[Op.or] = [
@@ -172,8 +173,8 @@ const listAllBookings = asyncHandler(async (req, res) => {
   const bookings = await Booking.findAll({
     where: bookingFilters(req.query),
     include: bookingListIncludes(),
-    order: [['createdAt', 'DESC']],
-    ...pageOf(req.query, 500),
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    ...pageOf(req.query, 200),
   });
   return success(res, 200, 'Bookings fetched.', bookings);
 });
@@ -233,8 +234,8 @@ const listCustomers = asyncHandler(async (req, res) => {
         ],
       ],
     },
-    order: [['createdAt', 'DESC']],
-    ...pageOf(req.query),
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    ...pageOf(req.query, 200),
   });
   return success(
     res,
@@ -265,8 +266,8 @@ const listOwners = asyncHandler(async (req, res) => {
   const owners = await User.findAll({
     where,
     include: [{ model: Homestay, as: 'homestays', attributes: ['id', 'ownerId', 'title', 'status'], separate: true }],
-    order: [['createdAt', 'DESC']],
-    ...pageOf(req.query),
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    ...pageOf(req.query, 200),
   });
   return success(
     res,
@@ -320,7 +321,11 @@ const createOwnerManageSession = asyncHandler(async (req, res) => {
 // @access Private (admin)
 const listUsers = asyncHandler(async (req, res) => {
   const { role } = req.query;
-  const users = await User.findAll({ where: role ? { role } : {}, order: [['createdAt', 'DESC']] });
+  const users = await User.findAll({
+    where: ['guest', 'owner', 'admin'].includes(role) ? { role } : {},
+    order: [['createdAt', 'DESC'], ['id', 'DESC']],
+    ...pageOf(req.query, 200),
+  });
   return success(res, 200, 'Users fetched.', users);
 });
 

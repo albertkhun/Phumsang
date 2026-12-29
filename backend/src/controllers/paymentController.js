@@ -1,10 +1,12 @@
 const asyncHandler = require('express-async-handler');
-const { Op } = require('sequelize');
+const { Op, fn, col, literal } = require('sequelize');
 const { success, failure } = require('../utils/apiResponse');
+const { pageOf } = require('../utils/paging');
 const { Booking, User } = require('../models');
 const { include } = require('../services/bookingService');
 const { round2 } = require('../utils/bookingAmounts');
 const { sendReport } = require('../services/exportService');
+const { isValidDate, todayIST } = require('../utils/dates');
 const { recordRefund, canRecordRefund } = require('../services/paymentService');
 
 // Payment Management: online advances collected through PayU and the manual
@@ -13,7 +15,6 @@ const { recordRefund, canRecordRefund } = require('../services/paymentService');
 
 const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 const like = (q) => ({ [Op.like]: `%${escapeLike(q)}%` });
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 
 const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded', 'cancelled', 'refund_due'];
 
@@ -21,10 +22,11 @@ const paymentWhere = (query) => {
   const where = { source: 'online' };
   if (PAYMENT_STATUSES.includes(query.paymentStatus)) where.paymentStatus = query.paymentStatus;
   if (['pending', 'paid'].includes(query.payoutStatus)) where.payoutStatus = query.payoutStatus;
-  if (isDate(query.from) || isDate(query.to)) {
+  // Days in India, like every date an admin sees.
+  if (isValidDate(query.from) || isValidDate(query.to)) {
     where.createdAt = {
-      ...(isDate(query.from) ? { [Op.gte]: new Date(`${query.from}T00:00:00Z`) } : {}),
-      ...(isDate(query.to) ? { [Op.lte]: new Date(`${query.to}T23:59:59.999Z`) } : {}),
+      ...(isValidDate(query.from) ? { [Op.gte]: new Date(`${query.from}T00:00:00+05:30`) } : {}),
+      ...(isValidDate(query.to) ? { [Op.lte]: new Date(`${query.to}T23:59:59.999+05:30`) } : {}),
     };
   }
   const q = String(query.q || '').trim();
@@ -90,41 +92,87 @@ const columns = [
   { header: 'Payout ref', key: 'payoutReference', width: 12 },
 ];
 
-// @route GET /api/admin/payments?q=&paymentStatus=&payoutStatus=&from=&to=&format=xlsx|pdf
-// @access Private (admin)
-const listPayments = asyncHandler(async (req, res) => {
-  const bookings = await Booking.findAll({
-    where: paymentWhere(req.query),
-    include: [include.homestay(['id', 'title', 'ownerId'], [{ model: User, as: 'owner', attributes: ['id', 'fullName', 'phone'] }])],
-    order: [['createdAt', 'DESC']],
-    limit: 1000,
-  });
-  const rows = bookings.map(paymentRow);
+const homestayWithOwner = (attributes, ownerAttributes) =>
+  include.homestay(attributes, [{ model: User, as: 'owner', attributes: ownerAttributes }]);
 
-  const paid = rows.filter((r) => r.paymentStatus === 'paid');
-  const live = paid.filter((r) => r.status !== 'cancelled');
-  const sum = (list, key) => round2(list.reduce((s, r) => s + (Number(r[key]) || 0), 0));
-  const summary = {
-    collected: sum(paid, 'amount'),
-    paidCount: paid.length,
-    pendingCount: rows.filter((r) => r.paymentStatus === 'pending').length,
-    failedCount: rows.filter((r) => ['failed', 'cancelled'].includes(r.paymentStatus)).length,
-    refundedCount: rows.filter((r) => r.paymentStatus === 'refunded').length,
+// Money totals over every payment matching the filters, added up by MySQL.
+const paymentSummary = async (where) => {
+  const groups = await Booking.findAll({
+    where,
+    // Needed only for searches by homestay or owner name.
+    include: where[Op.or] ? [homestayWithOwner([], [])] : [],
+    attributes: [
+      'paymentStatus',
+      'payoutStatus',
+      [literal("`Booking`.`status` = 'cancelled'"), 'cancelled'],
+      [fn('COUNT', col('Booking.id')), 'n'],
+      [fn('SUM', col('Booking.advance_amount')), 'amount'],
+      [literal('SUM(`Booking`.`platform_fee` + `Booking`.`platform_fee_gst`)'), 'fees'],
+      [fn('SUM', col('Booking.owner_payout_amount')), 'payout'],
+    ],
+    group: ['Booking.payment_status', 'Booking.payout_status', literal('cancelled')],
+    raw: true,
+  });
+  const total = (list, key) => round2(list.reduce((s, g) => s + (Number(g[key]) || 0), 0));
+  const byStatus = (...statuses) => groups.filter((g) => statuses.includes(g.paymentStatus));
+  const paid = byStatus('paid');
+  const live = paid.filter((g) => !Number(g.cancelled));
+  const payouts = (status) => live.filter((g) => g.payoutStatus === status);
+  return {
+    collected: total(paid, 'amount'),
+    paidCount: total(paid, 'n'),
+    pendingCount: total(byStatus('pending'), 'n'),
+    failedCount: total(byStatus('failed', 'cancelled'), 'n'),
+    refundedCount: total(byStatus('refunded'), 'n'),
     // Money PayU collected that must go back to guests.
-    refundDue: sum(rows.filter((r) => r.paymentStatus === 'refund_due'), 'amount'),
-    refundDueCount: rows.filter((r) => r.paymentStatus === 'refund_due').length,
-    platformFees: sum(live, 'platformFee'),
-    payoutsPending: sum(live.filter((r) => r.payoutStatus === 'pending'), 'ownerPayout'),
-    payoutsPendingCount: live.filter((r) => r.payoutStatus === 'pending').length,
-    payoutsPaid: sum(live.filter((r) => r.payoutStatus === 'paid'), 'ownerPayout'),
+    refundDue: total(byStatus('refund_due'), 'amount'),
+    refundDueCount: total(byStatus('refund_due'), 'n'),
+    platformFees: total(live, 'fees'),
+    payoutsPending: total(payouts('pending'), 'payout'),
+    payoutsPendingCount: total(payouts('pending'), 'n'),
+    payoutsPaid: total(payouts('paid'), 'payout'),
   };
+};
+
+// Newest first, `limit` at a time.
+const loadPayments = async (where, page) =>
+  (
+    await Booking.findAll({
+      where,
+      include: [homestayWithOwner(['id', 'title', 'ownerId'], ['id', 'fullName', 'phone'])],
+      order: [['createdAt', 'DESC'], ['id', 'DESC']],
+      ...page,
+    })
+  ).map(paymentRow);
+
+// Every matching payment for an export, in batches.
+async function* paymentBatches(where, size = 1000) {
+  let last = null;
+  for (;;) {
+    const after = last && {
+      [Op.or]: [{ createdAt: { [Op.lt]: last.createdAt } }, { createdAt: last.createdAt, id: { [Op.lt]: last._id } }],
+    };
+    // eslint-disable-next-line no-await-in-loop
+    const rows = await loadPayments(after ? { [Op.and]: [where, after] } : where, { limit: size });
+    if (rows.length) yield rows;
+    if (rows.length < size) return;
+    last = rows[rows.length - 1];
+  }
+}
+
+// @route GET /api/admin/payments?q=&paymentStatus=&payoutStatus=&from=&to=&limit=&offset=&format=xlsx|pdf
+// @access Private (admin)
+// The summary covers every matching payment and comes with the first page.
+const listPayments = asyncHandler(async (req, res) => {
+  const where = paymentWhere(req.query);
 
   if (['xlsx', 'pdf'].includes(req.query.format)) {
+    const summary = await paymentSummary(where);
     return sendReport(
       res,
       {
         title: 'Payments',
-        subtitle: `Exported ${new Date().toISOString().slice(0, 10)}`,
+        subtitle: `Exported ${todayIST()}`,
         summary: [
           { label: 'Advance collected', value: summary.collected, type: 'money' },
           { label: 'Platform fees (incl. GST)', value: summary.platformFees, type: 'money' },
@@ -132,14 +180,16 @@ const listPayments = asyncHandler(async (req, res) => {
           { label: 'Owner payouts paid', value: summary.payoutsPaid, type: 'money' },
           { label: 'Refunds due', value: summary.refundDue, type: 'money' },
         ],
-        sections: [{ key: 'payments', title: 'Payments', columns, rows }],
+        sections: [{ key: 'payments', title: 'Payments', columns, batches: () => paymentBatches(where) }],
       },
       req.query.format,
-      `phumsang-payments-${new Date().toISOString().slice(0, 10)}`
+      `phumsang-payments-${todayIST()}`
     );
   }
 
-  return success(res, 200, 'Payments fetched.', { summary, items: rows });
+  const page = pageOf(req.query, 200);
+  const [summary, items] = await Promise.all([page.offset ? null : paymentSummary(where), loadPayments(where, page)]);
+  return success(res, 200, 'Payments fetched.', { summary, items });
 });
 
 // @route PATCH /api/admin/payments/:bookingId/payout

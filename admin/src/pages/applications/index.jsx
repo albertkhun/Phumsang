@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listApplications, getApplication, approveApplication, rejectApplication, regenerateInvite, createOwnerInvite, deleteApplication } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, useDebounced } from '../../components/ui';
+import { Page, SearchInput, FilterPills, DataList, Badge, Modal, Notice, Field, LoadMore, useDebounced } from '../../components/ui';
+import usePagedList from '../../hooks/usePagedList';
 import Icon from '../../components/common/Icon';
 import MessageComposer from '../../components/booking/MessageComposer';
 import { fmtShortDate, fmtDateTime, formatPhone } from '../../utils/format';
@@ -11,26 +12,18 @@ import AccountLinkBox from '../../components/owners/AccountLinkBox';
 
 const statusTone = { pending: 'amber', approved: 'green', rejected: 'red' };
 
+const fetchApplications = (params) => listApplications(params).then((res) => ({ data: res.data.items, extra: res.data.counts }));
+
 export default function Applications() {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState('pending');
   const [q, setQ] = useState('');
   const debouncedQ = useDebounced(q);
-  const [data, setData] = useState({ items: [], counts: {} });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const filters = useMemo(() => ({ status, q: debouncedQ }), [status, debouncedQ]);
+  const { rows, extra, loading, loadingMore, error, hasMore, loadMore, reload: load } = usePagedList(fetchApplications, filters);
   const [creating, setCreating] = useState(false);
   // Link returned when the admin creates one; shown once in the modal.
   const [createdInvite, setCreatedInvite] = useState(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    listApplications({ status, q: debouncedQ })
-      .then((res) => setData(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [status, debouncedQ]);
-  useEffect(load, [load]);
 
   const openId = params.get('open');
   const close = () => {
@@ -48,7 +41,7 @@ export default function Applications() {
     load();
   };
 
-  const counts = data.counts || {};
+  const counts = extra || {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
@@ -78,7 +71,7 @@ export default function Applications() {
 
       <div className="mt-4">
         <DataList
-          rows={data.items}
+          rows={rows}
           loading={loading}
           error={error}
           emptyTitle="No applications"
@@ -126,6 +119,7 @@ export default function Applications() {
             </div>
           )}
         />
+        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
       </div>
 
       {openId && (

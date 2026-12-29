@@ -6,6 +6,7 @@ const notificationService = require('./notificationService');
 const mailer = require('./mailer');
 const payu = require('../config/payu');
 const env = require('../config/env');
+const { runTransaction } = require('../utils/transactions');
 
 // Owner Pro plan: pricing, activation (PayU or admin), expiry with a grace
 // period, and the Basic listing limit.
@@ -213,12 +214,32 @@ const syncOwnerPlan = async (ownerId, transaction) => {
   return { owner, endsAt: cursor, isPro: stillPro };
 };
 
-/** Makes a subscription active and extends the owner's Pro. */
+// Runs `work(freshSub, t)` with the owner and then the subscription locked, so
+// PayU's redirect, its webhook, the reconciliation job and an admin act on a
+// plan one at a time and always see its latest status.
+const withSubscriptionLock = (sub, work) =>
+  runTransaction(async (t) => {
+    await User.findByPk(sub.ownerId, { attributes: ['id'], transaction: t, lock: t.LOCK.UPDATE });
+    const fresh = await OwnerSubscription.findByPk(sub.id, { transaction: t, lock: t.LOCK.UPDATE });
+    return work(fresh, t);
+  });
+
+// Marks an unpaid checkout failed. Never touches one that has been paid.
+const markFailed = (id, payment = {}) =>
+  OwnerSubscription.update({ status: 'failed', ...payment }, { where: { id, status: 'pending_payment' } });
+
+/**
+ * Makes a subscription active and extends the owner's Pro. Returns null when
+ * someone else activated or cancelled it first.
+ */
 const activate = async (sub, { paidAt = new Date(), payment = {} } = {}) => {
-  const result = await sequelize.transaction(async (t) => {
-    await sub.update({ status: 'active', paidAt, ...payment }, { transaction: t });
+  const result = await withSubscriptionLock(sub, async (fresh, t) => {
+    if (!['pending_payment', 'failed'].includes(fresh.status)) return null;
+    await fresh.update({ status: 'active', paidAt, ...payment }, { transaction: t });
     return syncOwnerPlan(sub.ownerId, t);
   });
+  await sub.reload();
+  if (!result) return null;
   const { owner, endsAt } = result;
   await tellOwner(owner, {
     type: 'plan.activated',
@@ -267,15 +288,16 @@ const cancel = async (subId) => {
     err.statusCode = 404;
     throw err;
   }
-  if (!['active', 'pending_payment'].includes(sub.status)) {
-    const err = new Error('Only active or pending subscriptions can be cancelled.');
-    err.statusCode = 409;
-    throw err;
-  }
-  const result = await sequelize.transaction(async (t) => {
-    await sub.update({ status: 'cancelled' }, { transaction: t });
+  const result = await withSubscriptionLock(sub, async (fresh, t) => {
+    if (!['active', 'pending_payment'].includes(fresh.status)) {
+      const err = new Error('Only active or pending subscriptions can be cancelled.');
+      err.statusCode = 409;
+      throw err;
+    }
+    await fresh.update({ status: 'cancelled' }, { transaction: t });
     return syncOwnerPlan(sub.ownerId, t);
   });
+  await sub.reload();
   return { sub, ...result };
 };
 
@@ -326,6 +348,21 @@ const startCheckout = async (owner, months) => {
 
 const isSubscriptionPayment = (body = {}) => body.udf2 === 'subscription' || String(body.txnid || '').startsWith('SUB-');
 
+// PayU has the owner's money but no plan was started: an admin must sort it out.
+const tellPaymentProblem = async (sub, r, why) => {
+  const owner = await User.findByPk(sub.ownerId, { attributes: ['id', 'fullName'] });
+  return tellAdmins({
+    type: 'plan.payment_problem',
+    title: 'Pro payment needs attention',
+    message:
+      `${owner ? owner.fullName : 'An owner'} paid ₹${Number(r.amount).toLocaleString('en-IN')} for Pro ` +
+      `(txn ${r.txnid}${r.mihpayid ? `, ref ${r.mihpayid}` : ''}) but ${why}, so Pro was not activated. ` +
+      'Refund it in PayU, or give the owner the plan under Subscriptions.',
+    ownerId: sub.ownerId,
+    dedupeKey: `plan.payment_problem:${sub.id}`,
+  });
+};
+
 /**
  * Applies a verified PayU result (callback, webhook or verify API).
  * r: { subscriptionId?, txnid, status, amount, mihpayid, mode }
@@ -340,16 +377,24 @@ const applyPayUResult = async (r) => {
     return { outcome: 'rejected', sub, reason: 'txnid_mismatch' };
   }
   if (sub.status === 'active') return { outcome: 'already', sub };
-  if (sub.status !== 'pending_payment' && sub.status !== 'failed') return { outcome: 'rejected', sub, reason: sub.status };
+  if (sub.status !== 'pending_payment' && sub.status !== 'failed') {
+    if (r.status === 'success') await tellPaymentProblem(sub, r, `the plan is ${sub.status}`);
+    return { outcome: 'rejected', sub, reason: sub.status };
+  }
 
   const payment = { payuMihpayid: r.mihpayid || null, payuMode: r.mode || null };
   if (r.status === 'success') {
     if (Math.abs(Number(r.amount) - Number(sub.amount)) > 0.01) {
       console.error('[PayU] Subscription amount mismatch for', sub.id, 'expected', sub.amount, 'got', r.amount);
-      await sub.update({ status: 'failed', ...payment });
+      await markFailed(sub.id, payment);
+      await tellPaymentProblem(sub, r, `the price was ₹${Number(sub.amount).toLocaleString('en-IN')}`);
       return { outcome: 'rejected', sub, reason: 'amount_mismatch' };
     }
-    await activate(sub, { payment });
+    if (!(await activate(sub, { payment }))) {
+      if (sub.status === 'active') return { outcome: 'already', sub };
+      await tellPaymentProblem(sub, r, `the plan is ${sub.status}`);
+      return { outcome: 'rejected', sub, reason: sub.status };
+    }
     const owner = await User.findByPk(sub.ownerId, { attributes: ['id', 'fullName'] });
     await tellAdmins({
       type: 'plan.purchased',
@@ -360,7 +405,7 @@ const applyPayUResult = async (r) => {
     });
     return { outcome: 'activated', sub };
   }
-  if (sub.status === 'pending_payment') await sub.update({ status: 'failed', ...payment });
+  await markFailed(sub.id, payment);
   return { outcome: 'failed', sub };
 };
 
@@ -391,7 +436,7 @@ const reconcilePendingSubscriptions = async () => {
         if (t && (t.status === 'success' || t.status === 'failure')) {
           await applyPayUResult({ subscriptionId: sub.id, txnid: sub.payuTxnId, ...t });
         } else if ((results && age > 2 * 60 * MIN) || age > 7 * 24 * 60 * MIN) {
-          await sub.update({ status: 'failed' });
+          await markFailed(sub.id);
         }
       } catch (err) {
         console.error('[plan] Reconcile failed for', sub.id, err);

@@ -10,11 +10,10 @@ const { include } = require('./bookingService');
 // for refund the same way whichever arrives first. It is safe to call
 // repeatedly and concurrently for the same transaction.
 
-// Errors meaning "another booking got this slot first".
-const isSlotConflict = (err) =>
-  err.statusCode === 409 ||
-  err instanceof UniqueConstraintError ||
-  ['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(err.parent?.code);
+// Errors meaning "another booking got this slot first". Never a deadlock or a
+// lock timeout: those say nothing about the slot, and treating them as taken
+// would cancel a booking the guest has paid for.
+const isSlotConflict = (err) => err.statusCode === 409 || err instanceof UniqueConstraintError;
 
 // Alerts never block or fail the payment flow; duplicates are prevented by
 // each notification's dedupeKey.
@@ -98,19 +97,21 @@ const applyPayUResult = async (r) => {
     return { outcome: 'rejected', booking, reason: 'invalid_status' };
   }
 
-  // Re-check slots, lock them and confirm — all or nothing.
+  // Re-check slots, take them and confirm — all or nothing. If the database
+  // can't do it now this throws and the booking stays pending: PayU's webhook
+  // retry or the reconciliation job confirms it later.
   const slots = booking.slots.map((s) => ({ date: s.date, period: s.period }));
   let result;
   try {
-    result = await sequelize.transaction(async (t) => {
+    result = await slotService.withHomestayLock(booking.homestayId, async (t) => {
       // Row lock: concurrent callback / webhook / job runs go one at a time.
       const fresh = await Booking.findByPk(booking.id, { transaction: t, lock: t.LOCK.UPDATE });
       if (fresh.paymentStatus === 'paid') return 'already';
       if (fresh.status !== 'pending_payment') return fresh.status;
 
-      await slotService.assertSlotsAvailable(booking.homestayId, slots, { transaction: t, lock: true });
+      await slotService.assertSlotsAvailable(booking.homestayId, slots, { transaction: t });
       await slotService.lockSlots(booking.homestayId, slots, booking.id, false, { transaction: t });
-      await booking.update(
+      await fresh.update(
         {
           payuMihpayid: r.mihpayid || null,
           payuMode: r.mode || null,
@@ -129,13 +130,10 @@ const applyPayUResult = async (r) => {
     return markRefundDue(booking, 'slots_taken', r);
   }
 
-  if (result === 'already') {
-    await booking.reload();
-    return { outcome: 'already', booking };
-  }
+  await booking.reload();
+  if (result === 'already') return { outcome: 'already', booking };
   if (result === 'expired') return markRefundDue(booking, 'paid_after_expiry', r);
   if (result !== 'confirmed') {
-    await booking.reload();
     return { outcome: booking.paymentStatus === 'refund_due' ? 'refund_due' : 'rejected', booking, reason: 'invalid_status' };
   }
 

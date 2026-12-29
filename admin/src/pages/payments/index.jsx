@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listPayments, updatePayout, markRefunded } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, StatCard, Modal, Field, Notice, useDebounced } from '../../components/ui';
+import { Page, SearchInput, FilterPills, DataList, Badge, StatCard, Modal, Field, Notice, LoadMore, useDebounced } from '../../components/ui';
+import usePagedList from '../../hooks/usePagedList';
 import Icon from '../../components/common/Icon';
 import { inr, inr2, fmtDateTime, titleCase } from '../../utils/format';
 import { downloadFile } from '../../utils/download';
 
 const paymentTone = { paid: 'green', pending: 'amber', failed: 'red', cancelled: 'red', refunded: 'violet', refund_due: 'red' };
 const payoutTone = { paid: 'green', pending: 'amber', not_applicable: 'ink' };
+
+// The totals cover every payment that matches, not just the rows loaded.
+const fetchPayments = (params) => listPayments(params).then((res) => ({ data: res.data.items, extra: res.data.summary }));
 
 export default function Payments() {
   const [params] = useSearchParams();
@@ -17,34 +21,29 @@ export default function Payments() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const debouncedQ = useDebounced(q);
-  const [data, setData] = useState({ items: [], summary: null });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [exportError, setExportError] = useState('');
   const [selected, setSelected] = useState(null);
   const [exporting, setExporting] = useState('');
 
-  const filters = { paymentStatus, payoutStatus, q: debouncedQ, from, to };
-  const load = useCallback(() => {
-    setLoading(true);
-    listPayments({ paymentStatus, payoutStatus, q: debouncedQ, from, to })
-      .then((res) => setData(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [paymentStatus, payoutStatus, debouncedQ, from, to]);
-  useEffect(load, [load]);
+  const filters = useMemo(
+    () => ({ paymentStatus, payoutStatus, q: debouncedQ, from, to }),
+    [paymentStatus, payoutStatus, debouncedQ, from, to]
+  );
+  const { rows, extra: s, loading, loadingMore, error: loadError, hasMore, loadMore, reload } = usePagedList(fetchPayments, filters);
+  const error = loadError || exportError;
 
   const exportAs = async (format) => {
     setExporting(format);
+    setExportError('');
     try {
       await downloadFile('/admin/payments', { ...filters, format }, `phumsang-payments.${format}`);
     } catch (err) {
-      setError(err.message || 'Export failed.');
+      setExportError(err.message || 'Export failed.');
     } finally {
       setExporting('');
     }
   };
 
-  const s = data.summary;
   return (
     <Page
       title="Payments"
@@ -115,7 +114,7 @@ export default function Payments() {
 
       <div className="mt-4">
         <DataList
-          rows={data.items}
+          rows={rows}
           loading={loading}
           error={error}
           emptyTitle="No payments found"
@@ -144,9 +143,10 @@ export default function Payments() {
             </>
           )}
         />
+        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
       </div>
 
-      {selected && <PaymentModal p={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); load(); }} />}
+      {selected && <PaymentModal p={selected} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); reload(); }} />}
     </Page>
   );
 }

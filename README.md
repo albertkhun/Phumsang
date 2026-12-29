@@ -243,7 +243,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 | Page | Route | What it does |
 |---|---|---|
 | Home | `/` | **Banner carousel** managed by admins. It slides every 3 s with infinite loop, arrows, dots and swipe, pauses on hover, and each banner links to its homestay / offers / Instagram / partner form, or copies a promo code. The date + day/night search sits under it. With no live banners, the standard hero shows. |
-| Explore / Search | `/explore`, `/search`, `/search/results` | Browse active homestays; pick a date and stay type |
+| Explore / Search | `/explore`, `/search`, `/search/results` | Browse active homestays; pick a date and stay type to see what is free |
 | Homestay detail | `/<homestay-name>`, e.g. `/salam-cottage` | The address is made from the name; renaming changes it. Previous addresses and `/homestays/:id` links redirect to it. Photos, description, amenities, per-person day/night prices, extra charges, **availability calendar**. **Book Now** needs no login. |
 | Checkout | `/booking/confirm` | Guests (up to the homestay's max), total / **coupon** / advance / remaining. **Coupon box:** Apply / Remove, re-checked when guests change. **Logged in:** a *Booking as* card. **Not logged in:** name + phone. *Pay advance* goes to PayU. |
 | Payment success / failure | `/booking/success/:id`, `/booking/failure` | Confirmation (with coupon line), or the reason it failed. Works without an account via the private link. |
@@ -398,7 +398,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | GET / PUT | `/auth/me` · `/auth/profile` | user | Current user / update name and phone |
 | GET | `/auth/invite/:token` | public | Check an owner invite link |
 | POST | `/auth/accept-invite` | optional | Set up or link the owner account. A credential or password in the body wins over the session. `{ token, credential }` or `{ token, fullName, phone, password, confirmPassword }` |
-| GET | `/homestays` · `/homestays/:id` · `/homestays/:id/availability` | public | Browse, detail, day/night availability. `:id` is the homestay's ID or its web address (`salam-cottage`) |
+| GET | `/homestays` · `/homestays/:id` · `/homestays/:id/availability` | public | Browse, detail, day/night availability. `:id` is the homestay's ID or its web address (`salam-cottage`). The list takes `search`, `minPrice`, `maxPrice`, `page`, `limit` (max 50), and `date=YYYY-MM-DD` with `types=day,night` to keep only homestays free then |
 | POST | `/bookings/initiate` | optional | Start checkout (+ `couponCode`; `guestName`, `contactPhone` when not logged in) and get the PayU form |
 | GET | `/bookings/:bookingId` | optional | Booking for its user, or with `?access=<token>` |
 | GET / PATCH | `/bookings/my/upcoming` · `/my/history` · `/:bookingId/cancel` | user | My bookings; cancel |
@@ -423,7 +423,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 |---|---|
 | Dashboard | `GET /admin/dashboard` |
 | Applications | `GET /admin/partner-applications?status=&q=`, `GET /:id`, `PATCH /:id/approve`, `PATCH /:id/reject`, `POST /:id/invite` (new link) |
-| Homestays | `GET /admin/homestays?q=&status=`, `GET /:id`, `PUT /:id`, `PATCH /:id/status` |
+| Homestays | `GET /admin/homestays?q=&status=` (`?view=options` returns every homestay with only its name, prices and status), `GET /:id`, `PUT /:id`, `PATCH /:id/status` |
 | Bookings | `GET /admin/bookings?q=&status=&source=&from=&to=`, `GET /:bookingId` (amounts, stay summary, messages) |
 | Payments | `GET /admin/payments?q=&paymentStatus=&payoutStatus=&from=&to=&format=`, `PATCH /:bookingId/payout` |
 | Coupons | `GET/POST /admin/coupons`, `GET/PUT /:id`, `PATCH /:id/status` |
@@ -433,6 +433,8 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | Settings | `GET/PUT /admin/settings`, `PUT /admin/profile`, `PUT /admin/password` |
 | Notifications (admins + owners) | `GET /notifications`, `GET /unread-count`, `PATCH /:id/read`, `PATCH /read-all` |
 | Web Push (admins) | `GET /notifications/push/public-key`, `POST /push/subscribe`, `POST /push/unsubscribe`, `POST /push/test` |
+
+Admin lists take `limit` (max 200, also the default) and `offset`. On screen, long report sections hold their first 200 rows plus `total`; the Excel and PDF files hold every row.
 
 **Socket.IO:** connect with `auth: { token }` (admin or owner JWT). The server emits `notification:new` with `{ notification, unreadCount }`.
 
@@ -534,6 +536,18 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
 5. Book on the guest website, with or without an account, and apply the coupon.
 6. Watch the live alerts arrive in the admin and owner portals, then record the owner payout in Payment Management.
 
+### 10. Run the tests
+
+They need a local MySQL that you can wipe: every run drops and recreates its own databases. They refuse any host other than this computer and any database whose name does not end in `_test`, and they never read `backend/.env`. The default is `root` without a password on port 3307; change it with `TEST_DB_PORT`, `TEST_DB_USER` and `TEST_DB_PASSWORD`.
+
+```bash
+cd backend
+npm test                                            # bookings, payments, plans, catalogue, admin
+node test/load/seed.js                              # load test data: 1,000 owners, 50,000 bookings
+node test/load/run.js --users 100,500,1000 --seconds 30
+node test/load/run.js --endpoints --paged           # time single requests
+```
+
 ---
 
 ## 14. Deployment notes
@@ -547,6 +561,8 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
 - **Settings:**
   - Use `PAYU_ENV=production` with live keys, a strong `JWT_SECRET`, and `DB_SSL=true` for managed MySQL.
   - With `DB_SYNC=true`, missing tables, columns and indexes are created on start, and existing columns are only widened (made nullable, or given new ENUM values); nothing is renamed or dropped. Set it to `false` if you manage the schema with migrations, and apply such changes yourself (for example `ALTER TABLE users MODIFY email VARCHAR(191) NULL;` for owner accounts created without an email).
+- **One process only:** run a single instance of the backend. Live alerts, sign-in codes, short caches and the hourly jobs are kept in its memory.
+- **After an update**, the first start may add new indexes to the database. Back it up first and deploy at a quiet time.
 - **Refunds** (slot taken during payment, cancellations) are **not automated**; issue them from the PayU dashboard.
 
 ### HTTPS for the API (HostStack backend, Vercel frontends)
@@ -573,9 +589,7 @@ In both cases, set `TRUST_PROXY=1` and list the three `https://` frontend origin
 | Email | Needs a verified sending domain in Resend before invite emails reach applicants. Until then, admins share the link by WhatsApp/SMS. |
 | Payments | Refunds and owner payouts are manual (recorded in Payment Management). Coupon limits are checked at checkout; two guests paying at the same moment could both use the last allowed coupon. |
 | Plans | Basic/Pro is a manual flag. There is no subscription billing or plan expiry. |
-| Search | Search results show all active homestays; they are not yet filtered by date or stay type. |
-| Calendar | The owner calendar computes dates in UTC, so in India it starts one day early. |
 | Privacy | The public homestay endpoint returns the owner's contact number. |
 | Partner status page | `/become-partner/status` is a placeholder. |
 | Google | Sign-in needs testing with the real production client ID and origins. |
-| Testing | End-to-end checks were run during development; there is no automated test suite in the repository yet. |
+| Testing | Automated tests cover the backend (see [Tests](#10-run-the-tests)). The three websites have none yet. |

@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header';
 import Footer from '../components/layout/Footer';
 import BottomNav from '../components/layout/BottomNav';
 import HomestayCard from '../components/common/HomestayCard';
-import { PageHeader, EmptyState, CardSkeleton, CARD_GRID } from '../components/common/PageBits';
-import { listHomestays } from '../api/homestayApi';
+import { PageHeader, EmptyState, CardSkeleton, LoadMore, CARD_GRID } from '../components/common/PageBits';
 import useFavorites from '../hooks/useFavorites';
+import useHomestayList from '../hooks/useHomestayList';
 
 function formatDate(dateStr) {
   if (!dateStr) return null;
@@ -24,30 +23,15 @@ function formatTypes(typesStr) {
 export default function SearchResults() {
   const [searchParams] = useSearchParams();
 
-  const dateLabel = formatDate(searchParams.get('date'));
-  const typeLabel = formatTypes(searchParams.get('types'));
+  const date = searchParams.get('date');
+  const types = searchParams.get('types');
+  const dateLabel = formatDate(date);
+  const typeLabel = formatTypes(types);
 
-  const [homestays, setHomestays] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    listHomestays({ limit: 50 })
-      .then((res) => {
-        if (!cancelled) setHomestays(res.data.homestays);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { homestays, total, loading, loadingMore, error, moreError, hasMore, loadMore } = useHomestayList({
+    ...(date ? { date } : {}),
+    ...(types ? { types } : {}),
+  });
 
   const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
 
@@ -59,7 +43,7 @@ export default function SearchResults() {
           <PageHeader
             eyebrow="Search"
             title={<>Stays <em>available</em></>}
-            text={!loading && !error ? `${homestays.length} ${homestays.length === 1 ? 'homestay matches' : 'homestays match'} your search.` : undefined}
+            text={!loading && !error ? `${total} ${total === 1 ? 'homestay matches' : 'homestays match'} your search.` : undefined}
             action={
               (dateLabel || typeLabel) && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -116,6 +100,7 @@ export default function SearchResults() {
               ))}
             </div>
           )}
+          {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} error={moreError} onClick={loadMore} />}
         </section>
       </main>
       <Footer />

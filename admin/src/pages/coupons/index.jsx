@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listCoupons, getCoupon, createCoupon, updateCoupon, setCouponStatus, listAllHomestays } from '../../api/adminApi';
+import { listCoupons, getCoupon, createCoupon, updateCoupon, setCouponStatus, listHomestayOptions } from '../../api/adminApi';
 import { Page, DataList, Badge, Modal, Field, Toggle, Notice, FilterPills } from '../../components/ui';
 import Icon from '../../components/common/Icon';
 import { inr, fmtShortDate, toLocalInput } from '../../utils/format';
@@ -156,7 +156,7 @@ function CouponForm({ coupon, onClose, onSaved }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listAllHomestays().then((res) => setHomestays(res.data)).catch(() => {});
+    listHomestayOptions().then((res) => setHomestays(res.data)).catch(() => {});
   }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));

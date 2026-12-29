@@ -21,6 +21,11 @@ const init = (httpServer) => {
       if (!user || !user.isActive || !NOTIFICATION_ROLES.includes(user.role)) {
         throw new Error('forbidden');
       }
+      // An owner session run by an admin ends with that admin's access.
+      if (decoded.act) {
+        const admin = await User.findByPk(decoded.act, { attributes: ['id', 'role', 'isActive'] });
+        if (!admin || !admin.isActive || admin.role !== 'admin') throw new Error('forbidden');
+      }
       socket.data.userId = String(user.id);
       next();
     } catch (err) {

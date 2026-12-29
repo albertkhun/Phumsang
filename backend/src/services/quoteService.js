@@ -1,26 +1,18 @@
 const settingsService = require('./settingsService');
 const { evaluateCoupon } = require('./couponService');
 const discountService = require('./discountService');
+const { todayIST, addDays } = require('../utils/dates');
 const {
   round2,
   computePlatformFee,
   computeOwnerPayout,
 } = require('../utils/bookingAmounts');
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
-
-const addDays = (dateStr, days) => {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
 // Rejects dates in the past or beyond the booking window (Platform Settings).
 const assertBookableDates = async (slots) => {
   const windowDays = await settingsService.get('bookingWindowDays');
-  // Allow "yesterday" in UTC so a late-evening IST booking for today still passes.
-  const earliest = addDays(todayStr(), -1);
-  const latest = addDays(todayStr(), windowDays);
+  const earliest = todayIST();
+  const latest = addDays(earliest, windowDays);
   const bad = slots.find((s) => s.date < earliest || s.date > latest);
   if (bad) {
     const err = new Error(

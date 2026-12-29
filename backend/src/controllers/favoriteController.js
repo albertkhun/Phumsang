@@ -9,12 +9,13 @@ const { Favorite, Homestay } = require('../models');
 const listFavorites = asyncHandler(async (req, res) => {
   const favorites = await Favorite.findAll({
     where: { guestId: req.user.id },
-    include: [{ model: Homestay, as: 'homestay' }],
+    // Cards only: no description or gallery. Homestays guests can't open
+    // (switched off or paused) are left out.
+    include: [{ model: Homestay, as: 'homestay', where: Homestay.publicWhere(), attributes: { exclude: ['description', 'images'] } }],
     order: [['createdAt', 'DESC']],
   });
 
-  // Paused homestays (owner on Basic, not their listed one) are left out.
-  const homestays = favorites.filter((f) => f.homestay && !f.homestay.pausedForPlan).map((f) => f.homestay.toPublicJSON());
+  const homestays = favorites.map((f) => f.homestay.toPublicJSON());
 
   return success(res, 200, 'Favorites fetched.', homestays);
 });
