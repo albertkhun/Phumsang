@@ -25,12 +25,31 @@ const MIN_HOMESTAYS = 1;
 // Homestay cards shown in each homepage row; the rest are on /explore.
 const FEATURED_LIMIT = 6;
 
+// Cards in one line of the desktop grid.
+const GRID_COLUMNS = 3;
+
 // Second row: homestays missing from the first row lead, in random order. Any
 // places left go to the first row's homestays in reverse, so the one with the
 // highest priority there comes last here.
 function secondRow(featured, random) {
   const shown = new Set(featured.map((h) => h._id));
   return [...random.filter((h) => !shown.has(h._id)), ...[...featured].reverse()].slice(0, FEATURED_LIMIT);
+}
+
+// Third row: whoever the rows above favour least. Homestays missing from them
+// lead, then those shown in fewer rows, then those placed further back. Equal
+// ones keep the random order.
+function thirdRow(rowsAbove, random, count) {
+  const seen = new Map(); // id → { times, place }
+  rowsAbove.forEach((row) =>
+    row.forEach((h, i) => {
+      const { times, place } = seen.get(h._id) || { times: 0, place: 0 };
+      seen.set(h._id, { times: times + 1, place: place + i });
+    })
+  );
+  const all = [...new Map([...random, ...rowsAbove.flat()].map((h) => [h._id, h])).values()];
+  const rank = (h) => seen.get(h._id) || { times: 0, place: 0 };
+  return all.sort((a, b) => rank(a).times - rank(b).times || rank(b).place - rank(a).place).slice(0, count);
 }
 
 const WHY = [
@@ -52,31 +71,33 @@ function SectionHeading({ eyebrow, title, text, action }) {
   );
 }
 
-// Homestay cards: a swipeable row ending in "See all" on mobile, a grid on desktop.
-function HomestayRow({ homestays, favoriteIds, onToggleFavorite }) {
+// Mobile: a swipeable row of homestay cards ending in "See all".
+function SwipeRow({ homestays, favoriteIds, onToggleFavorite }) {
   return (
-    <>
-      {/* Mobile: swipeable row */}
-      <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory scroll-px-margin-mobile gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-        {homestays.map((homestay) => (
-          <StaggerItem key={homestay._id} className="w-[80vw] max-w-[340px] flex-shrink-0 snap-start">
-            <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={onToggleFavorite} />
-          </StaggerItem>
-        ))}
-        <StaggerItem className="w-[42vw] max-w-[180px] flex-shrink-0 snap-start">
-          <SeeAllCard />
+    <Stagger className="-mx-margin-mobile flex snap-x snap-mandatory scroll-px-margin-mobile gap-4 overflow-x-auto px-margin-mobile pb-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+      {homestays.map((homestay) => (
+        <StaggerItem key={homestay._id} className="w-[80vw] max-w-[340px] flex-shrink-0 snap-start">
+          <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={onToggleFavorite} />
         </StaggerItem>
-      </Stagger>
+      ))}
+      <StaggerItem className="w-[42vw] max-w-[180px] flex-shrink-0 snap-start">
+        <SeeAllCard />
+      </StaggerItem>
+    </Stagger>
+  );
+}
 
-      {/* Desktop grid */}
-      <Stagger className="hidden gap-x-6 gap-y-10 md:grid md:grid-cols-2 lg:grid-cols-3">
-        {homestays.map((homestay) => (
-          <StaggerItem key={homestay._id}>
-            <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={onToggleFavorite} />
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </>
+// Desktop: a grid of homestay cards. `oneLine` drops the card that would
+// start a second line where the grid has two columns.
+function StaysGrid({ homestays, favoriteIds, onToggleFavorite, oneLine = false }) {
+  return (
+    <Stagger className={`hidden gap-x-6 gap-y-10 md:grid md:grid-cols-2 lg:grid-cols-3 ${oneLine ? 'mt-10' : ''}`}>
+      {homestays.map((homestay, i) => (
+        <StaggerItem key={homestay._id} className={oneLine && i > 1 ? 'hidden lg:block' : ''}>
+          <HomestayCard homestay={homestay} isFavorite={favoriteIds.has(homestay._id)} onToggleFavorite={onToggleFavorite} />
+        </StaggerItem>
+      ))}
+    </Stagger>
   );
 }
 
@@ -140,9 +161,10 @@ export default function Home() {
     listBanners()
       .then((res) => setBanners(res.data || []))
       .catch(() => setBanners([]));
-    // A fresh shuffle on every visit. The row is hidden if this fails. Twice
-    // the row size, so it can still be filled after removing first-row homestays.
-    listHomestays({ limit: FEATURED_LIMIT * 2, sort: 'random' })
+    // A fresh shuffle on every visit. The second and third rows are hidden if
+    // this fails. Three times the row size, so both can still be filled after
+    // removing the homestays shown above them.
+    listHomestays({ limit: FEATURED_LIMIT * 3, sort: 'random' })
       .then((res) => setRandomStays(res.data.homestays))
       .catch(() => setRandomStays([]));
     getPublicConfig()
@@ -171,6 +193,9 @@ export default function Home() {
   }, []);
 
   const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
+
+  const cardProps = { favoriteIds, onToggleFavorite: handleToggleFavorite };
+  const secondStays = secondRow(homestays, randomStays);
 
   const hasBanners = banners.length > 0;
   const noStays = !loading && !error && homestays.length === 0;
@@ -237,14 +262,24 @@ export default function Home() {
                   {!loading && error && <p className="py-12 text-center font-body-md text-body-md text-error">{error}</p>}
 
                   {!loading && !error && homestays.length > 0 && (
-                    <HomestayRow homestays={homestays} favoriteIds={favoriteIds} onToggleFavorite={handleToggleFavorite} />
+                    <>
+                      <SwipeRow homestays={homestays} {...cardProps} />
+                      <StaysGrid homestays={homestays} {...cardProps} />
+                    </>
                   )}
 
-                  {/* Mobile only: random picks, with the first row's homestays last */}
+                  {/* Mobile: random picks with the first row's homestays last, then
+                      the homestays those two rows favour least */}
                   {!loading && !error && randomStays.length > 0 && (
-                    <div className="mt-6 md:hidden">
-                      <HomestayRow homestays={secondRow(homestays, randomStays)} favoriteIds={favoriteIds} onToggleFavorite={handleToggleFavorite} />
+                    <div className="mt-6 space-y-6 md:hidden">
+                      <SwipeRow homestays={secondStays} {...cardProps} />
+                      <SwipeRow homestays={thirdRow([homestays, secondStays], randomStays, FEATURED_LIMIT)} {...cardProps} />
                     </div>
+                  )}
+
+                  {/* Desktop: a third line, once the featured homestays fill two */}
+                  {!loading && !error && randomStays.length > 0 && homestays.length === FEATURED_LIMIT && (
+                    <StaysGrid homestays={thirdRow([homestays], randomStays, GRID_COLUMNS)} oneLine {...cardProps} />
                   )}
 
                   <div className="mt-6 text-center md:hidden">

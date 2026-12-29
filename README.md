@@ -242,7 +242,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 
 | Page | Route | What it does |
 |---|---|---|
-| Home | `/` | **Banner carousel** managed by admins. It slides every 3 s with infinite loop, arrows, dots and swipe, pauses on hover, and each banner links to its homestay / offers / Instagram / partner form, or copies a promo code. The date + day/night search sits under it. With no live banners, the standard hero shows. |
+| Home | `/` | **Banner carousel** managed by admins. It slides every 3 s with infinite loop, arrows, dots and swipe, pauses on hover, and each banner links to its homestay / offers / Instagram / partner form, or copies a promo code. The date + day/night search sits under it. With no live banners, the standard hero shows. Homestay rows: featured first (Pro, then newest); on phones a second row of random picks; then a third row led by the homestays least shown in the rows above. |
 | Explore / Search | `/explore`, `/search`, `/search/results` | Browse active homestays; pick a date and stay type to see what is free |
 | Homestay detail | `/<homestay-name>`, e.g. `/salam-cottage` | The address is made from the name; renaming changes it. Previous addresses and `/homestays/:id` links redirect to it. Photos, description, amenities, per-person day/night prices, extra charges, **availability calendar**. **Book Now** needs no login. |
 | Checkout | `/booking/confirm` | Guests (up to the homestay's max), total / **coupon** / advance / remaining. **Coupon box:** Apply / Remove, re-checked when guests change. **Logged in:** a *Booking as* card. **Not logged in:** name + phone. *Pay advance* goes to PayU. |
