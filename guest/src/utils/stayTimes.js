@@ -1,4 +1,4 @@
-// Check-in / check-out times. Set by Phumsang admins, sent by the API as
+// Check-in / check-out times. Set by Phumsang or the owner, sent by the API as
 // 24-hour 'HH:mm' in India time. A night stay checks out the next day.
 
 // "16:30" → "4:30 pm" (with a non-breaking space, so it never splits)

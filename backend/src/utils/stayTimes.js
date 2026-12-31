@@ -2,9 +2,10 @@
 //   day stay   → dayCheckIn to dayCheckOut on the same day
 //   night stay → nightCheckIn to nightCheckOut the next day
 //
-// Only admins set them: once for every homestay (settings.stayTimes) and,
-// where needed, for one homestay (homestay.stayTimes, null = the common
-// ones). A booking keeps a copy of the times it was made with.
+// Admins set the common ones for every homestay (settings.stayTimes). A
+// homestay can have its own (homestay.stayTimes, null = the common ones), set
+// by its owner or an admin. A booking keeps a copy of the times it was made
+// with.
 const DEFAULT_STAY_TIMES = Object.freeze({
   dayCheckIn: '11:30',
   dayCheckOut: '16:30',
@@ -20,7 +21,7 @@ const LABELS = {
 };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-// Checks times sent by an admin. Returns just the four values, or throws a
+// Checks times sent by an admin or owner. Returns just the four values, or throws a
 // 422 that says what to fix.
 const parseStayTimes = (input) => {
   const fail = (message) => {
@@ -34,6 +35,23 @@ const parseStayTimes = (input) => {
   });
   if (times.dayCheckOut <= times.dayCheckIn) fail('Day stay check-out must be later than its check-in.');
   return times;
+};
+
+// Times from the homestay form, where they arrive as JSON text next to the
+// photos. The common times are stored as null, so a homestay that uses them
+// keeps following them when an admin changes them.
+const parseOwnStayTimes = (input, settings) => {
+  let value = input;
+  if (typeof input === 'string') {
+    try {
+      value = JSON.parse(input);
+    } catch {
+      value = null; // refused by parseStayTimes
+    }
+  }
+  const times = parseStayTimes(value);
+  const common = resolveStayTimes(null, settings);
+  return Object.keys(LABELS).every((key) => times[key] === common[key]) ? null : times;
 };
 
 // A homestay's own times, else the common ones.
@@ -95,6 +113,7 @@ module.exports = {
   DEFAULT_STAY_TIMES,
   BOOKING_CUTOFF_MINUTES,
   parseStayTimes,
+  parseOwnStayTimes,
   resolveStayTimes,
   stayWindow,
   formatTime,

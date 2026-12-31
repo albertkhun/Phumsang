@@ -135,8 +135,8 @@ Homestay.init(
     contactName: { type: DataTypes.STRING(120), allowNull: false },
     contactPhone: { type: DataTypes.STRING(20), allowNull: false },
 
-    // Check-in / check-out times set by an admin for this homestay only (see
-    // utils/stayTimes.js). null = the common times from Settings.
+    // This homestay's own check-in / check-out times, set by its owner or an
+    // admin (see utils/stayTimes.js). null = the common times from Settings.
     stayTimes: { type: DataTypes.JSON, allowNull: true },
 
     // Only 'active' homestays show on the guest site.

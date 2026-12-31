@@ -96,17 +96,80 @@ test('invalid times are refused and change nothing', async () => {
   assert.deepEqual(await guestSees(a), DEFAULTS);
 });
 
-test('only an admin can set times', async () => {
+test('only an admin can use the admin times routes', async () => {
   for (const token of [owner.token, guest.token, undefined]) {
     const want = token ? 403 : 401;
     assert.equal((await app.request('PATCH', `/api/admin/homestays/${a.id}/stay-times`, { token, body: { stayTimes: OWN } })).status, want);
     assert.equal((await app.request('PUT', '/api/admin/settings', { token, body: { stayTimes: OWN } })).status, want);
   }
-  // The owner's own edit screen saves the rest and leaves the times alone.
-  const edit = await app.request('PUT', `/api/owner/homestays/${a.id}`, { token: owner.token, body: { rooms: 3, stayTimes: OWN } });
-  assert.equal(edit.status, 200);
-  assert.equal(edit.body.data.rooms, 3);
   assert.deepEqual(await guestSees(a), DEFAULTS);
+});
+
+const ownerEdit = (homestay, body, token = owner.token) => app.request('PUT', `/api/owner/homestays/${homestay.id}`, { token, body });
+
+test('an owner sets the times of their own homestay', async () => {
+  assert.deepEqual(await guestSees(a), DEFAULTS); // now kept in memory
+  // As the form sends them: JSON text next to the other fields.
+  const edit = await ownerEdit(a, { rooms: 3, stayTimes: JSON.stringify(OWN) });
+  assert.equal(edit.status, 200, JSON.stringify(edit.body));
+  assert.equal(edit.body.data.rooms, 3);
+  assert.deepEqual(await guestSees(a), OWN);
+  assert.deepEqual(await guestSees(b), DEFAULTS);
+
+  // An edit without times, and new common times, leave them alone.
+  assert.equal((await ownerEdit(a, { rooms: 4 })).status, 200);
+  await setCommon(EARLY);
+  assert.deepEqual(await guestSees(a), OWN);
+
+  const other = await app.createOwner();
+  assert.equal((await ownerEdit(a, { stayTimes: EARLY }, other.token)).status, 403);
+  assert.deepEqual(await guestSees(a), OWN);
+});
+
+test('an owner who picks the common times keeps following them', async () => {
+  await ownerEdit(a, { stayTimes: OWN });
+  assert.equal((await ownerEdit(a, { stayTimes: DEFAULTS })).status, 200);
+  await setCommon(EARLY);
+  assert.deepEqual(await guestSees(a), EARLY);
+});
+
+test('invalid times from an owner are refused and change nothing', async () => {
+  for (const times of ['', 'null', '{oops', null, {}, { ...OWN, dayCheckIn: '25:00' }, { ...OWN, dayCheckOut: '09:00' }]) {
+    const res = await ownerEdit(a, { title: 'Not saved', stayTimes: times });
+    assert.equal(res.status, 422, JSON.stringify(times));
+  }
+  assert.deepEqual(await guestSees(a), DEFAULTS);
+  assert.notEqual((await app.request('GET', `/api/homestays/${a.id}`)).body.data.title, 'Not saved');
+});
+
+test('a new homestay is created with the times its owner chose, or follows the common ones', async () => {
+  const { createHomestay } = require('../src/controllers/homestayController');
+  // Photos need Cloudinary, so the controller is called as if they were uploaded.
+  const create = async (extra) => {
+    const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+    await createHomestay({
+      user: owner.user,
+      body: { title: `New ${(offset += 1)}`, address: 'Champu', dayPrice: '1000', nightPrice: '1500', kitchenCharge: '', boatPickupCharge: '', contactName: 'O', contactPhone: '9000000001', ...extra },
+      files: { coverImage: [{ path: 'http://x/c.jpg', filename: 'c' }], galleryImages: [{ path: 'http://x/g.jpg', filename: 'g' }] },
+    }, res, (err) => { throw err; });
+    return res;
+  };
+  const own = await create({ stayTimes: JSON.stringify(OWN) });
+  assert.equal(own.code, 201, JSON.stringify(own.body));
+  assert.deepEqual((await app.Homestay.findByPk(own.body.data.id)).stayTimes, OWN);
+  for (const extra of [{}, { stayTimes: JSON.stringify(DEFAULTS) }]) {
+    const res = await create(extra);
+    assert.equal(res.code, 201);
+    assert.equal((await app.Homestay.findByPk(res.body.data.id)).stayTimes, null);
+  }
+  const before = await app.Homestay.count();
+  assert.equal((await create({ stayTimes: '{}' })).code, 422);
+  assert.equal(await app.Homestay.count(), before);
+});
+
+test('the public settings carry the common times, for the add-homestay form', async () => {
+  await setCommon(EARLY);
+  assert.deepEqual((await app.request('GET', '/api/config')).body.data.stayTimes, EARLY);
 });
 
 test('a booking keeps the times it was made with', async () => {

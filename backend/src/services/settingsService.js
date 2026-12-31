@@ -104,6 +104,8 @@ const publicSettings = async () => {
     proDiscount6m: s.proDiscount6m,
     proDiscount12m: s.proDiscount12m,
     planGraceDays: s.planGraceDays,
+    // Prefills the owner portal's "Add homestay" form.
+    stayTimes: s.stayTimes,
   };
 };
 

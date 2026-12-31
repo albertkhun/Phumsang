@@ -8,7 +8,7 @@ const discountService = require('../services/discountService');
 const publicCatalog = require('../services/publicCatalog');
 const slotService = require('../services/slotService');
 const settingsService = require('../services/settingsService');
-const { parseStayTimes, resolveStayTimes, isBookingClosed } = require('../utils/stayTimes');
+const { parseStayTimes, parseOwnStayTimes, resolveStayTimes, isBookingClosed } = require('../utils/stayTimes');
 const { assignSlug, sameSlug } = require('../services/homestaySlugService');
 const { isValidDate, todayIST } = require('../utils/dates');
 
@@ -137,6 +137,7 @@ const createHomestay = asyncHandler(async (req, res) => {
     boatPickupCharge,
     contactName,
     contactPhone,
+    stayTimes,
   } = req.body;
 
   const coverFile = req.files?.coverImage?.[0];
@@ -152,7 +153,9 @@ const createHomestay = asyncHandler(async (req, res) => {
   }
 
   let numbers;
+  let ownStayTimes = null; // the common ones
   try {
+    if (stayTimes !== undefined) ownStayTimes = parseOwnStayTimes(stayTimes, await settingsService.getAll());
     numbers = {
       rooms: parseOptionalCount(rooms, 'Number of rooms'),
       maxGuests: parseOptionalCount(maxGuests, 'Maximum guests'),
@@ -184,6 +187,7 @@ const createHomestay = asyncHandler(async (req, res) => {
     images: galleryFiles.map((f) => ({ url: f.path, publicId: f.filename })),
     contactName: String(contactName).trim(),
     contactPhone: String(contactPhone).trim(),
+    stayTimes: ownStayTimes,
   };
   const homestay = await sequelize.transaction(async (transaction) => {
     const created = await Homestay.create(values, { transaction });
@@ -270,6 +274,7 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
     boatPickupCharge,
     contactName,
     contactPhone,
+    stayTimes,
     status,
   } = body;
 
@@ -294,6 +299,7 @@ const applyHomestayUpdate = async (homestay, body, files, { allowStatus = false 
     if (boatPickupCharge !== undefined) changes.boatPickupCharge = parseCharge(boatPickupCharge, 'Boat pickup charge');
     if (contactName !== undefined) changes.contactName = String(contactName).trim();
     if (contactPhone !== undefined) changes.contactPhone = String(contactPhone).trim();
+    if (stayTimes !== undefined) changes.stayTimes = parseOwnStayTimes(stayTimes, await settingsService.getAll());
     if (allowStatus && status !== undefined) {
       if (!['active', 'inactive'].includes(status)) throw httpError(400, 'status must be active or inactive.');
       changes.status = status;
@@ -377,7 +383,7 @@ const adminUpdateHomestay = asyncHandler(async (req, res) => {
 // body: { stayTimes: { dayCheckIn, dayCheckOut, nightCheckIn, nightCheckOut } | null }
 // @access Private (admin)
 // This homestay's own check-in / check-out times; null goes back to the
-// common ones. The only place they are set: the update routes ignore them.
+// common ones. Owners set theirs in the homestay form (updateHomestay).
 const setHomestayStayTimes = asyncHandler(async (req, res) => {
   if (req.body.stayTimes === undefined) return failure(res, 422, 'Enter all four check-in and check-out times.');
   const stayTimes = req.body.stayTimes === null ? null : parseStayTimes(req.body.stayTimes);

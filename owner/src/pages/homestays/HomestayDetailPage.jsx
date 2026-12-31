@@ -189,11 +189,14 @@ export default function HomestayDetailPage() {
           {homestay.stayTimes && (
             <div className="mt-6 border-t border-line pt-5">
               <h2 className="text-base font-medium text-ink-900">Check-in and check-out</h2>
-              <p className="mt-1 text-xs text-ink-500">Set by Phumsang. Contact us to change them.</p>
+              <p className="mt-1 text-xs text-ink-500">Guests see these before they book.</p>
               <dl className="mt-3 divide-y divide-line">
                 <Row label="Day">{dayHours(homestay.stayTimes)}</Row>
                 <Row label="Night">{nightHours(homestay.stayTimes)}</Row>
               </dl>
+              <Link to={`/homestays/${homestay._id}/edit?step=3`} className="btn-secondary mt-4 w-full">
+                Change times
+              </Link>
             </div>
           )}
         </aside>

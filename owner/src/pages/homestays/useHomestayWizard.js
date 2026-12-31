@@ -5,15 +5,17 @@ import {
   createHomestay,
   updateHomestay,
 } from '../../api/ownerApi';
+import { getPublicConfig } from '../../api/configApi';
 import { AMENITIES } from '../../constants/amenities';
 import { resizeImage } from '../../utils/image';
+import { TIME_KEYS, sameTimes } from '../../utils/stayTimes';
 
 export const STEP_COUNT = 8;
 
 export const STEP_LABELS = [
   'Basic information',
   'Location',
-  'Capacity and prices',
+  'Capacity, prices and times',
   'Amenities',
   'Additional charges',
   'Photos',
@@ -31,6 +33,10 @@ const emptyForm = {
   maxGuests: '',
   dayPrice: '',
   nightPrice: '',
+  dayCheckIn: '',
+  dayCheckOut: '',
+  nightCheckIn: '',
+  nightCheckOut: '',
   amenities: [],
   kitchenCharge: '',
   boatPickupCharge: '',
@@ -42,16 +48,20 @@ const emptyForm = {
 // to create a brand new homestay. This lets the same wizard power both the
 // "Add New Homestay" flow and "Edit Homestay" for any one of the owner's
 // (possibly multiple) listings.
-export default function useHomestayWizard(homestayId) {
+// firstStep: the step to open on (1 unless a link asks for another).
+export default function useHomestayWizard(homestayId, firstStep = 1) {
   const [homestay, setHomestay] = useState(null); // existing doc, if any
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(firstStep);
   const [stepErrors, setStepErrors] = useState({});
   const [form, setForm] = useState(emptyForm);
+  // The check-in / check-out times the form started with. They are only sent
+  // when changed: a homestay on Phumsang's default times keeps following them.
+  const [initialTimes, setInitialTimes] = useState(null);
 
   // Cover photo: existing (already uploaded) vs a newly picked local file.
   const [existingCoverImage, setExistingCoverImage] = useState(null);
@@ -77,6 +87,14 @@ export default function useHomestayWizard(homestayId) {
       setExistingCoverImage(null);
       setExistingGalleryImages([]);
       setLoading(false);
+      getPublicConfig()
+        .then((res) => {
+          const times = res.data?.stayTimes;
+          if (!times) return;
+          setInitialTimes(times);
+          setForm((f) => ({ ...f, ...Object.fromEntries(TIME_KEYS.map((key) => [key, f[key] || times[key]])) }));
+        })
+        .catch(() => {}); // the owner fills them in
       Promise.all([getMyHomestays(), getApprovedApplication()])
         .then(([mine, app]) => {
           if ((mine.data || []).length > 0 || !app.data) return;
@@ -111,12 +129,14 @@ export default function useHomestayWizard(homestayId) {
             maxGuests: existing.maxGuests ?? '',
             dayPrice: existing.dayPrice ?? '',
             nightPrice: existing.nightPrice ?? '',
+            ...Object.fromEntries(TIME_KEYS.map((key) => [key, existing.stayTimes?.[key] || ''])),
             amenities: existing.amenities || [],
             kitchenCharge: existing.kitchenCharge ?? '',
             boatPickupCharge: existing.boatPickupCharge ?? '',
             contactName: existing.contactName || '',
             contactPhone: existing.contactPhone || '',
           });
+          setInitialTimes(existing.stayTimes || null);
           setExistingCoverImage(existing.coverImage || null);
           setExistingGalleryImages(existing.images || []);
         }
@@ -222,6 +242,11 @@ export default function useHomestayWizard(homestayId) {
       if (form.dayPrice === '' || Number(form.dayPrice) < 0) errs.dayPrice = 'Day stay price is required.';
       if (form.nightPrice === '' || Number(form.nightPrice) < 0)
         errs.nightPrice = 'Night stay price is required.';
+      TIME_KEYS.forEach((key) => {
+        if (!form[key]) errs[key] = `${key.endsWith('In') ? 'Check-in' : 'Check-out'} time is required.`;
+      });
+      if (form.dayCheckIn && form.dayCheckOut && form.dayCheckOut <= form.dayCheckIn)
+        errs.dayCheckOut = 'Day check-out must be later than its check-in.';
       return errs;
     },
     4: () => {
@@ -304,6 +329,9 @@ export default function useHomestayWizard(homestayId) {
       formData.append('maxGuests', form.maxGuests);
       formData.append('dayPrice', form.dayPrice);
       formData.append('nightPrice', form.nightPrice);
+      if (!sameTimes(form, initialTimes)) {
+        formData.append('stayTimes', JSON.stringify(Object.fromEntries(TIME_KEYS.map((key) => [key, form[key]]))));
+      }
       formData.append('amenities', JSON.stringify(form.amenities));
       formData.append('kitchenCharge', form.kitchenCharge || 0);
       formData.append('boatPickupCharge', form.boatPickupCharge || 0);

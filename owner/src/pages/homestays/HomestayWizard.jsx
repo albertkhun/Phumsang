@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import useHomestayWizard, { STEP_COUNT, STEP_LABELS } from './useHomestayWizard';
 import PhoneInput from '../../components/common/PhoneInput';
+import TimePicker from '../../components/common/TimePicker';
 import PageHeader, { BackLink } from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import LocationPicker from '../../components/common/LocationPicker';
@@ -10,6 +11,7 @@ import { getAmenityIcon } from '../../utils/amenityIcons';
 import { inr } from '../../utils/format';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
+import { dayHours, nightHours, overlapWarning } from '../../utils/stayTimes';
 
 function FieldError({ children }) {
   if (!children) return null;
@@ -21,6 +23,21 @@ function StepHeading({ title, description }) {
     <div>
       <h2 className="text-lg font-medium text-ink-900">{title}</h2>
       {description && <p className="mt-1 text-sm text-ink-500">{description}</p>}
+    </div>
+  );
+}
+
+const STAY_TIMES = [
+  { title: 'Day stay', hint: 'Same day', checkIn: 'dayCheckIn', checkOut: 'dayCheckOut' },
+  { title: 'Night stay', hint: 'Check-out is the next day', checkIn: 'nightCheckIn', checkOut: 'nightCheckOut', checkOutLabel: 'Check-out (next day)' },
+];
+
+function TimeField({ name, stay, label, form, errors, onChange }) {
+  return (
+    <div>
+      <label className="field-label" htmlFor={`hw-${name}`}>{label}</label>
+      <TimePicker id={`hw-${name}`} label={`${stay} ${label.toLowerCase()}`} value={form[name]} onChange={(time) => onChange(name, time)} />
+      <FieldError>{errors[name]}</FieldError>
     </div>
   );
 }
@@ -55,6 +72,10 @@ function UndoNote({ text, action, onUndo }) {
 export default function HomestayWizard() {
   const { id: homestayId } = useParams();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Editing can open on one step (?step=3); a new homestay starts at the first.
+  const asked = Number(params.get('step'));
+  const firstStep = homestayId && Number.isInteger(asked) && asked >= 1 && asked <= STEP_COUNT ? asked : 1;
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
 
@@ -87,7 +108,7 @@ export default function HomestayWizard() {
     goPrev,
     goToStep,
     handleSubmit,
-  } = useHomestayWizard(homestayId);
+  } = useHomestayWizard(homestayId, firstStep);
 
   // After a successful save, send the owner back to the homestay's detail
   // page so they can see the updated listing.
@@ -272,7 +293,7 @@ export default function HomestayWizard() {
 
           {step === 3 && (
             <div>
-              <StepHeading title="Capacity and prices" description="Guests pay per person for each day or night slot" />
+              <StepHeading title="Capacity, prices and times" description="Guests pay per person for each day or night slot" />
 
               <div className="mt-6 grid grid-cols-2 gap-4">
                 <div>
@@ -324,6 +345,26 @@ export default function HomestayWizard() {
                   <FieldError>{stepErrors.nightPrice}</FieldError>
                 </div>
               </div>
+
+              <h3 className="mt-8 border-t border-line pt-6 text-base font-medium text-ink-900">Check-in and check-out times</h3>
+              <p className="mt-1 text-sm text-ink-500">
+                Guests see these before they book. Online booking closes one hour before check-in.
+                {homestay && ' Bookings already made keep their times.'}
+              </p>
+              {STAY_TIMES.map(({ title, hint, checkIn, checkOut, checkOutLabel = 'Check-out' }) => (
+                <fieldset key={title} className="mt-5">
+                  <legend className="text-sm font-medium text-ink-900">
+                    {title} <span className="font-normal text-ink-500">· {hint}</span>
+                  </legend>
+                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <TimeField name={checkIn} stay={title} label="Check-in" form={form} errors={stepErrors} onChange={updateField} />
+                    <TimeField name={checkOut} stay={title} label={checkOutLabel} form={form} errors={stepErrors} onChange={updateField} />
+                  </div>
+                </fieldset>
+              ))}
+              {overlapWarning(form) && (
+                <p className="mt-4 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">{overlapWarning(form)}</p>
+              )}
             </div>
           )}
 
@@ -531,11 +572,13 @@ export default function HomestayWizard() {
                   <ReviewRow label="Map pin" value={form.lat || form.lng ? <span className="font-mono">{`${form.lat}, ${form.lng}`}</span> : ''} />
                 </ReviewSection>
 
-                <ReviewSection title="Capacity and prices" onEdit={() => goToStep(3)}>
+                <ReviewSection title="Capacity, prices and times" onEdit={() => goToStep(3)}>
                   <ReviewRow label="Rooms" value={form.rooms} />
                   <ReviewRow label="Max guests" value={form.maxGuests} />
                   <ReviewRow label="Day price" value={`${inr(form.dayPrice)} per person`} />
                   <ReviewRow label="Night price" value={`${inr(form.nightPrice)} per person`} />
+                  <ReviewRow label="Day stay" value={dayHours(form)} />
+                  <ReviewRow label="Night stay" value={nightHours(form)} />
                 </ReviewSection>
 
                 <ReviewSection title="Amenities" onEdit={() => goToStep(4)}>
