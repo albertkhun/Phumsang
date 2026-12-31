@@ -19,6 +19,7 @@ class Coupon extends Model {
       value: v.value,
       maxDiscount: v.maxDiscount,
       minBookingAmount: v.minBookingAmount,
+      stayType: v.stayType,
       appliesToAll: v.appliesToAll,
       homestays: v.homestays ? v.homestays.map(plain).map((h) => ({ _id: h._id, title: h.title })) : undefined,
       startsAt: v.startsAt,
@@ -46,13 +47,16 @@ Coupon.init(
       },
     },
     description: { type: DataTypes.STRING(255), allowNull: false, defaultValue: '' },
-    discountType: { type: DataTypes.ENUM('fixed', 'percent'), allowNull: false },
-    // ₹ for fixed, % for percent.
+    discountType: { type: DataTypes.ENUM('fixed', 'percent', 'per_person'), allowNull: false },
+    // ₹ off the booking for fixed, % for percent, ₹ off each guest's price
+    // per day / night slot for per_person.
     value: { type: DataTypes.DECIMAL(10, 2), allowNull: false, validate: { min: 0 } },
     // Cap for percentage coupons (null = no cap).
     maxDiscount: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     // Booking total must be at least this much.
     minBookingAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
+    // Which slots it discounts. A booking without one can't use the coupon.
+    stayType: { type: DataTypes.ENUM('all', 'day', 'night'), allowNull: false, defaultValue: 'all' },
     // false → only the homestays linked in coupon_homestays.
     appliesToAll: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     startsAt: { type: DataTypes.DATE, allowNull: true },

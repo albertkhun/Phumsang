@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { listAllBookings } from '../../api/adminApi';
 import { Page, SearchInput, FilterPills, DataList, Badge, LoadMore, useDebounced } from '../../components/ui';
 import usePagedList from '../../hooks/usePagedList';
-import { inr, fmtDate, formatPhone, titleCase } from '../../utils/format';
+import { inr, fmtDate, formatPhone, guestsText, titleCase } from '../../utils/format';
 import Icon from '../../components/common/Icon';
 
 const statusTone = { confirmed: 'green', completed: 'ink', cancelled: 'red', pending_payment: 'amber', expired: 'ink' };
@@ -81,7 +81,7 @@ export default function Bookings() {
           onRowClick={open}
           columns={[
             { key: 'id', header: 'Booking', render: (b) => <><p className="font-mono font-medium text-ink-900">{b.bookingId}</p><SourceTag b={b} /></> },
-            { key: 'guest', header: 'Guest', render: (b) => <><p className="text-ink-900">{b.guest?.fullName}</p><p className="text-xs text-ink-500">{formatPhone(b.contactPhone)} · {b.guestCount} guests</p></> },
+            { key: 'guest', header: 'Guest', render: (b) => <><p className="text-ink-900">{b.guest?.fullName}</p><p className="text-xs text-ink-500">{[formatPhone(b.contactPhone), guestsText(b.guestCount)].filter(Boolean).join(' · ')}</p></> },
             { key: 'homestay', header: 'Homestay / owner', render: (b) => <><p className="text-ink-900">{b.homestay?.title}</p><p className="text-xs text-ink-500">{b.homestay?.owner?.fullName}</p></> },
             { key: 'stay', header: 'Stay', render: (b) => <span className="capitalize">{stayText(b)}</span> },
             {
@@ -103,7 +103,7 @@ export default function Bookings() {
                 <Badge tone={statusTone[b.status]}>{titleCase(b.status)}</Badge>
               </div>
               <p className="mt-1 font-medium text-ink-900">{b.homestay?.title}</p>
-              <p className="text-xs text-ink-500">{b.guest?.fullName} · {formatPhone(b.contactPhone)} · {b.guestCount} guests</p>
+              <p className="text-xs text-ink-500">{[b.guest?.fullName, formatPhone(b.contactPhone), guestsText(b.guestCount)].filter(Boolean).join(' · ')}</p>
               <p className="mt-1 text-xs capitalize text-ink-700">{stayText(b)}</p>
               <div className="mt-2 flex items-center justify-between">
                 <SourceTag b={b} />

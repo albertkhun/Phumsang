@@ -48,6 +48,12 @@ const quoteOnlineBooking = async ({ homestay, slots, guestCount, couponCode, use
     const result = await evaluateCoupon({
       code: couponCode,
       homestay,
+      // What one guest pays for each slot, so a coupon can count day or night only.
+      slots: slots.map((s) => ({
+        period: s.period,
+        price: discountService.resolvePrice(homestay, discounts, s.date, s.period).price,
+      })),
+      guestCount,
       totalAmount,
       advanceAmount,
       userId,

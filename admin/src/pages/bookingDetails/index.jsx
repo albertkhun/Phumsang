@@ -53,7 +53,7 @@ export default function BookingDetails() {
                 {b.guest?.fullName || b.guestName || 'Guest'}
                 {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No Phumsang account</span>}
               </Row>
-              <Row label="Phone">{formatPhone(b.contactPhone || b.guest?.phone)}</Row>
+              <Row label="Phone">{formatPhone(b.contactPhone || b.guest?.phone) || '—'}</Row>
               {b.guest?.email && <Row label="Email">{b.guest.email}</Row>}
               <Row label="Owner">
                 {b.homestay?.owner ? (
@@ -70,7 +70,7 @@ export default function BookingDetails() {
                   ? `${fmtDate(b.stay.checkOutDate)}, ${formatTime(b.stay.checkOutTime)}`
                   : b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'}
               </Row>
-              <Row label="Guests">{b.guestCount}</Row>
+              <Row label="Guests">{b.guestCount || '—'}</Row>
               <Row label="Slots">
                 {b.slots.map((s) => (
                   <span key={`${s.date}-${s.period}`} className="block capitalize">{s.date} &middot; {s.period}</span>

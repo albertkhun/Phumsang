@@ -67,7 +67,7 @@ const bookingConfirmationCustomer = (b) => {
     `Date: ${f.date}`,
     `Slot: ${f.slot}`,
     ...stayTimeLines(b),
-    `Guests: ${b.guestCount}`,
+    b.guestCount ? `Guests: ${b.guestCount}` : null,
     f.a.discountAmount > 0 ? `Coupon ${f.a.couponCode || ''}: −${inr(f.a.discountAmount)}`.replace('  ', ' ') : null,
     b.source === 'offline'
       ? `Advance received: ${inr(f.a.advancePaid)}`
@@ -99,11 +99,11 @@ const ownerBookingAlert = (b) => {
     '',
     `Homestay: ${f.homestayName}`,
     `Guest: ${f.customer}`,
-    `Guest phone: ${f.phone}`,
+    f.phone ? `Guest phone: ${f.phone}` : null,
     `Date: ${f.date}`,
     `Slot: ${f.slot}`,
     ...stayTimeLines(b),
-    `Guests: ${b.guestCount}`,
+    b.guestCount ? `Guests: ${b.guestCount}` : null,
     `Advance payment: ${inr(f.a.advancePaid)}`,
     f.a.discountAmount > 0 ? `Coupon discount: ${inr(f.a.discountAmount)}` : null,
     `To collect from guest: ${inr(f.a.remainingAmount)}`,

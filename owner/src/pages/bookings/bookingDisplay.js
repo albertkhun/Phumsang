@@ -1,4 +1,4 @@
-export { inr } from '../../utils/format';
+export { inr, guestsText } from '../../utils/format';
 
 export const formatDate = (d) =>
   new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });

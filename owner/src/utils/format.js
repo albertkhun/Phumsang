@@ -27,6 +27,9 @@ export const timeAgo = (iso) => {
   return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
+// "1 guest", "3 guests"; '' when the owner didn't enter it (offline bookings).
+export const guestsText = (count) => (count ? `${count} ${count === 1 ? 'guest' : 'guests'}` : '');
+
 export const CHANNELS = [
   { value: 'phone', label: 'Phone call' },
   { value: 'whatsapp', label: 'WhatsApp' },

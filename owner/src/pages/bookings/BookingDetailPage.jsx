@@ -90,7 +90,7 @@ export default function BookingDetailPage() {
               <Field label="Stay type">
                 <span className="capitalize">{periods.length ? periods.join(' + ') : '—'}</span>
               </Field>
-              <Field label="Guests">{booking.guestCount}</Field>
+              <Field label="Guests">{booking.guestCount || '—'}</Field>
               {booking.stay && (
                 <>
                   <Field label="Check-in">{formatDate(booking.stay.checkInDate)}, {formatTime(booking.stay.checkInTime)}</Field>
@@ -130,12 +130,16 @@ export default function BookingDetailPage() {
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5">
               <Field label="Phone">
-                <a href={`tel:${booking.contactPhone || booking.guest?.phone}`} className="link font-mono font-normal">
-                  {booking.contactPhone || booking.guest?.phone}
-                </a>
+                {booking.contactPhone || booking.guest?.phone ? (
+                  <a href={`tel:${booking.contactPhone || booking.guest?.phone}`} className="link font-mono font-normal">
+                    {booking.contactPhone || booking.guest?.phone}
+                  </a>
+                ) : (
+                  '—'
+                )}
               </Field>
               <Field label="Booked via">
-                {booking.source === 'offline' ? `Offline · ${titleCase(booking.channel || 'phone')}` : 'Phumsang (online)'}
+                {booking.source === 'offline' ? `Offline${booking.channel ? ` · ${titleCase(booking.channel)}` : ''}` : 'Phumsang (online)'}
               </Field>
             </dl>
           </section>

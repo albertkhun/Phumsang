@@ -36,6 +36,9 @@ export const formatPhone = (phone) => {
   return local.length === 10 ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : phone || '';
 };
 
+// "1 guest", "3 guests"; '' when the owner didn't enter it (offline bookings).
+export const guestsText = (count) => (count ? `${count} ${count === 1 ? 'guest' : 'guests'}` : '');
+
 // '2026-11-22T10:00:00Z' → '22 Nov 2026'
 export const fmtShortDate = (iso) =>
   iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

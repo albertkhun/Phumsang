@@ -110,8 +110,11 @@ const bookingAlertData = async (booking, homestay) => {
 };
 
 const stayText = (d) =>
-  `${d.stayType}, ${d.checkOut ? `${fmtDate(d.checkIn)} → ${fmtDate(d.checkOut)}` : fmtDate(d.checkIn)}, ` +
-  `${d.guestCount} guest${d.guestCount === 1 ? '' : 's'}`;
+  `${d.stayType}, ${d.checkOut ? `${fmtDate(d.checkIn)} → ${fmtDate(d.checkOut)}` : fmtDate(d.checkIn)}` +
+  (d.guestCount ? `, ${d.guestCount} guest${d.guestCount === 1 ? '' : 's'}` : '');
+
+// The phone and guest count may be missing on offline bookings.
+const whoText = (d) => (d.phone ? `${d.customerName} (${d.phone})` : d.customerName);
 
 // Booking confirmed. Online: call only after the PayU callback has been
 // verified and the booking saved as confirmed (this is also the "advance
@@ -123,7 +126,7 @@ const notifyBookingConfirmed = async (booking) => {
   const offline = d.source === 'offline';
 
   const message =
-    `${d.customerName} (${d.phone}) · ${d.homestayName} · ${stayText(d)}. ` +
+    `${whoText(d)} · ${d.homestayName} · ${stayText(d)}. ` +
     `Total ${inr(d.totalAmount)}${d.discountAmount ? `, coupon −${inr(d.discountAmount)}` : ''}, ` +
     `advance ${inr(d.advancePaid)} ${offline ? 'received by owner' : 'paid online'}, ` +
     `${inr(d.remainingAmount)} payable to owner.`;
@@ -160,7 +163,7 @@ const notifyBookingCancelled = async (booking, by = 'guest') => {
   const base = {
     type: 'booking.cancelled',
     title: 'Booking cancelled',
-    message: `${d.bookingId} · ${d.customerName} (${d.phone}) · ${d.homestayName} · ${stayText(d)} — cancelled by ${who}.`,
+    message: `${d.bookingId} · ${whoText(d)} · ${d.homestayName} · ${stayText(d)} — cancelled by ${who}.`,
     data: { ...d, cancelledBy: by },
     entity: { kind: 'booking', id: d.bookingId },
     dedupeKey: `booking.cancelled:${d.bookingId}`,
@@ -188,7 +191,7 @@ const notifyPaymentNeedsAttention = async (booking, reason) => {
     type: 'payment.refund_due',
     title: 'Refund needed',
     message:
-      `${d.bookingId} · ${d.customerName} (${d.phone}) · ${d.homestayName}: PayU collected ` +
+      `${d.bookingId} · ${whoText(d)} · ${d.homestayName}: PayU collected ` +
       `${inr(booking.advanceAmount)} (txn ${booking.payuTxnId}${booking.payuMihpayid ? `, ref ${booking.payuMihpayid}` : ''}) ` +
       `but ${REFUND_REASONS[reason] || reason}. Refund it in PayU, then record the refund under Payments.`,
     data: { ...d, reason, payuTxnId: booking.payuTxnId, payuMihpayid: booking.payuMihpayid },

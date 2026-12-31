@@ -14,6 +14,7 @@ import { PageSkeleton } from '../../components/common/Skeleton';
 
 // Add manual booking: phone / WhatsApp / walk-in / Instagram bookings.
 // Saved as an offline booking; the selected slots are blocked automatically.
+// Only the homestay, date and slots are needed.
 export default function NewBooking() {
   const [homestays, setHomestays] = useState(null);
   const [homestayId, setHomestayId] = useState('');
@@ -21,8 +22,8 @@ export default function NewBooking() {
   const [periods, setPeriods] = useState(['night']);
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
-  const [channel, setChannel] = useState('phone');
-  const [guestCount, setGuestCount] = useState('2');
+  const [channel, setChannel] = useState('');
+  const [guestCount, setGuestCount] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
   const [totalTouched, setTotalTouched] = useState(false);
   const [advanceAmount, setAdvanceAmount] = useState('');
@@ -54,22 +55,24 @@ export default function NewBooking() {
     setSaved(null);
     setGuestName('');
     setPhone('');
+    setChannel('');
+    setGuestCount('');
     setAdvanceAmount('');
     setTotalTouched(false);
   };
 
   const submit = async (e) => {
     e.preventDefault();
-    const guests = Number(guestCount);
+    const guests = guestCount === '' ? null : Number(guestCount);
+    const advance = Number(advanceAmount) || 0;
     if (!homestayId) return setError('Select a homestay.');
     if (!date) return setError('Choose the date.');
     if (periods.length === 0) return setError('Choose day, night or both.');
-    if (!guestName.trim()) return setError('Enter the guest name.');
-    if (!isValidLocalPhone(phone)) return setError('Enter a valid 10-digit mobile number.');
-    if (!Number.isInteger(guests) || guests < 1) return setError('Number of guests must be at least 1.');
+    if (phone && !isValidLocalPhone(phone)) return setError('Enter a valid 10-digit mobile number, or leave it empty.');
+    if (guests !== null && (!Number.isInteger(guests) || guests < 1)) return setError('Number of guests must be at least 1.');
     if (homestay?.maxGuests && guests > homestay.maxGuests) return setError(`This homestay allows at most ${homestay.maxGuests} guests.`);
-    if (total === '' || Number(total) < 0) return setError('Enter the booking amount.');
-    if ((Number(advanceAmount) || 0) > Number(total)) return setError('Advance cannot be more than the booking amount.');
+    if (Number(total) < 0 || advance < 0) return setError('Amounts must be 0 or more.');
+    if (total !== '' && advance > Number(total)) return setError('Advance cannot be more than the booking amount.');
 
     setError('');
     setSaving(true);
@@ -77,10 +80,10 @@ export default function NewBooking() {
       const res = await createOfflineBooking(homestayId, {
         slots: periods.map((period) => ({ date, period })),
         guestName: guestName.trim(),
-        contactPhone: toApiPhone(phone),
+        contactPhone: phone ? toApiPhone(phone) : '',
         guestCount: guests,
-        totalAmount: Number(total),
-        advanceAmount: Number(advanceAmount) || 0,
+        totalAmount: total === '' ? null : Number(total),
+        advanceAmount: advance,
         channel,
       });
       setSaved(res.data.booking);
@@ -113,7 +116,7 @@ export default function NewBooking() {
     <div className="page">
       <PageHeader
         title="Add manual booking"
-        description="For bookings you take by phone, WhatsApp, walk-in or Instagram. The dates are blocked on your calendar."
+        description="For bookings you take by phone, WhatsApp, walk-in or Instagram. Only the date and slots are needed; add the rest if you have it."
       />
 
       {saved ? (
@@ -126,7 +129,7 @@ export default function NewBooking() {
             <span className="font-mono text-ink-900">{saved.bookingId}</span> for {saved.guest?.fullName} ·{' '}
             {saved.slots.map((s) => `${formatDate(s.date)} ${s.period}`).join(', ')}
           </p>
-          <p className="mt-1 text-sm text-ink-500">Collect {inr(Math.max(saved.totalAmount - saved.advanceAmount, 0))} at the homestay</p>
+          <p className="mt-1 text-sm text-ink-500">{saved.totalAmount > 0 ? `Collect ${inr(Math.max(saved.totalAmount - saved.advanceAmount, 0))} at the homestay` : 'No amount recorded'}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="btn-primary" onClick={reset}>
               Add another booking
@@ -182,6 +185,7 @@ export default function NewBooking() {
               <div>
                 <label className="field-label" htmlFor="nb-channel">Booking received via</label>
                 <select id="nb-channel" className="input" value={channel} onChange={(e) => setChannel(e.target.value)}>
+                  <option value="">Not specified</option>
                   {CHANNELS.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}

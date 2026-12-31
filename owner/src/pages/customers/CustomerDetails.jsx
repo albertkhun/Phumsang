@@ -5,7 +5,7 @@ import PageHeader from '../../components/common/PageHeader';
 import Status from '../../components/common/Status';
 import Icon from '../../components/common/Icon';
 import { BookingSlotDot } from '../../components/common/SlotDot';
-import { inr, formatPhone, titleCase } from '../../utils/format';
+import { inr, formatPhone, guestsText, titleCase } from '../../utils/format';
 import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
 import { PageSkeleton } from '../../components/common/Skeleton';
 
@@ -71,11 +71,11 @@ export default function CustomerDetails() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink-900">{b.homestay?.title}</p>
                   <p className="mt-0.5 text-sm text-ink-700">
-                    {slotRange(b.slots)} · {slotSummary(b.slots)} · {b.guestCount} guests
+                    {[slotRange(b.slots), slotSummary(b.slots), guestsText(b.guestCount)].filter(Boolean).join(' · ')}
                   </p>
                   <p className="meta mt-1">
                     {b.bookingId}
-                    {b.source === 'offline' ? ` · Offline, ${titleCase(b.channel || 'phone')}` : ''}
+                    {b.source === 'offline' ? ` · Offline${b.channel ? `, ${titleCase(b.channel)}` : ''}` : ''}
                   </p>
                 </div>
               </div>

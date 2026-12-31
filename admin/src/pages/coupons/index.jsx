@@ -13,7 +13,22 @@ const FUNDING = {
 };
 
 const discountText = (c) =>
-  c.discountType === 'percent' ? `${c.value}% off${c.maxDiscount ? ` (max ${inr(c.maxDiscount)})` : ''}` : `${inr(c.value)} off`;
+  c.discountType === 'per_person' ? `${inr(c.value)} off per person` : c.discountType === 'percent' ? `${c.value}% off${c.maxDiscount ? ` (max ${inr(c.maxDiscount)})` : ''}` : `${inr(c.value)} off`;
+
+const STAYS = { all: 'Day and night stays', day: 'Day stays only', night: 'Night stays only' };
+const stayText = (c) => STAYS[c.stayType] || STAYS.all;
+const homestaysText = (c) => {
+  if (c.appliesToAll) return 'All homestays';
+  const list = c.homestays || [];
+  return list.length === 1 ? list[0].title : `${list.length} homestays`;
+};
+
+const VALUE_LABEL = { fixed: 'Discount (₹)', percent: 'Discount (%)', per_person: 'Discount per person (₹)' };
+// "2 guests, 1 night: ₹100 off"
+const perPersonExample = ({ value, stayType }) =>
+  Number(value) > 0
+    ? `2 guests, 1 ${stayType === 'day' ? 'day' : 'night'}: ${inr(Number(value) * 2)} off`
+    : "Taken off each guest's price, for every day or night booked.";
 
 const validity = (c) => {
   const now = new Date();
@@ -70,6 +85,7 @@ export default function Coupons() {
           columns={[
             { key: 'code', header: 'Code', render: (c) => <><p className="font-mono font-semibold text-ink-900">{c.code}</p><p className="text-xs text-ink-500">{c.description}</p></> },
             { key: 'discount', header: 'Discount', render: (c) => <><p>{discountText(c)}</p>{c.minBookingAmount > 0 && <p className="text-xs text-ink-500">min {inr(c.minBookingAmount)}</p>}</> },
+            { key: 'for', header: 'Valid for', render: (c) => <><p>{stayText(c)}</p><p className="text-xs text-ink-500">{homestaysText(c)}</p></> },
             { key: 'funded', header: 'Funded by', render: (c) => (c.fundedBy === 'platform' ? 'Phumsang' : 'Owner') },
             { key: 'valid', header: 'Valid', render: (c) => <span className="text-xs">{c.startsAt ? fmtShortDate(c.startsAt) : 'Now'} → {c.endsAt ? fmtShortDate(c.endsAt) : 'No expiry'}</span> },
             {
@@ -102,6 +118,7 @@ export default function Coupons() {
                   <Badge tone={v.tone}>{v.label}</Badge>
                 </div>
                 <p className="text-sm text-ink-700">{discountText(c)} · {c.fundedBy === 'platform' ? 'Phumsang' : 'Owner'}</p>
+                <p className="text-xs text-ink-500">{stayText(c)} · {homestaysText(c)}</p>
                 <div className="mt-2 flex items-center justify-between">
                   <button className="text-xs text-lake-700" onClick={(e) => { e.stopPropagation(); setUsageId(c._id); }}>
                     Used {c.usageCount}{c.totalUsageLimit ? ` / ${c.totalUsageLimit}` : ''} times
@@ -127,6 +144,7 @@ const blank = {
   value: '',
   maxDiscount: '',
   minBookingAmount: '',
+  stayType: 'all',
   appliesToAll: true,
   homestayIds: [],
   startsAt: '',
@@ -196,10 +214,11 @@ function CouponForm({ coupon, onClose, onSaved }) {
         <Field label="Discount type">
           <select className="input" value={form.discountType} onChange={set('discountType')}>
             <option value="fixed">Fixed amount (₹)</option>
+            <option value="per_person">₹ off per person</option>
             <option value="percent">Percentage (%)</option>
           </select>
         </Field>
-        <Field label={form.discountType === 'percent' ? 'Discount (%)' : 'Discount (₹)'}>
+        <Field label={VALUE_LABEL[form.discountType]} hint={form.discountType === 'per_person' ? perPersonExample(form) : undefined}>
           <input className="input" type="number" min="1" step="any" value={form.value} onChange={set('value')} required />
         </Field>
         {form.discountType === 'percent' && (
@@ -233,6 +252,20 @@ function CouponForm({ coupon, onClose, onSaved }) {
         <Field label="Only a homestay's first N online bookings" hint="e.g. 3 for the launch offer. Empty = no limit." className="md:col-span-2">
           <input className="input" type="number" min="1" value={form.firstBookingsPerHomestay} onChange={set('firstBookingsPerHomestay')} />
         </Field>
+
+        <div className="md:col-span-2">
+          <p className="mb-2 text-sm font-medium text-ink-700">Valid for</p>
+          <FilterPills
+            label="Valid for"
+            value={form.stayType}
+            onChange={set('stayType')}
+            options={[{ value: 'all', label: 'Day and night' }, { value: 'day', label: 'Day only' }, { value: 'night', label: 'Night only' }]}
+          />
+          <p className="mt-2 text-xs text-ink-500">
+            The discount comes off what guests pay at the homestay, never the online advance. If the advance already covers the
+            whole stay, as it can for 1 guest, the coupon can&apos;t be used.
+          </p>
+        </div>
 
         <div className="md:col-span-2">
           <p className="mb-2 text-sm font-medium text-ink-700">Eligible homestays</p>

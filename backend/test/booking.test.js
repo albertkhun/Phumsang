@@ -202,6 +202,93 @@ describe('owner calendar and offline bookings', () => {
   });
 });
 
+describe('manual bookings with details left out', () => {
+  let mine;
+  let admin;
+  let h;
+  let d = 20;
+  before(async () => {
+    mine = await t.createOwner(); // no other customers or bookings in the lists
+    admin = await t.createAdmin();
+    h = await t.createHomestay(mine.user.id);
+  });
+  const slot = () => ({ date: day((d += 1)), period: 'night' });
+  const add = (body) => t.request('POST', `/api/owner/homestays/${h.id}/offline-bookings`, { token: mine.token, body });
+  const saved = async (body) => {
+    const res = await add({ slots: [slot()], ...body });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const b = await t.Booking.findByPk(res.body.data.booking._id);
+    return [b.guestName, b.contactPhone, b.guestCount, b.channel, b.totalAmount, b.advanceAmount];
+  };
+
+  test('only the slot is needed; it is blocked all the same', async () => {
+    const nothing = ['Guest', '', null, null, 0, 0];
+    assert.deepEqual(await saved({}), nothing);
+    assert.deepEqual(await saved({ guestName: '', contactPhone: '', guestCount: '', totalAmount: '', advanceAmount: '', channel: '' }), nothing);
+    assert.deepEqual(await saved({ guestName: null, contactPhone: null, guestCount: null, totalAmount: null, advanceAmount: null, channel: null }), nothing);
+    await assertCalendarMatchesBookings(h.id);
+  });
+
+  test('any one detail can be given on its own', async () => {
+    assert.deepEqual(await saved({ guestName: ' Asha ' }), ['Asha', '', null, null, 0, 0]);
+    assert.deepEqual(await saved({ contactPhone: '9876543210' }), ['Guest', '+919876543210', null, null, 0, 0]);
+    assert.deepEqual(await saved({ guestCount: 3 }), ['Guest', '', 3, null, 0, 0]);
+    assert.deepEqual(await saved({ channel: 'whatsapp' }), ['Guest', '', null, 'whatsapp', 0, 0]);
+    assert.deepEqual(await saved({ totalAmount: 1500 }), ['Guest', '', null, null, 1500, 0]);
+    assert.deepEqual(await saved({ advanceAmount: 500 }), ['Guest', '', null, null, 500, 500]); // at least this much
+  });
+
+  test('what is filled in must still be right, and nothing is blocked when it is not', async () => {
+    const free = slot();
+    const bad = [
+      { contactPhone: '12345' }, { guestCount: 0 }, { guestCount: -1 }, { guestCount: 1.5 }, { totalAmount: -1 }, { advanceAmount: -1 },
+      { totalAmount: 100, advanceAmount: 200 }, { totalAmount: 0, advanceAmount: 200 }, { channel: 'email' }, { guestName: 'x'.repeat(121) }, { slots: [] }, { slots: undefined },
+    ];
+    for (const body of bad) {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await add({ slots: [free], ...body });
+      assert.ok([400, 422].includes(res.status), `${JSON.stringify(body)} gave ${res.status}`);
+    }
+    assert.ok(!(await slotsOf(h.id)).some((s) => s.date === free.date && s.status === 'booked'));
+  });
+
+  test('lists, reports, alerts and messages cope with the gaps', async () => {
+    const get = (path, token = mine.token) => t.request('GET', path, { token });
+    const made = await t.Booking.count({ where: { homestayId: h.id } });
+    assert.equal((await get('/api/owner/bookings')).body.data.length, made);
+    // Only the booking with a phone number is a customer that can be told apart.
+    const customers = (await get('/api/owner/customers')).body.data;
+    assert.deepEqual(customers.map((c) => c.phone), ['+919876543210']);
+    assert.equal((await get('/api/owner/customers/phone%3A/bookings')).status, 404);
+
+    const report = (await get('/api/owner/reports')).body.data;
+    const rows = (key) => report.sections.find((s) => s.key === key).rows;
+    assert.equal(rows('offline').length, made);
+    assert.deepEqual(rows('customers').map((r) => r.phone), ['+919876543210']);
+    assert.equal(report.summary.find((s) => s.label === 'Guests hosted').value, 3);
+    for (const format of ['xlsx', 'pdf']) {
+      // eslint-disable-next-line no-await-in-loop
+      const file = await fetch(`${t.base}/api/owner/reports?format=${format}`, { headers: { Authorization: `Bearer ${mine.token}` } });
+      assert.equal(file.status, 200);
+      assert.ok((await file.arrayBuffer()).byteLength > 1000);
+    }
+
+    const res = await add({ slots: [slot()] });
+    const { bookingId } = res.body.data.booking;
+    const { messages } = (await get(`/api/admin/bookings/${bookingId}`, admin.token)).body.data;
+    let alert = null;
+    for (let i = 0; i < 40 && !alert; i += 1) {
+      // Alerts are sent in the background.
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((r) => setTimeout(r, 50));
+      // eslint-disable-next-line no-await-in-loop
+      alert = await t.Notification.findOne({ where: { recipientId: admin.user.id, dedupeKey: `booking.confirmed:${bookingId}` } });
+    }
+    assert.match(alert.message, /^Guest · /);
+    for (const text of [alert.message, ...messages.map((m) => m.text)]) assert.doesNotMatch(text, /null|undefined|NaN|\(\)|Guests: *$|phone: *$/m);
+  });
+});
+
 describe('cancel and check-in', () => {
   test('cancelling and checking in at the same moment: exactly one happens', async () => {
     const guest = await t.createUser();
@@ -264,6 +351,15 @@ describe('checkout', () => {
     assert.equal((await checkout(inactive, [{ date: day(1), period: 'day' }])).status, 404);
     assert.equal((await t.request('GET', `/api/homestays/${inactive.id}`)).status, 404);
     assert.equal((await t.request('GET', `/api/homestays/${inactive.id}/availability?from=${day(0)}&to=${day(3)}`)).status, 404);
+  });
+
+  test('still needs the name, phone and number of guests', async () => {
+    const h = await t.createHomestay(owner.user.id);
+    for (const missing of ['guestName', 'contactPhone', 'guestCount']) {
+      // eslint-disable-next-line no-await-in-loop
+      const res = await checkout(h, [{ date: day(1), period: 'day' }], { [missing]: '' });
+      assert.ok([400, 422].includes(res.status), `${missing} gave ${res.status}`);
+    }
   });
 
   test('refuses a slot that is already booked', async () => {

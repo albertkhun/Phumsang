@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import Icon from '../../components/common/Icon';
 import { checkInBooking } from '../../api/ownerApi';
-import { amountToCollect, formatDate, inr, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { amountToCollect, formatDate, guestsText, inr, slotRange, slotSummary } from '../bookings/bookingDisplay';
 import { fmtDateTime, formatPhone } from '../../utils/format';
 
 // The guest's ticket QR holds either their booking page link
@@ -73,7 +73,7 @@ function ResultPanel({ result, onReset }) {
           <Detail label="Phone">{formatPhone(booking.guest?.phone || booking.contactPhone) || '—'}</Detail>
           <Detail label="Homestay">{booking.homestay?.title || '—'}</Detail>
           <Detail label="Dates">{slotRange(booking.slots)}</Detail>
-          <Detail label="Stay">{slotSummary(booking.slots)} · {booking.guestCount} {booking.guestCount === 1 ? 'guest' : 'guests'}</Detail>
+          <Detail label="Stay">{[slotSummary(booking.slots), guestsText(booking.guestCount)].filter(Boolean).join(' · ')}</Detail>
           {toCollect != null && <Detail label="Collect at homestay">{inr(toCollect)}</Detail>}
         </dl>
       )}

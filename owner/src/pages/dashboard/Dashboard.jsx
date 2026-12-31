@@ -7,7 +7,7 @@ import Icon from '../../components/common/Icon';
 import Status from '../../components/common/Status';
 import PlanBanner from '../../components/common/PlanBanner';
 import { BookingSlotDot } from '../../components/common/SlotDot';
-import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { bookingStatusTone, bookingStatusLabel, guestsText, slotRange, slotSummary } from '../bookings/bookingDisplay';
 import { PageSkeleton } from '../../components/common/Skeleton';
 
 const shortDate = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -113,7 +113,7 @@ export default function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-ink-900">{guestName(b)}</p>
                       <p className="truncate text-xs text-ink-500">
-                        {b.homestay?.title || '—'} · {b.guestCount} {b.guestCount === 1 ? 'guest' : 'guests'}
+                        {[b.homestay?.title || '—', guestsText(b.guestCount)].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     <Icon name="chevron_right" className="text-ink-300" />

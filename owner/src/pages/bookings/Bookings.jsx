@@ -9,6 +9,7 @@ import Icon from '../../components/common/Icon';
 import { BookingSlotDot } from '../../components/common/SlotDot';
 import {
   inr,
+  guestsText,
   slotRange,
   slotSummary,
   bookingStatusTone,
@@ -157,7 +158,7 @@ export default function Bookings() {
 
               <div className="mt-4 flex items-end justify-between gap-3">
                 <p className="text-xs text-ink-500">
-                  {slotSummary(b.slots)} · {b.guestCount} {b.guestCount === 1 ? 'guest' : 'guests'}
+                  {[slotSummary(b.slots), guestsText(b.guestCount)].filter(Boolean).join(' · ')}
                 </p>
                 <div className="text-right">
                   <Status tone={paymentStatusTone[b.payment?.status] || 'amber'}>

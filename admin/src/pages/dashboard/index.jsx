@@ -61,7 +61,7 @@ export default function Dashboard() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink-900">
-                        {b.guest?.fullName} <span className="font-normal text-ink-500">· {formatPhone(b.contactPhone)}</span>
+                        {b.guest?.fullName} {b.contactPhone && <span className="font-normal text-ink-500">· {formatPhone(b.contactPhone)}</span>}
                       </p>
                       <p className="truncate text-xs text-ink-500">
                         {b.homestay?.title} · <span className="capitalize">{b.slots.map((s) => `${fmtDate(s.date, true)} ${s.period}`).join(', ')}</span>

@@ -35,7 +35,7 @@ export default function BookingAlertSummary({ d, compact = false }) {
   return (
     <div className="mt-1 text-xs text-ink-700">
       <p>
-        <span className="font-medium text-ink-900">{d.customerName}</span> &middot; {formatPhone(d.phone)}
+        <span className="font-medium text-ink-900">{d.customerName}</span>{d.phone && ` · ${formatPhone(d.phone)}`}
       </p>
       <p>
         {d.homestayName} &middot; <span className="font-mono text-ink-900">{d.bookingId}</span>

@@ -418,15 +418,15 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
   );
 }
 
-// Customer + payment details for a booking taken outside Phumsang.
+// Customer + payment details for a booking taken outside Phumsang. All optional.
 function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, onSubmit }) {
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
-  const [guestCount, setGuestCount] = useState('2');
+  const [guestCount, setGuestCount] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
   const [totalTouched, setTotalTouched] = useState(false);
   const [advanceAmount, setAdvanceAmount] = useState('');
-  const [channel, setChannel] = useState('phone');
+  const [channel, setChannel] = useState('');
   const [formError, setFormError] = useState('');
 
   // Suggested total from the per-person prices for this date (discounts
@@ -440,22 +440,22 @@ function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, 
 
   const submit = (e) => {
     e.preventDefault();
-    const guests = Number(guestCount);
-    if (!guestName.trim()) return setFormError('Enter the customer name.');
-    if (!isValidLocalPhone(phone)) return setFormError('Enter a valid 10-digit mobile number.');
-    if (!Number.isInteger(guests) || guests < 1) return setFormError('Number of guests must be at least 1.');
+    const guests = guestCount === '' ? null : Number(guestCount);
+    const advance = Number(advanceAmount) || 0;
+    if (phone && !isValidLocalPhone(phone)) return setFormError('Enter a valid 10-digit mobile number, or leave it empty.');
+    if (guests !== null && (!Number.isInteger(guests) || guests < 1)) return setFormError('Number of guests must be at least 1.');
     if (homestay?.maxGuests && guests > homestay.maxGuests) {
       return setFormError(`This homestay allows at most ${homestay.maxGuests} guests.`);
     }
-    if (total === '' || Number(total) < 0) return setFormError('Enter the total booking amount.');
-    if ((Number(advanceAmount) || 0) > Number(total)) return setFormError('Advance cannot be more than the total.');
+    if (Number(total) < 0 || advance < 0) return setFormError('Amounts must be 0 or more.');
+    if (total !== '' && advance > Number(total)) return setFormError('Advance cannot be more than the total.');
     setFormError('');
     return onSubmit({
       guestName: guestName.trim(),
-      contactPhone: toApiPhone(phone),
+      contactPhone: phone ? toApiPhone(phone) : '',
       guestCount: guests,
-      totalAmount: Number(total),
-      advanceAmount: Number(advanceAmount) || 0,
+      totalAmount: total === '' ? null : Number(total),
+      advanceAmount: advance,
       channel,
     });
   };
@@ -469,6 +469,7 @@ function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, 
         />
         Booking the <span className="capitalize text-ink-900">{periods.join(' and ')}</span> slot{periods.length > 1 ? 's' : ''}
       </p>
+      <p className="text-xs leading-5 text-ink-500">Everything below is optional. Fill in what you have.</p>
       <div>
         <label className="field-label" htmlFor="offline-name">Customer name</label>
         <input id="offline-name" className="input" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
@@ -480,6 +481,7 @@ function OfflineBookingForm({ date, periods, homestay, saving, error, onCancel, 
       <div>
         <label className="field-label" htmlFor="offline-channel">Booking received via</label>
         <select id="offline-channel" className="input" value={channel} onChange={(e) => setChannel(e.target.value)}>
+          <option value="">Not specified</option>
           {CHANNELS.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}

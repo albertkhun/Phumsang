@@ -57,7 +57,7 @@ export const checkInBooking = (id) => apiClient.post(`/owner/bookings/${encodeUR
 export const getOwnerCustomers = () => apiClient.get('/owner/customers');
 
 // Booking taken outside Phumsang (phone / WhatsApp / walk-in).
-// payload: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount }
+// payload: { slots: [{date, period}], guestName?, contactPhone?, guestCount?, totalAmount?, advanceAmount?, channel? }
 // Returns: { booking, slots } (slots = updated calendar entries)
 export const createOfflineBooking = (homestayId, payload) =>
   apiClient.post(`/owner/homestays/${homestayId}/offline-bookings`, payload);

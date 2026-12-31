@@ -30,7 +30,7 @@ const parseCoupon = (body) => {
   if (!/^[A-Z0-9_-]{3,40}$/.test(code)) errors.push('Code must be 3–40 letters, numbers, - or _.');
 
   const discountType = body.discountType;
-  if (!['fixed', 'percent'].includes(discountType)) errors.push('Choose a fixed (₹) or percentage discount.');
+  if (!['fixed', 'percent', 'per_person'].includes(discountType)) errors.push('Choose a fixed (₹), per person (₹) or percentage discount.');
   const value = Number(body.value);
   if (!Number.isFinite(value) || value <= 0) errors.push('Discount value must be more than 0.');
   if (discountType === 'percent' && value > 100) errors.push('A percentage discount cannot exceed 100%.');
@@ -39,6 +39,9 @@ const parseCoupon = (body) => {
   if (Number.isNaN(maxDiscount)) errors.push('Maximum discount must be 0 or more.');
   const minBookingAmount = optionalAmount(body.minBookingAmount) ?? 0;
   if (Number.isNaN(minBookingAmount)) errors.push('Minimum booking amount must be 0 or more.');
+
+  const stayType = body.stayType || 'all';
+  if (!['all', 'day', 'night'].includes(stayType)) errors.push('Choose day stays, night stays or both.');
 
   const appliesToAll = body.appliesToAll !== false && body.appliesToAll !== 'false';
   const homestayIds = Array.isArray(body.homestayIds) ? [...new Set(body.homestayIds.map(String))] : [];
@@ -73,6 +76,7 @@ const parseCoupon = (body) => {
       value,
       maxDiscount,
       minBookingAmount,
+      stayType,
       appliesToAll,
       startsAt,
       endsAt,

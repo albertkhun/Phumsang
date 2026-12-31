@@ -155,12 +155,13 @@ const listSection = (section) => ({
 const customersSection = async (scope) => {
   const rows = await select(
     // The name and phone of the latest booking, one row per account (or per
-    // phone number for guests without one).
+    // phone number for guests without one). Offline bookings without a phone
+    // number can't be told apart, so they are left out.
     `SELECT x.customer, x.phone, x.guestId IS NOT NULL AS hasAccount, t.bookings, t.value, t.last
        FROM (SELECT COALESCE(b.guest_id, CONCAT('phone:', b.contact_phone)) AS k, COUNT(*) AS bookings,
                     SUM(${PAYABLE}) AS value, MAX(b.confirmed_at) AS last,
                     SUBSTRING_INDEX(GROUP_CONCAT(b.id ORDER BY b.confirmed_at DESC, b.id DESC), ',', 1) AS lastId
-               ${fromWhere(scope)} AND ${LIVE}
+               ${fromWhere(scope)} AND ${LIVE} AND (b.guest_id IS NOT NULL OR b.contact_phone <> '')
               GROUP BY k) t
        JOIN (SELECT b.id, b.guest_id AS guestId, b.contact_phone AS phone, COALESCE(NULLIF(g.full_name, ''), b.guest_name) AS customer
                FROM bookings b LEFT JOIN users g ON g.id = b.guest_id) x ON x.id = t.lastId

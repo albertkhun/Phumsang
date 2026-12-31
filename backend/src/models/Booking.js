@@ -96,6 +96,7 @@ Booking.init(
       allowNull: false,
       defaultValue: '',
     },
+    // '' = an offline booking whose owner didn't enter one.
     contactPhone: {
       type: DataTypes.STRING(20),
       allowNull: false,
@@ -104,9 +105,10 @@ Booking.init(
       type: DataTypes.UUID,
       allowNull: false,
     },
+    // null = not entered (offline bookings only).
     guestCount: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       validate: { min: 1 },
     },
     // 'online'  = booked on the website and advance paid through PayU.
@@ -133,6 +135,7 @@ Booking.init(
 
     // Offline bookings: how the owner received it.
     channel: {
+      // null = not entered.
       type: DataTypes.ENUM('phone', 'whatsapp', 'walk_in', 'instagram', 'other'),
       allowNull: true,
     },

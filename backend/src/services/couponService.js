@@ -18,13 +18,15 @@ const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
  *
  * @param code           coupon code typed by the guest
  * @param homestay       Homestay instance (needs id + ownerId)
+ * @param slots          [{ period: 'day' | 'night', price }], price per guest
+ * @param guestCount     number of guests
  * @param totalAmount    full booking total (₹)
  * @param advanceAmount  online advance (₹) — the discount can't touch it
  * @param userId         logged-in guest (optional)
  * @param contactPhone   guest phone (+91…) for per-customer limits
  * @returns { coupon, discountAmount, fundedBy: 'platform' | 'owner' }
  */
-const evaluateCoupon = async ({ code, homestay, totalAmount, advanceAmount, userId = null, contactPhone = null }) => {
+const evaluateCoupon = async ({ code, homestay, slots, guestCount, totalAmount, advanceAmount, userId = null, contactPhone = null }) => {
   const normalized = String(code || '').trim().toUpperCase();
   if (!normalized) fail('Enter a coupon code.');
 
@@ -41,6 +43,9 @@ const evaluateCoupon = async ({ code, homestay, totalAmount, advanceAmount, user
   if (!coupon.appliesToAll && !coupon.homestays.some((h) => h.id === homestay.id)) {
     fail('This coupon cannot be used for this homestay.');
   }
+
+  const eligible = slots.filter((s) => coupon.stayType === 'all' || s.period === coupon.stayType);
+  if (eligible.length === 0) fail(`This coupon is only for ${coupon.stayType} stays.`);
 
   if (Number(coupon.minBookingAmount) > 0 && totalAmount < Number(coupon.minBookingAmount)) {
     fail(`This coupon needs a booking of at least ${inr(coupon.minBookingAmount)}.`);
@@ -72,11 +77,14 @@ const evaluateCoupon = async ({ code, homestay, totalAmount, advanceAmount, user
     }
   }
 
-  // Discount amount
-  let discount =
-    coupon.discountType === 'percent'
-      ? (totalAmount * Number(coupon.value)) / 100
-      : Number(coupon.value);
+  // Discount amount, from the slots the coupon is for.
+  const perSlotTotal = (priceOf) => round2(eligible.reduce((sum, s) => sum + priceOf(s) * guestCount, 0));
+  const eligibleTotal = perSlotTotal((s) => s.price);
+  const value = Number(coupon.value);
+  let discount;
+  if (coupon.discountType === 'per_person') discount = perSlotTotal((s) => Math.min(value, s.price));
+  else if (coupon.discountType === 'percent') discount = (eligibleTotal * value) / 100;
+  else discount = Math.min(value, eligibleTotal);
   if (coupon.discountType === 'percent' && coupon.maxDiscount !== null && coupon.maxDiscount !== undefined) {
     discount = Math.min(discount, Number(coupon.maxDiscount));
   }

@@ -156,7 +156,9 @@ const checkInOwnerBooking = asyncHandler(async (req, res) => {
 // @route GET /api/owner/customers
 // @access Private (owner)
 // Distinct customers who have booked this owner's homestays, with their
-// booking count. Customers without an account are grouped by phone number.
+// booking count. Customers without an account are grouped by phone number;
+// offline bookings without a phone number can't be told apart, so they are
+// left out.
 const getOwnerCustomerHistory = asyncHandler(async (req, res) => {
   const homestayIds = await ownerHomestayIds(req.user.id);
   const bookings = await Booking.findAll({
@@ -167,6 +169,7 @@ const getOwnerCustomerHistory = asyncHandler(async (req, res) => {
 
   const byCustomer = new Map();
   for (const b of bookings) {
+    if (!b.guestId && !b.contactPhone) continue;
     const key = b.guestId || `phone:${b.contactPhone}`;
     const entry = byCustomer.get(key) || {
       guestId: key,
@@ -192,6 +195,7 @@ const getOwnerCustomerBookings = asyncHandler(async (req, res) => {
   const homestayIds = await ownerHomestayIds(req.user.id);
   // Only real bookings — not abandoned or unpaid online checkouts.
   const where = { homestayId: homestayIds, status: ['confirmed', 'completed', 'cancelled'] };
+  if (key === 'phone:') return failure(res, 404, 'Customer not found.');
   if (key.startsWith('phone:')) {
     where.contactPhone = key.slice(6);
     where.guestId = null;
@@ -212,29 +216,33 @@ const getOwnerCustomerBookings = asyncHandler(async (req, res) => {
   });
 });
 
+const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
+
 // @route POST /api/owner/homestays/:id/offline-bookings
 // body: { slots: [{date, period}], guestName, contactPhone, guestCount, totalAmount, advanceAmount, channel }
 // @access Private (owner)
 // Records a booking taken outside Phumsang (phone / WhatsApp / walk-in).
 // It is confirmed immediately, occupies the calendar, and alerts admins as
 // an Offline Booking with the payment details the owner entered. No PayU.
+// Only the slots are required. Left out: the name is saved as "Guest", the
+// phone as '', guests and channel as null, and the total as the advance (0
+// without one).
 const createOfflineBooking = asyncHandler(async (req, res) => {
   const slots = normalizeSlots(req.body.slots);
-  const guestName = String(req.body.guestName || '').trim();
-  const contactPhone = normalizePhone(req.body.contactPhone);
-  const guestCount = Number(req.body.guestCount);
-  const totalAmount = Number(req.body.totalAmount);
-  const advanceAmount = req.body.advanceAmount === undefined || req.body.advanceAmount === '' ? 0 : Number(req.body.advanceAmount);
-  const channel = req.body.channel || 'phone';
-  if (!['phone', 'whatsapp', 'walk_in', 'instagram', 'other'].includes(channel)) {
+  const guestName = String(req.body.guestName || '').trim() || 'Guest';
+  const contactPhone = isBlank(req.body.contactPhone) ? '' : normalizePhone(req.body.contactPhone);
+  const guestCount = isBlank(req.body.guestCount) ? null : Number(req.body.guestCount);
+  const advanceAmount = isBlank(req.body.advanceAmount) ? 0 : Number(req.body.advanceAmount);
+  const totalAmount = isBlank(req.body.totalAmount) ? advanceAmount : Number(req.body.totalAmount);
+  const channel = req.body.channel || null;
+  if (channel && !['phone', 'whatsapp', 'walk_in', 'instagram', 'other'].includes(channel)) {
     return failure(res, 400, 'Choose how the booking was received.');
   }
 
   if (!slots) return failure(res, 400, 'Select at least one valid date and period.');
-  if (!guestName) return failure(res, 400, 'Customer name is required.');
-  if (!contactPhone) return failure(res, 400, 'Enter a valid 10-digit mobile number.');
-  if (!Number.isInteger(guestCount) || guestCount < 1) return failure(res, 400, 'Number of guests must be at least 1.');
-  if (!Number.isFinite(totalAmount) || totalAmount < 0) return failure(res, 400, 'Enter the total booking amount.');
+  if (contactPhone === null) return failure(res, 400, 'Enter a valid 10-digit mobile number.');
+  if (guestCount !== null && (!Number.isInteger(guestCount) || guestCount < 1)) return failure(res, 400, 'Number of guests must be at least 1.');
+  if (!Number.isFinite(totalAmount) || totalAmount < 0) return failure(res, 400, 'Total amount must be 0 or more.');
   if (!Number.isFinite(advanceAmount) || advanceAmount < 0) return failure(res, 400, 'Advance amount must be 0 or more.');
   if (advanceAmount > totalAmount) return failure(res, 400, 'Advance cannot be more than the total amount.');
 

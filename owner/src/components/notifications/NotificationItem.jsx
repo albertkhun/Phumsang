@@ -38,7 +38,7 @@ function NotificationItem({ n, onOpen, compact = false }) {
           {d.bookingId ? (
             <div className="mt-1 space-y-0.5 text-xs leading-5 text-ink-700">
               <p>
-                <span className="text-ink-900">{d.customerName}</span> · {formatPhone(d.phone)}
+                <span className="text-ink-900">{d.customerName}</span>{d.phone && ` · ${formatPhone(d.phone)}`}
               </p>
               <p>
                 {d.homestayName} · <span className="font-mono text-ink-900">{d.bookingId}</span>

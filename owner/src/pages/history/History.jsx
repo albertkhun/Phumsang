@@ -7,7 +7,7 @@ import SearchField from '../../components/common/SearchField';
 import Status from '../../components/common/Status';
 import Icon from '../../components/common/Icon';
 import { BookingSlotDot } from '../../components/common/SlotDot';
-import { bookingStatusTone, bookingStatusLabel, slotRange, slotSummary } from '../bookings/bookingDisplay';
+import { bookingStatusTone, bookingStatusLabel, guestsText, slotRange, slotSummary } from '../bookings/bookingDisplay';
 import { ListSkeleton } from '../../components/common/Skeleton';
 
 const TABS = [
@@ -88,7 +88,7 @@ export default function History() {
                   {slotRange(b.slots)}
                   <span className="text-ink-500">· {slotSummary(b.slots)}</span>
                 </p>
-                <p className="hidden text-right text-sm text-ink-700 md:block">{b.guestCount} guests</p>
+                <p className="hidden text-right text-sm text-ink-700 md:block">{guestsText(b.guestCount)}</p>
                 <div className="row-start-1 flex items-center gap-2 md:row-auto">
                   <Status tone={bookingStatusTone[b.status]}>{bookingStatusLabel[b.status]}</Status>
                   <Icon name="chevron_right" className="hidden text-ink-300 md:inline-block" />

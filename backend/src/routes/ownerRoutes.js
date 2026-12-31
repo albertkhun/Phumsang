@@ -95,17 +95,18 @@ router.patch(
   updateOwnerSlot
 );
 
-// Offline bookings (phone / WhatsApp / walk-in) entered by the owner
+// Offline bookings (phone / WhatsApp / walk-in) entered by the owner. Only the
+// slots are required; the rest is checked when it is filled in.
 router.post(
   '/homestays/:id/offline-bookings',
   [
     body('slots').isArray({ min: 1 }).withMessage('Select at least one date and period.'),
-    body('guestName').isString().trim().notEmpty().withMessage('Customer name is required.'),
-    body('contactPhone').isString().notEmpty().withMessage('Customer phone number is required.'),
-    body('guestCount').isInt({ min: 1 }).withMessage('Number of guests must be at least 1.'),
-    body('totalAmount').isFloat({ min: 0 }).withMessage('Enter the total booking amount.'),
+    body('guestName').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }).withMessage('Customer name can have at most 120 letters.'),
+    body('contactPhone').optional({ values: 'falsy' }).isString().withMessage('Enter a valid 10-digit mobile number.'),
+    body('guestCount').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Number of guests must be at least 1.'),
+    body('totalAmount').optional({ values: 'falsy' }).isFloat({ min: 0 }).withMessage('Total amount must be 0 or more.'),
     body('advanceAmount').optional({ values: 'falsy' }).isFloat({ min: 0 }).withMessage('Advance amount must be 0 or more.'),
-    body('channel').optional().isIn(['phone', 'whatsapp', 'walk_in', 'instagram', 'other']).withMessage('Choose how the booking was received.'),
+    body('channel').optional({ values: 'falsy' }).isIn(['phone', 'whatsapp', 'walk_in', 'instagram', 'other']).withMessage('Choose how the booking was received.'),
   ],
   validate,
   createOfflineBooking

@@ -197,7 +197,7 @@ erDiagram
 | `favorites` | `guest_id` + `homestay_id` (unique pair) |
 | `notifications` | One row per recipient. `recipient_id`, `recipient_role`, `type`, `title`, `message`, `data` (JSON snapshot), `entity_kind`/`entity_id`, `dedupe_key` (unique per recipient), `read_at` |
 | `partner_applications` | Applications from the public form. `applicant_id` (empty when not signed in), `full_name`, `contact_number`, `email`, `homestay_name`, `location`, `photos` (JSON), `status`, `reviewed_by_id`, `reviewed_at`, owner invite (`invite_token_hash`, `invite_expires_at`, `invite_used_at`, `invite_email_status`), `owner_user_id` |
-| `coupons` (+ `coupon_homestays`) | `code`, `discount_type` (fixed/percent), `value`, `max_discount`, `min_booking_amount`, `applies_to_all` (or selected homestays), `starts_at`/`ends_at`, `total_usage_limit`, `per_customer_limit`, `first_bookings_per_homestay`, `funded_by` (platform/owner/plan), `is_active` |
+| `coupons` (+ `coupon_homestays`) | `code`, `discount_type` (fixed/percent/per_person), `value`, `max_discount`, `min_booking_amount`, `stay_type` (all/day/night), `applies_to_all` (or selected homestays), `starts_at`/`ends_at`, `total_usage_limit`, `per_customer_limit`, `first_bookings_per_homestay`, `funded_by` (platform/owner/plan), `is_active` |
 | `banners` | Homepage carousel: `type`, `title`, `subtitle`, `image`/`mobile_image`, `button_text`, linked `homestay_id`/`coupon_id`, `offer_details`, `festival_name`, `external_url`, `sort_order`, `starts_at`/`ends_at`, `status` (draft/active/inactive) |
 | `settings` | Key/value platform settings (advance per slot, fee, GST, booking window, contact details) |
 
@@ -317,7 +317,7 @@ The owner account exists as soon as the application is approved, so admins can m
 |---|---|---|
 | 1 | **Dashboard** | Today, this week, this month, active homestays; today's and upcoming bookings; quick actions (Add booking, Share listing, Calendar, Bookings) |
 | 2 | **My Homestay** | View details and **public listing**; 8-step add/edit wizard (description, photos, amenities, location, prices, contact). The first homestay is pre-filled from the approved application. |
-| 3 | **Add Manual Booking** | Phone / WhatsApp / walk-in / Instagram bookings: homestay, date, day/night, guest name and phone, channel, guests, amount (pre-filled from prices), advance received. The slots are blocked automatically. |
+| 3 | **Add Manual Booking** | Phone / WhatsApp / walk-in / Instagram bookings: homestay, date, day/night, guest name and phone, channel, guests, amount (pre-filled from prices), advance received. Only the homestay, date and day/night are required. The slots are blocked automatically. |
 | 4 | **Booking Calendar** | 30-day day/night view; add offline bookings from a date; block / reopen dates (reopening an offline booking's date cancels it); view the booking on a booked slot. Slots paid through Phumsang are locked. |
 | 5 | **Customers** | Names, phones, booking count, last booking; per-customer booking history (customers without an account are grouped by phone) |
 | 6 | **Pricing & Management** | Day/night price, guest capacity, rooms, kitchen and boat pickup charges per homestay |
@@ -336,7 +336,7 @@ The owner account exists as soon as the application is approved, so admins can m
 | 3 | **Homestay Management** | Search, active/inactive filter, details (photos, location, amenities, pricing, linked owner, stats), **edit listing**, activate/deactivate |
 | 4 | **Booking Management** | Search by booking ID, guest, phone, homestay or owner; filter by stay date, status, online/offline. Details show stay, guests, amounts, coupon, PayU transaction, platform fee and payout, plus prefilled messages. |
 | 5 | **Payment Management** | Successful / pending / failed / refunded payments with PayU IDs; totals; **record owner payouts** (method, reference, date); filters; Excel/PDF export. Refunds stay manual. |
-| 6 | **Discount Coupons** | Fixed or %, max cap, minimum amount, eligible homestays, start/expiry, total / per-customer / first-N-bookings-per-homestay limits, who funds it; activate/deactivate; usage and bookings |
+| 6 | **Discount Coupons** | Fixed ₹, % or ₹ off per person (each day/night slot), for day stays, night stays or both, max cap, minimum amount, eligible homestays, start/expiry, total / per-customer / first-N-bookings-per-homestay limits, who funds it; activate/deactivate; usage and bookings |
 | 7 | **Banner Management** | Types: New Homestay, Homestay Offer, Festival Offer, Promo Code, Instagram, Apply as Partner. Fields change by type. Images (desktop + optional mobile), schedule, draft/active/inactive, ordering, delete, **live desktop/mobile preview**. Only active, in-schedule banners with a valid homestay/coupon show. |
 | 8 | **Customer Management** | Search; profile, registration date, booking history; activate/deactivate |
 | 9 | **Owner Management** | Search; profile, homestays, booking history, offline bookings, application; **Manage portal** (from the list too); send an account setup link (no login yet) or the portal sign-in link; **Basic/Pro switch**; activate/deactivate |
@@ -413,7 +413,7 @@ Login, registration, the public partner form and coupon checks are rate-limited 
 | GET | `/owner/dashboard` · `/owner/application` | Dashboard; approved application (wizard prefill) |
 | GET / POST / PUT / DELETE | `/owner/homestays…` | Homestays, photos |
 | GET / PATCH | `/owner/homestays/:id/calendar` | Calendar; set a slot |
-| POST | `/owner/homestays/:id/offline-bookings` | Manual booking `{ slots, guestName, contactPhone, guestCount, totalAmount, advanceAmount, channel }` |
+| POST | `/owner/homestays/:id/offline-bookings` | Manual booking `{ slots, guestName?, contactPhone?, guestCount?, totalAmount?, advanceAmount?, channel? }` |
 | GET | `/owner/bookings` · `/bookings/history` · `/customers` · `/customers/:key/bookings` | Bookings, history, customers, customer history |
 | GET | `/owner/reports?from=&to=&format=xlsx\|pdf` | Reports (JSON or file) |
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui';
-import { inr, fmtDate, formatPhone, titleCase } from '../../utils/format';
+import { inr, fmtDate, formatPhone, guestsText, titleCase } from '../../utils/format';
 
 const statusTone = { confirmed: 'green', completed: 'ink', cancelled: 'red', pending_payment: 'amber', expired: 'ink' };
 
@@ -16,9 +16,9 @@ export default function BookingHistory({ bookings, showCustomer = false, title =
               <p className="text-sm font-mono font-medium text-ink-900">{b.bookingId}</p>
               <p className="truncate text-xs text-ink-700">
                 {b.homestay?.title}
-                {showCustomer && ` · ${b.guest?.fullName} (${formatPhone(b.contactPhone)})`}
+                {showCustomer && ` · ${b.guest?.fullName}${b.contactPhone ? ` (${formatPhone(b.contactPhone)})` : ''}`}
               </p>
-              <p className="text-xs capitalize text-ink-500">{b.slots.map((s) => `${fmtDate(s.date, true)} ${s.period}`).join(', ')} · {b.guestCount} guests</p>
+              <p className="text-xs capitalize text-ink-500">{b.slots.map((s) => `${fmtDate(s.date, true)} ${s.period}`).join(', ')}{b.guestCount ? ` · ${guestsText(b.guestCount)}` : ''}</p>
             </div>
             <div className="shrink-0 text-right">
               <p className="text-sm font-semibold text-ink-900">{inr(b.totalAmount - (b.discountAmount || 0))}</p>
