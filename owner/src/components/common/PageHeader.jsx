@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon';
 
 export function BackLink({ to, onClick, children }) {
-  const cls = 'inline-flex items-center gap-1 text-sm text-ink-500 transition-colors hover:text-ink-900';
+  const cls = 'tap inline-flex items-center gap-1 text-sm text-ink-500 transition-colors hover:text-ink-900';
   const content = (
     <>
       <Icon name="arrow_back" size={16} />

@@ -11,7 +11,7 @@ import { PageSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
 
 export const homestayStatusTone = {
-  active: 'teal',
+  active: 'good',
   inactive: 'neutral',
   pending_review: 'amber',
 };

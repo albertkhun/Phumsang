@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { timeAgo } from '../../utils/format';
-import BookingAlertSummary, { SourceBadge } from './BookingAlertSummary';
+import BookingAlertSummary, { SourceTag } from './BookingAlertSummary';
 
 // Where a notification leads. Extend per type as new events are added.
 export const notificationLink = (n) => {
@@ -27,27 +27,19 @@ function NotificationItem({ n, onOpen, compact = false }) {
 
   return (
     <button
+      type="button"
       onClick={open}
-      className={`block w-full px-4 py-3 text-left transition-colors hover:bg-sand-50 ${unread ? 'bg-lake-50/50' : 'bg-white'}`}
+      className="row block w-full px-4 py-3 text-left md:px-5"
     >
-      <div className="flex items-start gap-3">
-        <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${unread ? 'bg-lake-800' : 'bg-transparent'}`} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <p className="text-sm font-medium text-ink-900">{n.title}</p>
-              {isBooking && !compact && <SourceBadge source={d.source} />}
-            </div>
-            <span className="meta shrink-0">{timeAgo(n.createdAt)}</span>
-          </div>
-
-          {isBooking ? (
-            <BookingAlertSummary d={d} compact={compact} />
-          ) : (
-            <p className="mt-1 text-xs text-ink-700">{n.message}</p>
-          )}
-        </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className={unread ? 'font-semibold text-ink-900' : 'text-ink-700'}>
+          {unread && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-bad" role="img" aria-label="Unread" />}
+          {n.title}
+          {isBooking && d.source === 'offline' && <span className="ml-2"><SourceTag source={d.source} /></span>}
+        </p>
+        <span className="sub shrink-0">{timeAgo(n.createdAt)}</span>
       </div>
+      {isBooking ? <BookingAlertSummary d={d} compact={compact} /> : <p className="mt-0.5 text-ink-700">{n.message}</p>}
     </button>
   );
 }

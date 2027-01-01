@@ -71,7 +71,7 @@ export default function Dashboard() {
                   {h.title} is inactive and hidden from guests
                 </span>
               </p>
-              <Link to={`/homestays/${h._id}/edit`} className="link pl-7 sm:pl-0">
+              <Link to={`/homestays/${h._id}/edit`} className="link tap pl-7 sm:pl-0">
                 Review listing
               </Link>
             </div>
@@ -127,7 +127,7 @@ export default function Dashboard() {
         <section className="card overflow-hidden">
           <div className="flex items-center justify-between px-5 pt-5 md:px-6 md:pt-6">
             <h2 className="text-base font-medium text-ink-900">Upcoming bookings</h2>
-            <Link to="/bookings" className="link text-sm">
+            <Link to="/bookings" className="link tap text-sm">
               View all
             </Link>
           </div>

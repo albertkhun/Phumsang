@@ -1,95 +1,110 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { listAllHomestays, setHomestayStatus } from '../../api/adminApi';
-import { Page, SearchInput, FilterPills, DataList, Badge, LoadMore, useDebounced } from '../../components/ui';
+import { Page, SearchInput, Tabs, Toolbar, DataList, Status, LoadMore, toast, useDebounced } from '../../components/ui';
 import usePagedList from '../../hooks/usePagedList';
-import { inr } from '../../utils/format';
+import { inr, formatPhone } from '../../utils/format';
+import { LISTING_STATUS, statusOf } from '../../utils/status';
 import { cldUrl } from '../../utils/image';
+
+const Cover = ({ h, width, className }) =>
+  h.coverImage?.url ? (
+    <img src={cldUrl(h.coverImage.url, width)} loading="lazy" decoding="async" alt="" className={`shrink-0 rounded object-cover ${className}`} />
+  ) : (
+    <span className={`shrink-0 rounded bg-wash-200 ${className}`} />
+  );
+
+const ListingStatus = ({ status }) => {
+  const s = statusOf(LISTING_STATUS, status);
+  return <Status tone={s.tone}>{s.label}</Status>;
+};
 
 export default function Homestays() {
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
   const debouncedQ = useDebounced(q);
   const params = useMemo(() => ({ status, q: debouncedQ }), [status, debouncedQ]);
-  const { rows, setRows, loading, loadingMore, error: loadError, hasMore, loadMore } = usePagedList(listAllHomestays, params);
-  const [toggleError, setToggleError] = useState('');
-  const error = loadError || toggleError;
+  const { rows, setRows, loading, loadingMore, error, hasMore, loadMore } = usePagedList(listAllHomestays, params);
   const [togglingId, setTogglingId] = useState(null);
   const navigate = useNavigate();
 
-  const toggle = async (e, h) => {
-    e.stopPropagation();
+  const setTo = async (h, next, undo) => {
     setTogglingId(h._id);
-    setToggleError('');
-    const next = h.status === 'active' ? 'inactive' : 'active';
     try {
       await setHomestayStatus(h._id, next);
       setRows((prev) => prev.map((r) => (r._id === h._id ? { ...r, status: next } : r)));
+      toast(next === 'active' ? `${h.title} is shown to guests` : `${h.title} is hidden from guests`, { undo });
     } catch (err) {
-      setToggleError(err.message);
+      toast(err.message, { error: true });
     } finally {
       setTogglingId(null);
     }
   };
+  const toggle = (e, h) => {
+    e.stopPropagation();
+    setTo(h, h.status === 'active' ? 'inactive' : 'active', () => setTo(h, h.status));
+  };
 
   const toggleButton = (h) => (
     <button
+      type="button"
       onClick={(e) => toggle(e, h)}
       disabled={togglingId === h._id}
-      className={h.status === 'active' ? 'btn-sm-danger' : 'btn-sm-success'}
+      aria-label={`${h.status === 'active' ? 'Deactivate' : 'Activate'} ${h.title}`}
+      className={h.status === 'active' ? 'btn-row-danger' : 'btn-row'}
     >
       {h.status === 'active' ? 'Deactivate' : 'Activate'}
     </button>
   );
 
   return (
-    <Page title="Homestays" subtitle="Every listing on Phumsang. Inactive listings are hidden from guests.">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <FilterPills value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
-        <SearchInput value={q} onChange={setQ} placeholder="Homestay, address or owner" className="md:w-80" />
-      </div>
-      <div className="mt-4">
-        <DataList
-          rows={rows}
-          loading={loading}
-          error={error}
-          emptyTitle="No homestays found"
-          onRowClick={(h) => navigate(`/homestays/${h._id}`)}
-          columns={[
-            {
-              key: 'title',
-              header: 'Homestay',
-              render: (h) => (
-                <div className="flex items-center gap-3">
-                  {h.coverImage?.url && <img src={cldUrl(h.coverImage.url, 120)} loading="lazy" decoding="async" alt="" className="h-10 w-14 rounded-md object-cover" />}
-                  <div>
-                    <p className="font-medium text-ink-900">{h.title}</p>
-                    <p className="text-xs text-ink-500">{h.address}</p>
-                  </div>
-                </div>
-              ),
-            },
-            { key: 'owner', header: 'Owner', render: (h) => <><p>{h.owner?.fullName || '—'}</p><p className="text-xs text-ink-500">{h.owner?.phone}</p></> },
-            { key: 'price', header: 'Day / Night (per person)', render: (h) => `${inr(h.dayPrice)} / ${inr(h.nightPrice)}` },
-            { key: 'status', header: 'Status', render: (h) => <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge> },
-            { key: 'actions', header: '', render: toggleButton, className: 'text-right' },
-          ]}
-          card={(h) => (
-            <div className="flex gap-3">
-              {h.coverImage?.url && <img src={cldUrl(h.coverImage.url, 160)} loading="lazy" decoding="async" alt="" className="h-16 w-20 rounded-lg object-cover" />}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
+    <Page title="Homestays" subtitle="Inactive homestays are hidden from guests.">
+      <Tabs label="Status" value={status} onChange={setStatus} options={['all', 'active', 'inactive']} />
+      <Toolbar search={<SearchInput value={q} onChange={setQ} placeholder="Homestay, address or owner" />} />
+      <DataList
+        rows={rows}
+        loading={loading}
+        error={error}
+        emptyTitle="No homestays found"
+        onRowClick={(h) => navigate(`/homestays/${h._id}`)}
+        columns={[
+          {
+            key: 'title',
+            header: 'Homestay',
+            render: (h) => (
+              <div className="flex items-center gap-3">
+                <Cover h={h} width={120} className="h-9 w-12" />
+                <div>
                   <p className="font-medium text-ink-900">{h.title}</p>
-                  <Badge tone={h.status === 'active' ? 'green' : 'ink'}>{h.status}</Badge>
+                  <p className="sub">{h.address}</p>
                 </div>
-                <p className="text-xs text-ink-500">{h.owner?.fullName} · {inr(h.dayPrice)} / {inr(h.nightPrice)}</p>
-                <div className="mt-2">{toggleButton(h)}</div>
+              </div>
+            ),
+          },
+          { key: 'owner', header: 'Owner', render: (h) => <><p>{h.owner?.fullName || 'None'}</p><p className="sub whitespace-nowrap">{formatPhone(h.owner?.phone)}</p></> },
+          { key: 'day', header: 'Day, per person', num: true, render: (h) => inr(h.dayPrice) },
+          { key: 'night', header: 'Night, per person', num: true, render: (h) => inr(h.nightPrice) },
+          { key: 'status', header: 'Status', className: 'pl-8', render: (h) => <ListingStatus status={h.status} /> },
+          { key: 'actions', header: <span className="sr-only">Actions</span>, render: toggleButton, className: 'text-right' },
+        ]}
+        card={(h) => (
+          <div className="flex gap-3">
+            <Cover h={h} width={160} className="h-14 w-[4.5rem]" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 truncate font-medium text-ink-900">{h.title}</p>
+                <ListingStatus status={h.status} />
+              </div>
+              <p className="truncate text-ink-700">{h.owner?.fullName}</p>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="sub">Day {inr(h.dayPrice)}, night {inr(h.nightPrice)}</p>
+                {toggleButton(h)}
               </div>
             </div>
-          )}
-        />
-        <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
-      </div>
+          </div>
+        )}
+      />
+      <LoadMore hasMore={hasMore && !loading} loading={loadingMore} onClick={loadMore} />
     </Page>
   );
 }

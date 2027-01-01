@@ -85,13 +85,13 @@ export default function Reports() {
           ))}
         </div>
         {preset === 'custom' && (
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex w-full items-center gap-2 text-sm md:w-auto">
             <input
               type="date"
               aria-label="From"
               value={range.from}
               onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
-              className="input h-10 w-auto"
+              className="input h-10 w-auto min-w-0 flex-1 touch:h-11 touch:px-3 md:flex-none"
             />
             <span className="text-ink-500">to</span>
             <input
@@ -99,7 +99,7 @@ export default function Reports() {
               aria-label="To"
               value={range.to}
               onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-              className="input h-10 w-auto"
+              className="input h-10 w-auto min-w-0 flex-1 touch:h-11 touch:px-3 md:flex-none"
             />
           </div>
         )}

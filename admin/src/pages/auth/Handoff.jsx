@@ -34,13 +34,17 @@ export default function Handoff() {
       .catch((err) => setError(err.message));
   }, [login, navigate]);
 
-  if (!error) return <Loader label="Signing you in…" />;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sand-50 px-4">
-      <div className="card w-full max-w-md p-6 text-center">
-        <p className="text-sm text-red-600">{error}</p>
-        <Link to="/login" className="btn-primary mt-5 inline-flex">Go to sign in</Link>
-      </div>
+    <div className="mx-auto min-h-dvh max-w-sm px-5 pt-[14vh]">
+      {error ? (
+        <>
+          <h1 className="text-xl font-bold text-ink-900">Couldn&apos;t sign you in</h1>
+          <p className="mt-2 text-ink-700">{error}</p>
+          <Link to="/login" className="btn-primary mt-5">Go to sign in</Link>
+        </>
+      ) : (
+        <Loader label="Signing you in…" />
+      )}
     </div>
   );
 }

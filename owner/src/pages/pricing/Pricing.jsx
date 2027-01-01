@@ -159,7 +159,7 @@ function PricingCard({ homestay }) {
         <Link to={`/homestays/${homestay._id}/edit`} className="btn-ghost">
           Edit full listing
         </Link>
-        {msg && <p className={`text-sm ${msg.ok ? 'text-lake-800' : 'text-red-600'}`}>{msg.text}</p>}
+        {msg && <p className={`text-sm ${msg.ok ? 'text-good' : 'text-red-600'}`}>{msg.text}</p>}
       </div>
     </form>
   );

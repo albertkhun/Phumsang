@@ -36,14 +36,14 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
   const title = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="rounded-lg border border-line p-3">
+    <div className="max-w-xs rounded-lg border border-line p-3">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
           onClick={() => move(-1)}
           disabled={offset <= 0}
           aria-label="Previous month"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
+          className="btn-icon"
         >
           <Icon name="chevron_left" />
         </button>
@@ -53,13 +53,13 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
           onClick={() => move(1)}
           disabled={offset >= MAX_MONTHS_AHEAD}
           aria-label="Next month"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
+          className="btn-icon"
         >
           <Icon name="chevron_right" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
+      <div className="grid grid-cols-7 gap-0.5 text-center">
         {WEEK.map((w, i) => (
           <span key={i} className="py-1 text-xs font-medium text-ink-500">
             {w}
@@ -77,12 +77,12 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
               disabled={past}
               aria-pressed={on}
               onClick={() => toggle(iso)}
-              className={`flex h-9 items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:text-ink-300 ${
+              className={`flex h-11 items-center justify-center press rounded-full text-sm disabled:cursor-not-allowed disabled:text-ink-300 md:h-9 ${
                 on
-                  ? 'bg-lake-800 font-semibold text-white'
+                  ? 'bg-lake-700 font-semibold text-white'
                   : iso === today
-                    ? 'border border-lake-800 text-lake-800 hover:bg-lake-50'
-                    : 'text-ink-900 hover:bg-sand-100'
+                    ? 'border border-lake-700 text-lake-700 hover:bg-lake-50'
+                    : 'text-ink-900 hover:bg-wash-100'
               }`}
             >
               {day}
@@ -93,11 +93,11 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
 
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-ink-500">
         <span>
-          {value.length === 0 ? 'Tap the dates to include' : `${value.length} date${value.length > 1 ? 's' : ''} selected`}
+          {value.length === 0 ? 'Pick the dates to include' : `${value.length} date${value.length > 1 ? 's' : ''} selected`}
           {value.length >= max && ` (maximum ${max})`}
         </span>
         {value.length > 0 && (
-          <button type="button" onClick={() => onChange([])} className="font-medium text-lake-800 hover:underline">
+          <button type="button" onClick={() => onChange([])} className="link">
             Clear
           </button>
         )}

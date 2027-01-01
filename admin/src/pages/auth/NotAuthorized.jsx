@@ -1,23 +1,18 @@
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../../components/common/Logo';
-import Icon from '../../components/common/Icon';
 
 export default function NotAuthorized() {
   const { user, logout } = useAuth();
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
+    <div className="mx-auto min-h-dvh max-w-sm px-5 pt-[14vh]">
       <Logo suffix="Admin" />
-      <span className="mt-10 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-        <Icon name="lock" size={24} />
-      </span>
-      <h1 className="mt-4 text-2xl font-semibold text-ink-900">Admin access required</h1>
-      <p className="mt-2 max-w-sm text-sm text-ink-500">
-        {user?.email ? `${user.email} is not an admin account.` : 'This account is not an admin account.'} Sign in with an
-        admin account to continue.
+      <h1 className="mt-8 text-xl font-bold text-ink-900">This account can&apos;t open the admin portal</h1>
+      <p className="mt-2 text-ink-700">
+        {user?.email ? `${user.email} is not an admin account.` : 'You are not signed in to an admin account.'} Log out, then sign in with
+        one that is.
       </p>
-      <button onClick={logout} className="btn-primary mt-6">
-        <Icon name="logout" />
+      <button type="button" onClick={logout} className="btn-primary mt-5">
         Log out
       </button>
     </div>

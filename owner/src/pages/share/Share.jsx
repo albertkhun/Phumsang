@@ -97,7 +97,7 @@ function ShareCard({ homestay }) {
           <a
             href={qr}
             download={`${homestay.title.replace(/[^\w]+/g, '-').toLowerCase()}-qr.png`}
-            className="link inline-flex items-center gap-1.5 text-sm"
+            className="link tap inline-flex items-center gap-1.5 text-sm"
           >
             <Icon name="download" size={16} />
             Download PNG
@@ -119,7 +119,7 @@ function ShareCard({ homestay }) {
             readOnly
             value={url}
             onFocus={(e) => e.target.select()}
-            className="input min-w-0 flex-1 bg-sand-50 font-mono text-xs"
+            className="input min-w-0 flex-1 bg-sand-50 font-mono text-xs touch:text-base"
           />
           <button type="button" className="btn-primary w-28 shrink-0" onClick={copy}>
             <Icon name={copied ? 'check' : 'content_copy'} />

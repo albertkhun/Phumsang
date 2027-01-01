@@ -84,7 +84,7 @@ export default function DiscountCard({ homestay, discount, busy, onToggle, onEdi
             aria-label={discount.isActive ? 'Deactivate discount' : 'Activate discount'}
             disabled={busy}
             onClick={() => onToggle(discount)}
-            className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${discount.isActive ? 'bg-lake-800' : 'bg-ink-300'}`}
+            className={`tap h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${discount.isActive ? 'bg-lake-800' : 'bg-field'}`}
           >
             <span
               className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-soft transition-transform ${

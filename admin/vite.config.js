@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
             if (!id.includes('node_modules')) return undefined;
             if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|@remix-run|scheduler)[\\/]/.test(id)) return 'react';
             if (/[\\/]node_modules[\\/](axios|socket\.io-client|engine\.io-client|socket\.io-parser|engine\.io-parser|@socket\.io)[\\/]/.test(id)) return 'net';
+            if (/[\\/]node_modules[\\/](@base-ui|@floating-ui|tabbable|use-sync-external-store|reselect)[\\/]/.test(id)) return 'ui';
             return undefined;
           },
         },

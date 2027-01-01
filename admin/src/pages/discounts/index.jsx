@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listDiscounts, createDiscount, updateDiscount, setDiscountActive, deleteDiscount, listHomestayOptions } from '../../api/adminApi';
-import { Page, DataList, Badge, Modal, Field, Toggle, Notice, FilterPills } from '../../components/ui';
+import { Page, DataList, Status, Modal, KeepWhileClosing, Field, Toggle, Tabs, Choice, SearchInput, toast, useAsk, useDirty } from '../../components/ui';
 import Icon from '../../components/common/Icon';
 import { inr, todayLocal } from '../../utils/format';
 import DateMultiPicker from './DateMultiPicker';
@@ -22,11 +22,11 @@ const has = (v) => v !== null && v !== undefined && v !== '';
 const kitchenText = (v) => (Number(v) === 0 ? 'Free' : inr(v));
 
 const status = (d, today = todayLocal()) => {
-  if (!d.isActive) return { tone: 'ink', label: 'Inactive' };
-  if (hasEnded(d, today)) return { tone: 'red', label: 'Ended' };
+  if (!d.isActive) return { tone: 'mute', label: 'Inactive' };
+  if (hasEnded(d, today)) return { tone: 'mute', label: 'Ended' };
   const starts = d.scheduleType === 'range' ? d.startDate : d.scheduleType === 'dates' ? [...(d.dates || [])].sort()[0] : null;
-  if (starts && starts > today) return { tone: 'violet', label: 'Scheduled' };
-  return { tone: 'green', label: 'Active' };
+  if (starts && starts > today) return { tone: 'ink', label: 'Scheduled' };
+  return { tone: 'ok', label: 'Active' };
 };
 
 const pricesText = (d) =>
@@ -43,10 +43,9 @@ const homestaysText = (d) => {
   return `${list[0].title} +${list.length - 1} more`;
 };
 
-const usageText = (d) => {
-  if (!d.bookingLimitPerHomestay) return `${d.totalUsed} booking${d.totalUsed === 1 ? '' : 's'}`;
-  return `${d.totalUsed} used · first ${d.bookingLimitPerHomestay} per homestay`;
-};
+const usageText = (d) => `${d.totalUsed} booking${d.totalUsed === 1 ? '' : 's'}`;
+const limitText = (d) => (d.bookingLimitPerHomestay ? `first ${d.bookingLimitPerHomestay} per homestay` : '');
+const titleOf = (d) => d.name || 'Untitled discount';
 
 export default function Discounts() {
   const [rows, setRows] = useState([]);
@@ -55,6 +54,7 @@ export default function Discounts() {
   const [editing, setEditing] = useState(null); // discount, or {} for new
   const [usage, setUsage] = useState(null);
   const [filter, setFilter] = useState('all');
+  const ask = useAsk();
 
   const load = useCallback(() => {
     setLoading(true);
@@ -67,33 +67,44 @@ export default function Discounts() {
 
   const replace = (d) => setRows((list) => list.map((x) => (x._id === d._id ? d : x)));
 
-  const toggle = async (d) => {
-    setError('');
+  const setActive = async (d, isActive, undo) => {
     try {
-      const res = await setDiscountActive(d._id, !d.isActive);
+      const res = await setDiscountActive(d._id, isActive);
       replace(res.data);
+      toast(`${titleOf(d)} ${isActive ? 'activated' : 'deactivated'}`, { undo });
     } catch (err) {
-      setError(err.message);
+      toast(err.message, { error: true });
     }
   };
+  const toggle = (d) => setActive(d, !d.isActive, () => setActive(d, d.isActive));
 
   const remove = async (d) => {
-    if (!window.confirm(`Remove the discount${d.name ? ` “${d.name}”` : ''}? Bookings already made keep their prices.`)) return;
-    setError('');
+    const sure = await ask({
+      title: d.name ? `Remove “${d.name}”?` : 'Remove this discount?',
+      body: "Bookings already made keep their prices. This can't be undone.",
+      action: 'Remove discount',
+    });
+    if (!sure) return;
     try {
       await deleteDiscount(d._id);
       setRows((list) => list.filter((x) => x._id !== d._id));
+      toast('Discount removed');
     } catch (err) {
-      setError(err.message);
+      toast(err.message, { error: true });
     }
   };
 
   const shown = rows.filter((d) => filter === 'all' || status(d).label.toLowerCase() === filter);
 
+  const usageButton = (d) => (
+    <button type="button" className="link" aria-label={`${usageText(d)}, ${titleOf(d)}`} onClick={(e) => { e.stopPropagation(); setUsage(d); }}>
+      {usageText(d)}
+    </button>
+  );
   const actions = (d) => (
-    <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-      <Toggle checked={d.isActive} onChange={() => toggle(d)} />
-      <button className="btn-ghost h-9 w-9 px-0" aria-label="Remove discount" onClick={() => remove(d)}>
+    <span className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+      <Toggle name={`${titleOf(d)} is active`} checked={d.isActive} onChange={() => toggle(d)} />
+      <button type="button" className="btn-icon hover:text-bad" aria-label={`Remove ${titleOf(d)}`} onClick={() => remove(d)}>
         <Icon name="delete" />
       </button>
     </span>
@@ -102,47 +113,40 @@ export default function Discounts() {
   return (
     <Page
       title="Discounts"
-      subtitle="Lower Day, Night or kitchen use prices for one, several or all homestays. If an owner discount covers the same date, the guest gets the lower price."
-      actions={<button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" />New discount</button>}
+      subtitle="Lower day, night or kitchen prices on chosen dates. If an owner's own discount covers the same date, the guest gets the lower price."
+      actions={<button type="button" className="btn-primary" onClick={() => setEditing({})}>New discount</button>}
     >
-      <FilterPills value={filter} onChange={setFilter} options={['all', 'active', 'scheduled', 'ended', 'inactive']} />
-      <div className="mt-4">
+      <Tabs label="Status" value={filter} onChange={setFilter} options={['all', 'active', 'scheduled', 'ended', 'inactive']} />
+      <div className="pt-3">
         <DataList
           rows={shown}
           loading={loading}
           error={error}
-          emptyTitle="No discounts yet"
-          emptySubtitle="For example: ₹400 day stays Monday to Friday for the first 5 bookings of every homestay."
-          emptyIcon="percent"
+          emptyTitle={rows.length ? 'No discounts with this status' : 'No discounts yet'}
+          emptySubtitle={rows.length ? undefined : 'For example: ₹400 day stays Monday to Friday for the first 5 bookings of every homestay.'}
           onRowClick={(d) => setEditing(d)}
           columns={[
-            { key: 'name', header: 'Discount', render: (d) => <><p className="font-medium text-ink-900">{d.name || 'Untitled discount'}</p><p className="text-xs text-ink-500">{scheduleText(d)}</p></> },
-            { key: 'prices', header: 'Prices', render: (d) => pricesText(d).map((t) => <p key={t} className="text-sm">{t}</p>) },
-            { key: 'homestays', header: 'Homestays', render: (d) => <span className="text-sm">{homestaysText(d)}</span> },
-            {
-              key: 'usage',
-              header: 'Used',
-              render: (d) => (
-                <button className="text-left text-sm text-lake-700" onClick={(e) => { e.stopPropagation(); setUsage(d); }}>
-                  {usageText(d)}
-                </button>
-              ),
-            },
-            { key: 'status', header: 'Status', render: (d) => { const s = status(d); return <Badge tone={s.tone}>{s.label}</Badge>; } },
-            { key: 'actions', header: '', render: actions },
+            { key: 'name', header: 'Discount', render: (d) => <span className="font-medium text-ink-900">{titleOf(d)}</span> },
+            { key: 'when', header: 'When', render: scheduleText },
+            { key: 'prices', header: 'Price', render: (d) => pricesText(d).map((t) => <p key={t} className="whitespace-nowrap text-ink-900">{t}</p>) },
+            { key: 'homestays', header: 'Homestays', render: homestaysText },
+            { key: 'usage', header: 'Used', render: (d) => <>{usageButton(d)}<p className="sub">{limitText(d)}</p></> },
+            { key: 'status', header: 'Status', render: (d) => { const s = status(d); return <Status tone={s.tone}>{s.label}</Status>; } },
+            { key: 'actions', header: <span className="sr-only">Actions</span>, render: actions },
           ]}
           card={(d) => {
             const s = status(d);
             return (
               <>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium text-ink-900">{d.name || 'Untitled discount'}</p>
-                  <Badge tone={s.tone}>{s.label}</Badge>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-medium text-ink-900">{titleOf(d)}</p>
+                  <Status tone={s.tone}>{s.label}</Status>
                 </div>
-                <p className="text-sm text-ink-700">{pricesText(d).join(' · ')}</p>
-                <p className="text-xs text-ink-500">{scheduleText(d)} · {homestaysText(d)}</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <button className="text-xs text-lake-700" onClick={(e) => { e.stopPropagation(); setUsage(d); }}>{usageText(d)}</button>
+                <p className="text-ink-900">{pricesText(d).join(', ')}</p>
+                <p className="text-ink-700">{scheduleText(d)}</p>
+                <p className="text-ink-700">{homestaysText(d)}</p>
+                <div className="flex items-center justify-between">
+                  <span>{usageButton(d)} <span className="sub">{limitText(d)}</span></span>
                   {actions(d)}
                 </div>
               </>
@@ -151,26 +155,29 @@ export default function Discounts() {
         />
       </div>
 
-      {editing && (
-        <DiscountForm
-          discount={editing}
-          onClose={() => setEditing(null)}
-          onSaved={(saved, isNew) => {
-            setEditing(null);
-            if (isNew) setRows((list) => [saved, ...list]);
-            else replace(saved);
-          }}
-        />
-      )}
-      {usage && <UsageModal discount={usage} onClose={() => setUsage(null)} />}
+      <KeepWhileClosing>
+        {editing && (
+          <DiscountForm
+            discount={editing}
+            onClose={() => setEditing(null)}
+            onSaved={(saved, isNew) => {
+              setEditing(null);
+              toast(isNew ? 'Discount created' : 'Discount saved');
+              if (isNew) setRows((list) => [saved, ...list]);
+              else replace(saved);
+            }}
+          />
+        )}
+      </KeepWhileClosing>
+      <KeepWhileClosing>{usage && <UsageModal discount={usage} onClose={() => setUsage(null)} />}</KeepWhileClosing>
     </Page>
   );
 }
 
 const PRICE_FIELDS = [
-  { key: 'dayPrice', normal: 'dayPrice', label: 'Day price', hint: 'per person' },
-  { key: 'nightPrice', normal: 'nightPrice', label: 'Night price', hint: 'per person' },
-  { key: 'kitchenPrice', normal: 'kitchenCharge', label: 'Kitchen use charge', hint: '₹0 = free', allowZero: true },
+  { key: 'dayPrice', normal: 'dayPrice', label: 'Day price', hint: 'Per person' },
+  { key: 'nightPrice', normal: 'nightPrice', label: 'Night price', hint: 'Per person' },
+  { key: 'kitchenPrice', normal: 'kitchenCharge', label: 'Kitchen use charge', hint: 'Enter 0 to make it free', allowZero: true },
 ];
 
 function DiscountForm({ discount, onClose, onSaved }) {
@@ -192,6 +199,7 @@ function DiscountForm({ discount, onClose, onSaved }) {
   const [endDate, setEndDate] = useState(discount.endDate || '');
   const [weekdays, setWeekdays] = useState(discount.weekdays?.length ? discount.weekdays : [1, 2, 3, 4, 5]);
   const [limit, setLimit] = useState(str(discount.bookingLimitPerHomestay));
+  const dirty = useDirty({ name, prices, appliesToAll, homestayIds, scheduleType, dates, startDate, endDate, weekdays, limit });
   const [homestays, setHomestays] = useState([]);
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -276,41 +284,56 @@ function DiscountForm({ discount, onClose, onSaved }) {
   const listed = q ? homestays.filter((h) => h.title.toLowerCase().includes(q)) : homestays;
 
   return (
-    <Modal open title={isNew ? 'New discount' : 'Edit discount'} onClose={() => !saving && onClose()} wide>
-      <form onSubmit={submit} noValidate className="space-y-6">
+    <Modal
+      open
+      title={isNew ? 'New discount' : 'Edit discount'}
+      onClose={onClose}
+      wide
+      dirty={dirty}
+      busy={saving}
+      error={error}
+      footer={
+        <>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" form="discount-form" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create discount' : 'Save changes'}</button>
+        </>
+      }
+    >
+      <form id="discount-form" onSubmit={submit} noValidate className="flex flex-col gap-6">
         <Field label="Name (only admins see this)">
-          <input className="input" maxLength={80} placeholder="e.g. Weekday launch offer" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="input" maxLength={80} placeholder="Weekday launch offer" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
 
-        <section>
-          <p className="mb-2 text-sm font-semibold text-ink-900">Homestays</p>
-          <FilterPills
+        <div>
+          <p className="field-label">Homestays</p>
+          <Choice
+            label="Homestays"
             value={appliesToAll ? 'all' : 'selected'}
             onChange={(v) => setAppliesToAll(v === 'all')}
             options={[{ value: 'all', label: 'All homestays' }, { value: 'selected', label: 'Selected only' }]}
           />
           {!appliesToAll && (
             <div className="mt-3 rounded-lg border border-line p-2">
-              <input className="input mb-2" placeholder="Search homestays" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <div className="grid max-h-52 grid-cols-1 gap-1 overflow-y-auto md:grid-cols-2">
+              <SearchInput value={search} onChange={setSearch} placeholder="Find a homestay" />
+              <div className="mt-2 grid max-h-52 grid-cols-1 gap-x-6 overflow-y-auto md:grid-cols-2">
                 {listed.map((h) => (
-                  <label key={h._id} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-sand-100">
+                  <label key={h._id} className="flex items-center gap-2 rounded px-2 py-2 hover:bg-wash-100 md:py-1">
                     <input type="checkbox" checked={homestayIds.includes(h._id)} onChange={() => toggleHomestay(h._id)} />
                     <span className="min-w-0 flex-1 truncate">{h.title}</span>
-                    <span className="shrink-0 text-xs text-ink-500">{inr(h.dayPrice)} / {inr(h.nightPrice)}</span>
+                    <span className="sub shrink-0">{inr(h.dayPrice)} / {inr(h.nightPrice)}</span>
                   </label>
                 ))}
-                {listed.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-500">No homestays found.</p>}
+                {listed.length === 0 && <p className="px-2 py-1.5 text-ink-500">No homestays found.</p>}
               </div>
-              <p className="mt-2 px-1 text-xs text-ink-500">{homestayIds.length} selected</p>
+              <p className="sub mt-2 px-2">{homestayIds.length} selected. Prices shown are day / night.</p>
             </div>
           )}
-        </section>
+        </div>
 
-        <section>
-          <p className="text-sm font-semibold text-ink-900">Discounted prices</p>
-          <p className="mb-3 mt-0.5 text-xs text-ink-500">
-            These replace the normal prices. Leave a price blank to keep the normal one. The kitchen use charge is paid at the homestay and is not part of the booking total.
+        <div>
+          <p className="field-label">Discounted prices</p>
+          <p className="sub mb-3 max-w-prose">
+            These replace the normal prices. Leave one blank to keep the normal price. The kitchen charge is paid at the homestay and is not part of the booking total.
           </p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {PRICE_FIELDS.map((f) => {
@@ -324,8 +347,8 @@ function DiscountForm({ discount, onClose, onSaved }) {
                   hint={
                     single ? (
                       <>
-                        {normal > 0 ? `Normal ${inr(normal)}` : 'No kitchen use charge'}
-                        {off > 0 && <span className="ml-1.5 font-semibold text-green-700">· {off}% off</span>}
+                        {normal > 0 ? `Normally ${inr(normal)}` : 'No kitchen use charge'}
+                        {off > 0 && <span className="font-medium text-ok">, {off}% off</span>}
                       </>
                     ) : (
                       f.hint
@@ -347,42 +370,22 @@ function DiscountForm({ discount, onClose, onSaved }) {
             })}
           </div>
           {anyPrice && !single && homestays.length > 0 && (
-            <p className="mt-2 text-xs text-ink-500">
-              Applies where the normal price is higher: {reach} of {targets.length} homestay{targets.length === 1 ? '' : 's'}.
+            <p className="sub mt-2">
+              Lowers the price at {reach} of {targets.length} homestay{targets.length === 1 ? '' : 's'}.{reach < targets.length && ' The rest already charge this or less.'}
             </p>
           )}
-        </section>
+        </div>
 
-        <section>
-          <p className="text-sm font-semibold text-ink-900">When does it apply?</p>
-          <p className="mt-0.5 text-xs text-ink-500">Matched against the stay dates the guest books.</p>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {SCHEDULE_OPTIONS.map((o) => {
-              const on = scheduleType === o.value;
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setScheduleType(o.value)}
-                  className={`flex items-start gap-3 rounded-lg border p-3 text-left transition-colors ${on ? 'border-lake-800 bg-lake-50' : 'border-line bg-white hover:bg-sand-50'}`}
-                >
-                  <Icon name={o.icon} className={on ? 'text-lake-800' : 'text-ink-500'} />
-                  <span className="min-w-0">
-                    <span className={`block text-sm font-medium ${on ? 'text-lake-800' : 'text-ink-900'}`}>{o.label}</span>
-                    <span className="mt-0.5 block text-xs text-ink-500">{o.hint}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div>
+          <p className="field-label">Dates it applies to</p>
+          <p className="sub mb-3">Checked against the dates of the stay, not the day of booking.</p>
+          <Choice label="Dates it applies to" value={scheduleType} onChange={setScheduleType} options={SCHEDULE_OPTIONS} />
 
           <div className="mt-4">
             {scheduleType === 'dates' && <DateMultiPicker value={dates} onChange={setDates} />}
 
             {scheduleType === 'range' && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-2 gap-4 md:max-w-sm">
                 <Field label="Start date">
                   <input
                     type="date"
@@ -402,8 +405,8 @@ function DiscountForm({ discount, onClose, onSaved }) {
             )}
 
             {scheduleType === 'weekly' && (
-              <div>
-                <div className="grid grid-cols-7 gap-1.5">
+              <div className="max-w-md">
+                <div className="grid grid-cols-7 gap-1">
                   {WEEKDAYS.map((w) => {
                     const on = weekdays.includes(w.value);
                     return (
@@ -411,48 +414,42 @@ function DiscountForm({ discount, onClose, onSaved }) {
                         key={w.value}
                         type="button"
                         aria-pressed={on}
+                        aria-label={w.long}
                         onClick={() => toggleWeekday(w.value)}
-                        className={`flex h-11 items-center justify-center rounded-lg border text-sm font-medium transition-colors ${on ? 'border-lake-800 bg-lake-800 text-white' : 'border-line bg-white text-ink-700 hover:bg-sand-50'}`}
+                        className={`flex h-11 items-center press justify-center rounded border text-sm md:h-9 ${on ? 'border-lake-700 bg-lake-700 font-medium text-white' : 'border-ink-300 bg-white text-ink-700 hover:bg-wash-50'}`}
                       >
                         {w.short}
                       </button>
                     );
                   })}
                 </div>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2 flex flex-wrap gap-x-4">
                   {WEEKDAY_PRESETS.map((p) => (
                     <button
                       key={p.label}
                       type="button"
+                      aria-pressed={sameDays(weekdays, p.days)}
                       onClick={() => setWeekdays(p.days)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${sameDays(weekdays, p.days) ? 'border-lake-800 bg-lake-50 text-lake-800' : 'border-line text-ink-700 hover:bg-sand-50'}`}
+                      className={`min-h-[40px] text-xs md:min-h-0 ${sameDays(weekdays, p.days) ? 'font-semibold text-ink-900' : 'link'}`}
                     >
                       {p.label}
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-xs text-ink-500">Repeats every week until you turn it off or remove it.</p>
+                <p className="sub mt-2">Repeats every week until you turn it off or remove it.</p>
               </div>
             )}
 
-            {scheduleType === 'always' && (
-              <p className="rounded-lg bg-sand-100 px-3 py-2.5 text-sm text-ink-700">The discount applies every day until you turn it off or remove it.</p>
-            )}
+            {scheduleType === 'always' && <p className="text-ink-700">Every day, until you turn it off or remove it.</p>}
           </div>
-        </section>
+        </div>
 
         <Field
-          label="Only the first N online bookings of each homestay"
-          hint="e.g. 5: every covered homestay gets the discount on its first 5 confirmed bookings that use it. Empty = no limit."
+          label="Limit to each homestay's first bookings"
+          hint="With 5, each homestay's first 5 confirmed online bookings get the discount. Leave empty for no limit."
         >
-          <input className="input md:max-w-xs" type="number" min="1" step="1" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          <input className="input md:!w-40" type="number" min="1" step="1" value={limit} onChange={(e) => setLimit(e.target.value)} />
         </Field>
-
-        {error && <Notice tone="red">{error}</Notice>}
-        <div className="flex gap-2">
-          <button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create discount' : 'Save changes'}</button>
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
-        </div>
       </form>
     </Modal>
   );
@@ -461,23 +458,22 @@ function DiscountForm({ discount, onClose, onSaved }) {
 function UsageModal({ discount: d, onClose }) {
   const limit = d.bookingLimitPerHomestay;
   return (
-    <Modal open title={`${d.name || 'Discount'} usage`} onClose={onClose}>
-      <p className="text-sm text-ink-700">
-        Used on <strong>{d.totalUsed}</strong> confirmed booking{d.totalUsed === 1 ? '' : 's'}
-        {limit ? <> · limit <strong>{limit}</strong> per homestay</> : null}
+    <Modal open title={`Usage of ${titleOf(d)}`} onClose={onClose}>
+      <p className="text-ink-700">
+        Used on {d.totalUsed} confirmed booking{d.totalUsed === 1 ? '' : 's'}.{limit ? ` Each homestay can use it ${limit} time${limit === 1 ? '' : 's'}.` : ''}
       </p>
-      <div className="mt-3 divide-y divide-line">
-        {d.usage.length === 0 && <p className="py-4 text-sm text-ink-500">No confirmed bookings have used this discount yet.</p>}
+      <ul className="mt-3 divide-y divide-line border-t border-line">
+        {d.usage.length === 0 && <li className="py-3 text-ink-500">No confirmed bookings have used this discount yet.</li>}
         {d.usage.map((u) => (
-          <div key={u.homestayId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+          <li key={u.homestayId} className="flex items-baseline justify-between gap-3 py-2">
             <span className="text-ink-900">{u.title}</span>
-            <span className="flex items-center gap-2">
-              {limit ? `${u.used} / ${limit}` : u.used}
-              {limit && u.used >= limit && <Badge tone="amber">Limit reached</Badge>}
+            <span>
+              {limit && u.used >= limit && <span className="mr-3"><Status tone="warn">Limit reached</Status></span>}
+              {limit ? `${u.used} of ${limit}` : u.used}
             </span>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </Modal>
   );
 }

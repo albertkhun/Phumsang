@@ -43,7 +43,7 @@ export default function NotificationToast() {
         <button
           onClick={dismissToast}
           aria-label="Dismiss"
-          className="-mr-1 -mt-1 flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition-colors hover:bg-sand-100 hover:text-ink-900"
+          className="tap -mr-1 -mt-1 flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition-colors hover:bg-sand-100 hover:text-ink-900"
         >
           <Icon name="close" />
         </button>

@@ -43,7 +43,7 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
           onClick={() => move(-1)}
           disabled={offset <= 0}
           aria-label="Previous month"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
+          className="tap flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
         >
           <Icon name="chevron_left" />
         </button>
@@ -53,7 +53,7 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
           onClick={() => move(1)}
           disabled={offset >= MAX_MONTHS_AHEAD}
           aria-label="Next month"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
+          className="tap flex h-9 w-9 items-center justify-center rounded-lg text-ink-700 hover:bg-sand-100 disabled:opacity-30"
         >
           <Icon name="chevron_right" />
         </button>
@@ -77,7 +77,7 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
               disabled={past}
               aria-pressed={on}
               onClick={() => toggle(iso)}
-              className={`flex h-9 items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:text-ink-300 ${
+              className={`tap flex h-9 touch:h-11 items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:text-ink-300 ${
                 on
                   ? 'bg-lake-800 font-semibold text-white'
                   : iso === today
@@ -97,7 +97,7 @@ export default function DateMultiPicker({ value, onChange, max = 60 }) {
           {value.length >= max && ` (maximum ${max})`}
         </span>
         {value.length > 0 && (
-          <button type="button" onClick={() => onChange([])} className="font-medium text-lake-800 hover:underline">
+          <button type="button" onClick={() => onChange([])} className="tap font-medium text-lake-800 hover:underline">
             Clear
           </button>
         )}

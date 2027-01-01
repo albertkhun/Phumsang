@@ -1,5 +1,5 @@
-// Admin navigation, grouped by job: day-to-day operations, the catalogue
-// and the people on the platform, then money and insight.
+// Admin navigation, grouped by job: day-to-day operations, the homestays and
+// the people on the platform, money, then the website and reports.
 export const NAV_GROUPS = [
   {
     label: null,
@@ -10,7 +10,7 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    label: 'Catalogue',
+    label: 'Homestays and people',
     items: [
       { to: '/homestays', label: 'Homestays', icon: 'cottage' },
       { to: '/owners', label: 'Owners', icon: 'badge' },
@@ -27,7 +27,7 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    label: 'Marketing & insight',
+    label: 'Website and reports',
     items: [
       { to: '/banners', label: 'Banners', icon: 'view_carousel' },
       { to: '/reports', label: 'Reports', icon: 'bar_chart' },

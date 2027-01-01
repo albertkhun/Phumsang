@@ -48,7 +48,7 @@ function RemoveButton({ onClick, label }) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-ink-900 shadow-soft transition-colors hover:bg-white"
+      className="tap absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-ink-900 shadow-soft transition-colors hover:bg-white"
     >
       <Icon name="close" size={16} />
     </button>
@@ -177,7 +177,7 @@ export default function HomestayWizard() {
                   onClick={() => goToStep(s)}
                   aria-label={`Step ${s}: ${STEP_LABELS[s - 1]}`}
                   aria-current={s === step ? 'step' : undefined}
-                  className="group block w-full py-2"
+                  className="group tap block w-full py-2"
                 >
                   <span
                     className={`block h-1 rounded-full transition-colors ${
@@ -243,7 +243,7 @@ export default function HomestayWizard() {
                   type="button"
                   onClick={handleLocateMe}
                   disabled={locating}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-lake-800 hover:underline disabled:opacity-50"
+                  className="tap inline-flex items-center gap-1.5 text-sm font-medium text-lake-800 hover:underline disabled:opacity-50"
                 >
                   <Icon name="my_location" size={16} />
                   {locating ? 'Detecting' : 'Use my current location'}
@@ -379,7 +379,7 @@ export default function HomestayWizard() {
                     <label
                       key={amenity}
                       className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-sm transition-colors ${
-                        checked ? 'border-lake-800 bg-lake-50 text-ink-900' : 'border-line text-ink-700 hover:bg-sand-50'
+                        checked ? 'border-lake-800 bg-lake-50 text-ink-900' : 'border-field text-ink-700 hover:bg-sand-50'
                       }`}
                     >
                       <input
@@ -462,7 +462,7 @@ export default function HomestayWizard() {
                     </label>
                   </div>
                 ) : (
-                  <label className="flex aspect-[4/3] w-56 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 text-sm text-ink-500 transition-colors hover:bg-sand-50">
+                  <label className="flex aspect-[4/3] w-56 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-field text-sm text-ink-500 transition-colors hover:bg-sand-50">
                     <Icon name="add_photo_alternate" size={24} />
                     <span className="font-medium text-lake-800">Choose cover photo</span>
                     <input
@@ -504,7 +504,7 @@ export default function HomestayWizard() {
                   ))}
 
                   {galleryCount < 20 && (
-                    <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 text-xs text-ink-500 transition-colors hover:bg-sand-50">
+                    <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-field text-xs text-ink-500 transition-colors hover:bg-sand-50">
                       <Icon name="add" size={20} />
                       Add photos
                       <input
@@ -623,7 +623,7 @@ export default function HomestayWizard() {
 
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
         {success && (
-          <p className="mt-4 flex items-center gap-2 text-sm text-lake-800">
+          <p className="mt-4 flex items-center gap-2 text-sm text-good">
             <Icon name="check_circle" />
             {success}
           </p>
@@ -653,7 +653,7 @@ function ReviewSection({ title, onEdit, children }) {
     <section className="p-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium text-ink-900">{title}</h3>
-        <button type="button" onClick={onEdit} className="text-sm font-medium text-lake-800 hover:underline">
+        <button type="button" onClick={onEdit} className="tap text-sm font-medium text-lake-800 hover:underline">
           Edit
         </button>
       </div>

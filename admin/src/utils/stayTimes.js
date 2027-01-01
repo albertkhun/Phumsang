@@ -15,7 +15,7 @@ export const TIME_FIELDS = [
   { key: 'dayCheckIn', label: 'Day check-in' },
   { key: 'dayCheckOut', label: 'Day check-out' },
   { key: 'nightCheckIn', label: 'Night check-in' },
-  { key: 'nightCheckOut', label: 'Night check-out (next day)' },
+  { key: 'nightCheckOut', label: 'Night check-out' },
 ];
 
 // Day and night guests can follow each other on the same date, so these

@@ -139,7 +139,7 @@ export default function Calendar() {
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="card overflow-hidden" aria-label="Availability">
           <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5">
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={goToPrevRange}
@@ -152,7 +152,7 @@ export default function Calendar() {
               <button type="button" onClick={goToNextRange} className="btn-ghost h-9 w-9 px-0" aria-label="Next 30 days">
                 <Icon name="chevron_right" size={20} />
               </button>
-              <p className="ml-2 text-base font-medium text-ink-900">{formatRangeLabel(rangeDates)}</p>
+              <p className="ml-1 text-base font-medium text-ink-900">{formatRangeLabel(rangeDates)}</p>
             </div>
             <p className="meta hidden sm:block">
               {booked} of {rangeDates.length * 2} slots booked
@@ -188,13 +188,13 @@ export default function Calendar() {
                   aria-pressed={isSelected}
                   aria-label={`${formatSelectedDate(date)}: day ${statusLabelText[day].toLowerCase()}, night ${statusLabelText[night].toLowerCase()}`}
                   className={`relative flex h-20 flex-col justify-between p-1.5 text-left transition-colors sm:h-24 sm:p-2 ${
-                    isSelected ? 'z-10 bg-lake-50 ring-2 ring-inset ring-lake-800' : 'bg-white hover:bg-sand-50'
+                    isSelected ? 'z-10 bg-sand-100 ring-2 ring-inset ring-ink-900' : 'bg-white hover:bg-sand-50'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
                     <span
                       className={`flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-sm ${
-                        isToday ? 'bg-lake-800 font-medium text-white' : 'text-ink-900'
+                        isToday ? 'bg-ink-900 font-medium text-white' : 'text-ink-900'
                       }`}
                     >
                       {d.getDate()}
@@ -316,7 +316,7 @@ function ManageDatePanel({ date, slot, homestay, onClose, saving, error, onApply
       </div>
 
       {savedBooking && mode === 'actions' && (
-        <p className="mt-4 rounded-lg bg-lake-50 px-3 py-2 text-sm text-lake-800">
+        <p className="mt-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-good">
           Offline booking <span className="font-mono">{savedBooking.bookingId}</span> saved for {savedBooking.guest?.fullName}.
           It now appears in your bookings.
         </p>

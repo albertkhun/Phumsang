@@ -18,8 +18,8 @@ export function PeriodToggle({ value, onToggle, locked = {} }) {
             aria-pressed={on}
             disabled={locked[p.key]}
             onClick={() => onToggle(p.key)}
-            className={`flex h-10 items-center justify-center gap-2 rounded-lg border text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              on ? 'border-lake-800 bg-lake-50 text-lake-800' : 'border-line bg-white text-ink-700 hover:bg-sand-50'
+            className={`flex h-10 touch:h-11 items-center justify-center gap-2 rounded-lg border text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              on ? 'border-lake-800 bg-lake-50 text-lake-800' : 'border-field bg-white text-ink-700 hover:bg-sand-50'
             }`}
           >
             <SlotDot

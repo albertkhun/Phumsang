@@ -5,6 +5,7 @@ export const NAV_GROUPS = [
     label: null,
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
+      { to: '/check-in', label: 'Check in guest', icon: 'qr_code_scanner' },
       { to: '/calendar', label: 'Calendar', icon: 'calendar_month' },
       { to: '/bookings', label: 'Bookings', icon: 'receipt_long', end: true },
       { to: '/bookings/new', label: 'Add manual booking', icon: 'edit_calendar' },

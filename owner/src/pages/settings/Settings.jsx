@@ -33,7 +33,7 @@ export default function Settings() {
               <span className="flex flex-wrap items-center gap-3">
                 {user?.role === 'owner' ? 'Owner partner' : user?.role || '—'}
                 {user?.isApprovedOwner !== undefined && (
-                  <Status tone={user.isApprovedOwner ? 'teal' : 'amber'}>
+                  <Status tone={user.isApprovedOwner ? 'good' : 'amber'}>
                     {user.isApprovedOwner ? 'Verified' : 'Pending approval'}
                   </Status>
                 )}
@@ -73,7 +73,7 @@ function FieldRow({ label, value, actionLabel, actionHref }) {
       <dt className="text-sm text-ink-500">{label}</dt>
       <dd className="col-start-1 row-start-2 min-w-0 truncate text-sm text-ink-900 sm:col-start-auto sm:row-start-auto">{value}</dd>
       {actionLabel ? (
-        <a href={actionHref} className="link row-span-2 text-sm sm:row-span-1">
+        <a href={actionHref} className="link tap row-span-2 text-sm sm:row-span-1">
           {actionLabel}
         </a>
       ) : (

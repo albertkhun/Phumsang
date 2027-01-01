@@ -216,7 +216,7 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
                     aria-checked={on}
                     onClick={() => setScheduleType(o.value)}
                     className={`flex items-start gap-3 rounded-lg border p-3 text-left transition-colors ${
-                      on ? 'border-lake-800 bg-lake-50' : 'border-line bg-white hover:bg-sand-50'
+                      on ? 'border-lake-800 bg-lake-50' : 'border-field bg-white hover:bg-sand-50'
                     }`}
                   >
                     <Icon name={o.icon} className={on ? 'text-lake-800' : 'text-ink-500'} />
@@ -272,7 +272,7 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
                           aria-pressed={on}
                           onClick={() => toggleWeekday(w.value)}
                           className={`flex h-11 items-center justify-center rounded-lg border text-sm font-medium transition-colors ${
-                            on ? 'border-lake-800 bg-lake-800 text-white' : 'border-line bg-white text-ink-700 hover:bg-sand-50'
+                            on ? 'border-lake-800 bg-lake-800 text-white' : 'border-field bg-white text-ink-700 hover:bg-sand-50'
                           }`}
                         >
                           {w.short}
@@ -280,14 +280,14 @@ export default function DiscountForm({ homestay, discount, onClose, onSaved }) {
                       );
                     })}
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2 touch:gap-y-5">
                     {WEEKDAY_PRESETS.map((p) => (
                       <button
                         key={p.label}
                         type="button"
                         onClick={() => setWeekdays(p.days)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                          sameDays(weekdays, p.days) ? 'border-lake-800 bg-lake-50 text-lake-800' : 'border-line text-ink-700 hover:bg-sand-50'
+                        className={`tap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                          sameDays(weekdays, p.days) ? 'border-lake-800 bg-lake-50 text-lake-800' : 'border-field text-ink-700 hover:bg-sand-50'
                         }`}
                       >
                         {p.label}

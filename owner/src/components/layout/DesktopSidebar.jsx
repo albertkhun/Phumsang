@@ -47,9 +47,9 @@ export default function DesktopSidebar({ children }) {
           </Link>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-4" aria-label="Main">
+        <nav className="flex-1 overflow-y-auto px-3 pb-2 pt-3" aria-label="Main">
           {NAV_GROUPS.map((group, i) => (
-            <div key={group.label || i} className={i > 0 ? 'mt-6' : ''}>
+            <div key={group.label || i} className={i > 0 ? 'mt-4' : ''}>
               {group.label && <p className="mb-2 px-3 text-xs font-medium text-ink-500">{group.label}</p>}
               <div className="flex flex-col gap-0.5">
                 {group.items.map((item) => (

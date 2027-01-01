@@ -150,6 +150,7 @@ Phumsang/
 │       └── scripts/            # seedAdmin, notifyBooking
 ├── guest/                      # traveller website
 ├── owner/                      # owner portal
+├── ownerapp/                   # new owner portal design, for comparison (not online)
 └── admin/                      # admin portal
     (each frontend) src/
         ├── api/                # one file per API area, using apiClient.js
@@ -160,7 +161,7 @@ Phumsang/
         └── utils/              # formatting, phone helpers
 ```
 
-The owner and admin portals render separate **Desktop** and **Mobile** components for most pages, chosen by a `Responsive` wrapper (breakpoint 768 px). The guest website uses responsive Tailwind classes.
+The owner portal renders separate **Desktop** and **Mobile** components for most pages, chosen by a `Responsive` wrapper (breakpoint 768 px). The admin portal uses one set of pages with responsive Tailwind classes, and `useIsMobile` only where a phone needs a different layout (lists, panels, navigation). Its shared parts are in `admin/src/components/ui/`: `Sheet.jsx` (the panel for records and forms), `confirm.jsx` (questions before something that can't be undone) and `toast.jsx` (short messages, with Undo), built on `@base-ui/react`. The guest website uses responsive Tailwind classes.
 
 ---
 
@@ -325,6 +326,28 @@ The owner account exists as soon as the application is approved, so admins can m
 | 8 | **Reports** | Booking, monthly, customers, payments & payouts, offline bookings; Excel and PDF export |
 | — | Bookings, history, notifications, settings | Booking details show the coupon, amount to collect, and the **payout from Phumsang** (pending / sent). Live **notification bell** for new online bookings and cancellations. No WhatsApp/SMS buttons (admins handle messaging). |
 
+### New design for comparison (`ownerapp/`)
+
+`ownerapp/` is a second owner portal with the same features and sign-in rules and a new design: teal and blue, light and dark, one responsive layout for phone and desktop. It does not replace `owner/` and is not online.
+
+```bash
+cd ownerapp
+npm install
+npm run compare    # new: http://localhost:3000, current: http://localhost:3002 (needs npm install in owner/ too)
+npm run dev        # only the new one
+```
+
+Both commands use made-up data from `ownerapp/dev/mock-api.mjs`, never the real backend. The data is kept in memory, so a restart resets it. Any password works:
+
+| Sign in as | Shows |
+|---|---|
+| `pro@demo.test` | Pro plan, two homestays |
+| `basic@demo.test` | Basic plan, one homestay |
+| `expired@demo.test` | Pro has ended: Guests and Reports are view-only |
+| `new@demo.test` | Approved owner with no homestay yet |
+
+`npm run dev:api` uses the backend in `VITE_API_URL` instead (default `http://localhost:5001/api`). If that backend is connected to the live database, every saved change is real. It runs on port 3000 like `owner/`, so the same `CORS_ORIGINS` and Google sign-in settings work, but run only one of the two there at a time.
+
 ---
 
 ## 10. Admin portal
@@ -344,7 +367,7 @@ The owner account exists as soon as the application is approved, so admins can m
 | 11 | **Reports & Analytics** | Period presets; KPIs; monthly chart; monthly trends, advance collection, online vs offline, day vs night, homestay-wise, owner-wise, customers, booking report; Excel and PDF |
 | 12 | **Platform Settings** | Advance per slot, platform fee (fixed + % + GST, with a live example), booking window, contact details, admin profile and password |
 
-On mobile the bottom bar shows Dashboard, Bookings, Applications, Payments, with the rest under **More**.
+On mobile the bottom bar shows Dashboard, Bookings, Applications, Payments, with the rest under **Menu**. Records and forms open in a panel: from the right on a computer, from the bottom on a phone, where it can be dragged away. Closing an edited form asks before discarding it. Activating or deactivating a homestay, customer, owner, coupon or discount shows a message with **Undo**.
 
 **Messaging:** messages come from central backend templates (`backend/src/services/messageTemplates.js`). Admins open WhatsApp or SMS prefilled with the recipient and text, then press Send themselves. Templates exist for these events:
 - booking confirmation and payment confirmation (customer), new booking alert (owner)

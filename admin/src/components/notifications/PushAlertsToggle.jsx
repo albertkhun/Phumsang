@@ -1,11 +1,10 @@
 import { useNotifications } from '../../context/NotificationContext';
-import Icon from '../common/Icon';
 
 // "Alerts on this device": Chrome system notifications on the phone/laptop
 // this admin is using, even with the panel closed.
 // variant="strip" → compact prompt in the bell dropdown (hidden once on).
-// variant="card"  → full row with On/Off for the Settings page.
-export default function PushAlertsToggle({ variant = 'card' }) {
+// variant="full"  → status, On/Off and a test, for Settings and Notifications.
+export default function PushAlertsToggle({ variant = 'full' }) {
   const { push } = useNotifications();
   const { permission, on, busy, error, testSent, enable, disable, test } = push;
 
@@ -13,20 +12,16 @@ export default function PushAlertsToggle({ variant = 'card' }) {
     if (on || permission === 'unsupported') return null;
     if (permission === 'denied') {
       return (
-        <div className="flex items-start gap-2 border-b border-line bg-amber-50 px-4 py-2 text-xs text-amber-900">
-          <Icon name="notifications_off" size={16} className="mt-px" />
-          Alerts are blocked. Allow notifications for this site in Chrome's site settings.
-        </div>
+        <p className="bg-warn-wash px-4 py-2 text-xs text-warn">
+          Alerts are blocked. Allow notifications for this site in Chrome&apos;s site settings.
+        </p>
       );
     }
     return (
-      <div className="flex items-center justify-between gap-3 border-b border-line bg-sand-50 px-4 py-2">
-        <p className="flex items-center gap-2 text-xs text-ink-700">
-          <Icon name="notifications_active" size={16} className="text-ink-500" />
-          Get alerts on this device, even with the panel closed.
-        </p>
-        <button onClick={enable} disabled={busy} className="shrink-0 py-2 text-xs font-semibold text-lake-800 disabled:opacity-50">
-          {busy ? 'Enabling…' : 'Enable'}
+      <div className="flex items-center justify-between gap-3 bg-wash-50 px-4 py-2 text-xs text-ink-700">
+        <p>Get alerts on this device, even with the panel closed.</p>
+        <button type="button" onClick={enable} disabled={busy} className="link shrink-0 disabled:opacity-50">
+          {busy ? 'Turning on…' : 'Turn on'}
         </button>
       </div>
     );
@@ -40,31 +35,23 @@ export default function PushAlertsToggle({ variant = 'card' }) {
   }[permission];
 
   return (
-    <div className="card flex flex-col gap-4 p-5">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-semibold text-ink-900">
-          <Icon name={on ? 'notifications_active' : 'notifications'} className="text-ink-500" />
-          Alerts on this device
-        </h2>
-        <p className="mt-1.5 text-sm text-ink-500">{status}</p>
-      </div>
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-ink-700">{status}</p>
       {(permission === 'default' || permission === 'granted') && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={on ? disable : enable} disabled={busy} className={on ? 'btn-secondary' : 'btn-primary'}>
+            {busy ? 'Please wait…' : on ? 'Turn off' : 'Turn on'}
+          </button>
           {on && (
-            <button onClick={test} disabled={busy} className="btn-primary">
-              <Icon name="notifications_active" />
-              {busy ? 'Please wait' : 'Send test alert'}
+            <button type="button" onClick={test} disabled={busy} className="btn-secondary">
+              Send test alert
             </button>
           )}
-          <button onClick={on ? disable : enable} disabled={busy} className={on ? 'btn-secondary' : 'btn-primary'}>
-            <Icon name={on ? 'notifications_off' : 'notifications_active'} />
-            {busy ? 'Please wait' : on ? 'Turn off' : 'Turn on'}
-          </button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-bad">{error}</p>}
       {testSent && (
-        <div role="status" className="text-sm leading-6 text-ink-700">
+        <div role="status" className="text-ink-700">
           <p className="font-medium text-ink-900">Test alert sent. If nothing appeared, this device is hiding it. Check:</p>
           <ul className="mt-1 list-disc pl-5">
             <li>Android: Settings, Apps, Chrome. Allow Notifications and set Battery to Unrestricted.</li>
@@ -73,7 +60,7 @@ export default function PushAlertsToggle({ variant = 'card' }) {
           </ul>
         </div>
       )}
-      <p className="border-t border-line pt-3 text-xs leading-5 text-ink-500">
+      <p className="sub">
         Set up each phone or laptop separately. On a laptop the panel can be closed, but Chrome must be running. If
         Chrome is quit, alerts from the last 24 hours arrive when it opens again.
       </p>

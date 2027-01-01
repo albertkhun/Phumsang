@@ -12,26 +12,68 @@
   src: url('./assets/fonts/material-symbols.woff2') format('woff2');
 }
 
+:root {
+  /* Phones get larger text; a desk screen shows more rows. */
+  --fs-sm: 0.9375rem;
+  --lh-sm: 1.3125rem;
+  --fs-base: 1.0625rem;
+  --lh-base: 1.5rem;
+
+  /* Movement. out: things arriving, leaving or being pressed.
+     in-out: things moving across the screen. drawer: panels and sheets. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* The see-through top bar and phone tab bar. */
+  --bar: rgb(244 245 244 / 0.72);
+  --bar-blur: blur(20px) saturate(180%);
+  --bar-edge: transparent;
+}
+@media (min-width: 768px) {
+  :root {
+    --fs-sm: 0.875rem;
+    --lh-sm: 1.25rem;
+    --fs-base: 1rem;
+    --lh-base: 1.5rem;
+  }
+}
+/* Solid bars for people who ask their device for less see-through or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --bar: #f4f5f4;
+    --bar-blur: none;
+    --bar-edge: #7f8b87;
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    accent-color: theme('colors.lake.700');
+    background: theme('colors.page');
   }
   body {
-    @apply bg-sand-50 text-ink-900 antialiased;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    @apply bg-page font-sans text-sm text-ink-900 antialiased;
     font-variant-numeric: tabular-nums;
   }
-  h1, h2, h3 {
-    font-family: theme('fontFamily.display');
-  }
   :focus-visible {
-    outline: 2px solid theme('colors.brand.DEFAULT');
+    outline: 2px solid theme('colors.lake.700');
     outline-offset: 2px;
   }
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
     outline: none;
+  }
+  input[type='checkbox']:focus-visible,
+  input[type='file']:focus-visible {
+    outline: 2px solid theme('colors.lake.700');
+  }
+  /* Cards clip an outer ring, so draw it inside. */
+  tr:focus-visible,
+  .row:focus-visible {
+    outline-offset: -2px;
   }
 }
 
@@ -56,94 +98,257 @@
 
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-screen-2xl px-4 pb-8 pt-6 md:px-8 md:pb-12 md:pt-8;
+    @apply mx-auto w-full max-w-[1320px] px-4 pb-10 pt-4 md:px-8 md:pb-16 md:pt-5;
   }
 
-  /* YumVR buttons: 12px radius, 44px tall, semibold, press-down on tap */
-  .btn-primary {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-dark active:scale-95 disabled:pointer-events-none disabled:opacity-50;
+  /* A white sheet on the grey page. */
+  .card {
+    @apply rounded-xl bg-white shadow-card;
   }
 
-  .btn-secondary {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-brand bg-white px-5 text-sm font-semibold text-brand transition-all duration-150 hover:bg-orange-50 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
+  /* Every pressable thing answers the finger at once. */
+  .press {
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  /* Long rows light up instead: shrinking a whole row looks broken. */
+  .row {
+    @apply transition-colors duration-100 hover:bg-wash-50 active:bg-wash-100;
   }
 
-  .btn-ghost {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-50;
+  /* Buttons: 44px to tap, 36px under a mouse. */
+  .btn {
+    @apply press inline-flex h-11 touch-manipulation select-none items-center justify-center gap-1.5 whitespace-nowrap rounded border border-transparent px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50 md:h-9 md:px-3.5;
   }
-
-  /* Compact actions inside rows and cards */
-  .btn-sm {
-    @apply inline-flex h-10 touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 md:h-9;
-  }
-  .btn-sm-neutral { @apply btn-sm border-ink-300 bg-white text-ink-700 hover:bg-sand-50 hover:text-ink-900; }
-  .btn-sm-danger { @apply btn-sm border-red-200 bg-white text-red-700 hover:bg-red-50; }
-  .btn-sm-success { @apply btn-sm border-green-200 bg-white text-green-700 hover:bg-green-50; }
-  .btn-sm-primary { @apply btn-sm border-transparent bg-brand text-white hover:bg-brand-dark; }
+  .btn-primary { @apply btn bg-lake-700 font-semibold text-white hover:bg-lake-800; }
+  .btn-secondary { @apply btn border-ink-300 bg-white text-ink-900 hover:border-ink-400 hover:bg-wash-50; }
+  .btn-quiet { @apply btn text-ink-700 hover:bg-wash-100 hover:text-ink-900; }
+  .btn-danger { @apply btn bg-bad font-semibold text-white hover:bg-bad-dark; }
+  /* Square, for a lone icon (always give it an aria-label) */
+  .btn-icon { @apply btn-quiet w-11 px-0 md:w-9 md:px-0; }
+  /* Inside table rows */
+  .btn-row { @apply btn h-10 border-ink-300 bg-white px-3.5 text-ink-700 hover:border-ink-400 hover:text-ink-900 md:h-8 md:px-3 md:text-xs; }
+  .btn-row-danger { @apply btn-row hover:border-bad hover:text-bad; }
 
   .link {
-    @apply font-semibold text-brand underline-offset-4 hover:underline;
+    @apply font-medium text-lake-700 underline decoration-lake-200 underline-offset-[3px] hover:decoration-lake-700;
   }
 
-  /* YumVR .card */
-  .card {
-    @apply rounded-xl border border-gray-100 bg-white shadow-sm transition-shadow duration-200;
-  }
-
-  /* YumVR .input */
+  /* At least 16px text on phones, or iOS zooms in on focus */
   .input {
-    @apply h-11 w-full rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-900 transition-all duration-150 placeholder:text-gray-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40;
+    @apply h-11 w-full rounded border border-ink-400 bg-white px-3 text-base text-ink-900 placeholder:text-ink-500 focus:border-lake-700 focus:outline-none focus:ring-[3px] focus:ring-lake-700/20 disabled:border-line disabled:bg-wash-100 disabled:text-ink-500 md:h-9 md:text-sm;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
-
-  /* YumVR .label */
+  textarea.input {
+    @apply h-auto py-2.5;
+  }
+  /* Own arrow: the browser's sits hard against the edge */
+  select.input {
+    @apply appearance-none bg-no-repeat pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%233C4744' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+  }
   .field-label {
-    @apply mb-1.5 block text-sm font-semibold text-gray-700;
+    @apply mb-1.5 block text-sm font-medium text-ink-900;
   }
 
-  /* YumVR status badges */
-  .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
-  }
-  .badge-green { @apply bg-green-100 text-green-700; }
-  .badge-red { @apply bg-red-100 text-red-600; }
-  .badge-orange { @apply bg-orange-100 text-orange-700; }
-  .badge-gray { @apply bg-gray-100 text-gray-600; }
-  .badge-blue { @apply bg-blue-100 text-blue-700; }
-
-  /* Segmented control: filters and tabs */
-  .segmented {
-    @apply inline-flex gap-1 rounded-lg bg-sand-200/70 p-1;
-  }
-  .segmented-item {
-    @apply inline-flex h-9 items-center md:h-8 whitespace-nowrap rounded-md px-3 text-sm font-medium text-ink-700 transition-colors hover:text-ink-900;
-  }
-  .segmented-item-active {
-    @apply bg-white text-ink-900 shadow-soft;
+  /* A bordered group inside a card or panel */
+  .box {
+    @apply rounded-lg border border-line bg-white;
   }
 
-  /* Table header and meta text */
-  .th {
-    @apply whitespace-nowrap px-4 py-2 text-left text-xs font-medium text-ink-500;
-  }
-  .meta {
-    @apply font-mono text-xs text-ink-500;
+  /* Booking IDs, coupon codes, payment references */
+  .code {
+    @apply whitespace-nowrap font-mono text-[0.8125rem] font-medium tracking-normal text-ink-900;
   }
 
-  /* Filter rows: one line that scrolls sideways on small screens */
-  .scroll-row {
-    @apply -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0;
-    scrollbar-width: none;
+  /* Table cells start in line with the card's heading. */
+  .rows :is(th, td):first-child { @apply pl-4 md:pl-5; }
+  .rows :is(th, td):last-child { @apply pr-4 md:pr-5; }
+  .rows tbody tr:last-child { @apply border-b-0; }
+
+  /* Second line in a table cell or list row */
+  .sub {
+    @apply text-xs text-ink-500;
   }
-  .scroll-row::-webkit-scrollbar {
-    display: none;
+
+  /* Segment control: one choice out of a few, always visible. It changes at
+     once, with no slide: filters are used all day. */
+  .segments {
+    @apply inline-flex gap-0.5 rounded-lg bg-wash-200 p-[3px];
+  }
+  .segment {
+    @apply h-[38px] shrink-0 whitespace-nowrap rounded-[9px] px-3.5 text-sm text-ink-700 hover:text-ink-900 focus-visible:-outline-offset-2 md:h-[30px] md:px-3;
+  }
+  .segment[aria-pressed='true'] {
+    @apply bg-white font-semibold text-ink-900 shadow-knob;
+  }
+
+  /* Bars the page scrolls under. Content fades out just below the top one
+     instead of meeting a hard line. */
+  .bar {
+    background: var(--bar);
+    -webkit-backdrop-filter: var(--bar-blur);
+    backdrop-filter: var(--bar-blur);
+  }
+  .bar-top {
+    border-bottom: 1px solid var(--bar-edge);
+  }
+  .bar-top::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% + 1px) 0 auto;
+    height: 12px;
+    background: linear-gradient(var(--bar), transparent);
+    pointer-events: none;
+  }
+  .bar-bottom {
+    border-top: 1px solid rgb(20 32 28 / 0.1);
+  }
+
+  /* Panels: from the right on a computer, from the bottom on a phone. They
+     follow the finger, can be thrown closed, and leave the way they came. */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: rgb(20 32 28 / 0.4);
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity 450ms var(--ease-drawer);
+  }
+  .scrim[data-swiping] { transition-duration: 0ms; }
+  .scrim[data-starting-style],
+  .scrim[data-ending-style] { opacity: 0; }
+  .scrim[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * 300ms); }
+
+  .sheet {
+    --bleed: 3rem; /* spare length past the screen edge, so a pull never shows a gap */
+    @apply flex flex-col bg-white text-ink-900 shadow-sheet outline-none;
+    transition: transform 450ms var(--ease-drawer);
+  }
+  .sheet[data-swiping] { user-select: none; transition-duration: 0ms; }
+  /* Leaving: quicker, and its buttons no longer work. */
+  .sheet[data-ending-style] {
+    transition-duration: calc(var(--drawer-swipe-strength, 1) * 300ms);
+    pointer-events: none;
+  }
+  .sheet-bottom {
+    @apply w-full rounded-t-2xl;
+    max-height: calc(92dvh + var(--bleed));
+    margin-bottom: calc(-1 * var(--bleed));
+    padding-bottom: var(--bleed);
+    transform: translateY(var(--drawer-swipe-movement-y, 0));
+  }
+  .sheet-bottom[data-starting-style],
+  .sheet-bottom[data-ending-style] { transform: translateY(calc(100% - var(--bleed) + 2px)); }
+  .sheet-side {
+    height: 100%;
+    width: calc(var(--panel) + var(--bleed));
+    max-width: calc(100vw - 4rem + var(--bleed));
+    margin-right: calc(-1 * var(--bleed));
+    padding-right: var(--bleed);
+    transform: translateX(var(--drawer-swipe-movement-x, 0));
+  }
+  .sheet-side[data-starting-style],
+  .sheet-side[data-ending-style] { transform: translateX(calc(100% - var(--bleed) + 2px)); }
+
+  /* The question box, in the middle. */
+  .ask-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgb(20 32 28 / 0.4);
+    transition: opacity 200ms var(--ease-out);
+  }
+  .ask-scrim[data-starting-style],
+  .ask-scrim[data-ending-style] { opacity: 0; }
+  .ask {
+    @apply rounded-2xl bg-white shadow-float outline-none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(23rem, calc(100vw - 2rem));
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  .ask[data-starting-style],
+  .ask[data-ending-style] { opacity: 0; transform: scale(0.96); }
+  .ask[data-ending-style] { pointer-events: none; transition-duration: 150ms; }
+
+  /* Opens out of the thing that was clicked. */
+  .popover {
+    @apply rounded-xl bg-white text-ink-900 shadow-float outline-none;
+    transform-origin: var(--transform-origin);
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+  .popover[data-starting-style],
+  .popover[data-ending-style] { opacity: 0; transform: scale(0.95); }
+  .popover[data-ending-style] { transition-duration: 140ms; }
+
+  /* Messages. Newer ones stack in front; point at the stack to spread it. */
+  .toast {
+    --gap: 0.625rem;
+    --scale: calc(max(0, 1 - (var(--toast-index) * 0.06)));
+    --shrink: calc(1 - var(--scale));
+    --h: var(--toast-frontmost-height, var(--toast-height));
+    --offset-y: calc(var(--toast-offset-y) * -1 + (var(--toast-index) * var(--gap) * -1) + var(--toast-swipe-movement-y));
+    @apply rounded-xl bg-white text-ink-900 shadow-float;
+    position: absolute;
+    inset: auto 0 0;
+    z-index: calc(1000 - var(--toast-index));
+    height: var(--h);
+    transform-origin: bottom center;
+    transform: translateX(var(--toast-swipe-movement-x)) translateY(calc(var(--toast-swipe-movement-y) - (var(--toast-index) * 0.625rem) - (var(--shrink) * var(--h)))) scale(var(--scale));
+    transition: transform 350ms var(--ease-out), opacity 250ms ease, height 150ms var(--ease-out);
+    user-select: none;
+  }
+  .toast[data-expanded] {
+    transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--offset-y));
+    height: var(--toast-height);
+  }
+  .toast[data-swiping] { transition-duration: 0ms; }
+  .toast[data-starting-style],
+  .toast[data-ending-style] { transform: translateY(150%); opacity: 0; }
+  .toast[data-ending-style] { transition-duration: 250ms; pointer-events: none; }
+  .toast[data-ending-style][data-swipe-direction='right'] {
+    transform: translateX(calc(var(--toast-swipe-movement-x) + 120%)) translateY(var(--offset-y));
+  }
+  .toast[data-limited] { opacity: 0; }
+  .toast::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: calc(var(--gap) + 1px);
   }
 }
 
+/* A finger needs 44px, also on a tablet that gets the wide layout. */
+@media (pointer: coarse) {
+  .btn,
+  .input,
+  .segment { min-height: 44px; }
+  .btn-icon { min-width: 44px; }
+  /* A text link keeps its size; the area that takes the tap grows to 44px. */
+  button.link { position: relative; }
+  button.link::after { content: ''; position: absolute; inset: -12px -6px; }
+  input[type='checkbox'] { width: 20px; height: 20px; }
+}
+
+/* Less movement: panels, boxes and messages fade instead of travelling. The
+   start and end states are named so these win over the rules above. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  .press:active:not(:disabled) { transform: none; opacity: 0.8; }
+  .sheet,
+  .toast { transition: opacity 200ms ease; }
+  .sheet-bottom[data-starting-style],
+  .sheet-bottom[data-ending-style],
+  .sheet-side[data-starting-style],
+  .sheet-side[data-ending-style],
+  .ask[data-starting-style],
+  .ask[data-ending-style],
+  .popover[data-starting-style],
+  .popover[data-ending-style],
+  .toast[data-starting-style],
+  .toast[data-ending-style] { transform: none; opacity: 0; }
+  .animate-pulse { animation: none; }
 }

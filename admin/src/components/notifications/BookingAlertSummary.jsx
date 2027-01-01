@@ -1,25 +1,17 @@
-import { inr, fmtDate, fmtDateTime, formatPhone } from '../../utils/format';
+import { inr, fmtDate, fmtDateTime, formatPhone, guestsText } from '../../utils/format';
+import { Tag } from '../ui';
 
-// Badge telling admins where a confirmed booking came from.
-export function SourceBadge({ source }) {
-  const offline = source === 'offline';
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
-        offline ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700'
-      }`}
-    >
-      {offline ? 'Offline' : 'Online · PayU'}
-    </span>
-  );
+// Where a confirmed booking came from. Online is the norm, so only offline
+// bookings carry a tag.
+export function SourceTag({ source }) {
+  return source === 'offline' ? <Tag>Offline</Tag> : null;
 }
 
-// Stay line: "Night Stay · 15 Dec 2026 → 16 Dec 2026 · 2 guests"
+// Stay line: "Night Stay, 15 Dec 2026 to 16 Dec 2026, 2 guests"
 export const stayLine = (d, short = true) => {
   if (!d.checkIn) return null;
-  const dates = d.checkOut ? `${fmtDate(d.checkIn, short)} → ${fmtDate(d.checkOut, short)}` : fmtDate(d.checkIn, short);
-  const guests = d.guestCount ? `${d.guestCount} guest${d.guestCount === 1 ? '' : 's'}` : null;
-  return [d.stayType, dates, guests].filter(Boolean).join(' · ');
+  const dates = d.checkOut ? `${fmtDate(d.checkIn, short)} to ${fmtDate(d.checkOut, short)}` : fmtDate(d.checkIn, short);
+  return [d.stayType, dates, guestsText(d.guestCount)].filter(Boolean).join(', ');
 };
 
 /**
@@ -30,45 +22,21 @@ export const stayLine = (d, short = true) => {
  */
 export default function BookingAlertSummary({ d, compact = false }) {
   const offline = d.source === 'offline';
-  const advanceLabel = offline ? 'Advance (to owner)' : 'Advance paid';
-
   return (
-    <div className="mt-1 text-xs text-ink-700">
+    <div className="mt-0.5 text-sm text-ink-700">
       <p>
-        <span className="font-medium text-ink-900">{d.customerName}</span>{d.phone && ` · ${formatPhone(d.phone)}`}
+        {d.customerName} at {d.homestayName}
       </p>
-      <p>
-        {d.homestayName} &middot; <span className="font-mono text-ink-900">{d.bookingId}</span>
+      {stayLine(d) && <p className="sub">{stayLine(d)}</p>}
+      <p className="sub">
+        {inr(d.totalAmount)} total, {inr(d.advancePaid)} advance{offline && ' to owner'}, {inr(d.remainingAmount)} to pay at the homestay
       </p>
-      {stayLine(d) && <p className="mt-0.5">{stayLine(d)}</p>}
-
-      {compact ? (
-        <p className="mt-0.5">
-          Total <span className="font-semibold">{inr(d.totalAmount)}</span> &middot; {offline ? 'Advance' : 'Paid'}{' '}
-          {inr(d.advancePaid)} &middot; Owner {inr(d.remainingAmount)}
+      {!compact && (
+        <p className="sub">
+          <span className="font-mono">{d.bookingId}</span>
+          {d.phone && <span className="ml-3">{formatPhone(d.phone)}</span>}
+          {d.confirmedAt && <span className="ml-3">{offline ? 'Entered by owner' : 'Payment verified'} {fmtDateTime(d.confirmedAt)}</span>}
         </p>
-      ) : (
-        <>
-          <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg border border-line bg-white p-2 text-center">
-            <div>
-              <p className="text-[11px] text-ink-500">Total</p>
-              <p className="font-semibold tabular-nums">{inr(d.totalAmount)}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-ink-500">{advanceLabel}</p>
-              <p className="font-semibold tabular-nums text-green-700">{inr(d.advancePaid)}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-ink-500">Pay to owner</p>
-              <p className="font-semibold tabular-nums text-amber-700">{inr(d.remainingAmount)}</p>
-            </div>
-          </div>
-          {d.confirmedAt && (
-            <p className="mt-1.5 text-[11px] text-ink-500">
-              {offline ? 'Entered by owner' : 'Payment verified'} {fmtDateTime(d.confirmedAt)}
-            </p>
-          )}
-        </>
       )}
     </div>
   );

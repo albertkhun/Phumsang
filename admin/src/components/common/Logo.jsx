@@ -7,14 +7,14 @@
 //
 //   tone="dark"  → on light backgrounds (default)
 //   tone="light" → on photos / dark sections
-//   size         → "sm" (mobile header), "md" (sidebar / forms), "lg" (auth pages)
+//   size         → "sm" (mobile header, sidebar), "md" (forms), "lg" (auth pages)
 //   tagline      → use the full lockup that includes the tagline
 //   suffix       → small portal label shown beside the logo (e.g. "Admin")
 // All logo files share the same aspect ratio, so swapping variants never shifts layout.
 const SIZES = {
-  sm: 'h-8',
-  md: 'h-9 sm:h-10',
-  lg: 'h-12 sm:h-14',
+  sm: 'h-7',
+  md: 'h-8',
+  lg: 'h-12',
 };
 
 export default function Logo({ className = '', tone = 'dark', size = 'md', tagline = false, suffix }) {
@@ -24,7 +24,7 @@ export default function Logo({ className = '', tone = 'dark', size = 'md', tagli
     : light ? '/logo-compact-light.webp' : '/logo-compact.webp';
 
   return (
-    <span className={`inline-flex items-center gap-3 ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <img
         src={src}
         alt="Phumsang"
@@ -33,18 +33,7 @@ export default function Logo({ className = '', tone = 'dark', size = 'md', tagli
         draggable="false"
         className={`block w-auto shrink-0 select-none object-contain ${SIZES[size] || SIZES.md}`}
       />
-      {suffix && (
-        <>
-          <span aria-hidden="true" className={`h-5 w-px shrink-0 ${light ? 'bg-white/30' : 'bg-line'}`} />
-          <span
-            className={`whitespace-nowrap text-[10px] font-semibold uppercase leading-none tracking-[0.08em] ${
-              light ? 'text-white/70' : 'text-ink-500'
-            }`}
-          >
-            {suffix}
-          </span>
-        </>
-      )}
+      {suffix && <span className={`text-sm font-medium ${light ? 'text-lake-200' : 'text-ink-500'}`}>{suffix}</span>}
     </span>
   );
 }

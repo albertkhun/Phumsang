@@ -1,11 +1,11 @@
 // Signature detail: Phumsang sells a day slot and a night slot for every
 // date. The dot's left half is the day, the right half is the night.
-// Booked halves are filled in lake teal, blocked halves in grey, open
-// halves stay empty.
+// Booked halves are the calendar's red, blocked halves grey, open halves
+// stay empty.
 
 const FILL = {
-  booked: '#f97316',
-  closed: '#d1d5db',
+  booked: '#D71A27',
+  closed: '#858D99',
   available: '#ffffff',
 };
 
@@ -25,8 +25,8 @@ export default function SlotDot({ day = 'available', night = 'available', size =
       <title>{aria}</title>
       <path d="M6 0.75a5.25 5.25 0 0 0 0 10.5Z" fill={FILL[day] || FILL.available} />
       <path d="M6 0.75a5.25 5.25 0 0 1 0 10.5Z" fill={FILL[night] || FILL.available} />
-      <circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
-      <path d="M6 0.75v10.5" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1" />
+      <circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1" />
+      <path d="M6 0.75v10.5" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1" />
     </svg>
   );
 }

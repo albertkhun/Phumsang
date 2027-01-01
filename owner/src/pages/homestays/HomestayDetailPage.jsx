@@ -84,7 +84,7 @@ export default function HomestayDetailPage() {
                   <button
                     type="button"
                     onClick={() => setPhotoIndex((i) => (i === 0 ? allPhotos.length - 1 : i - 1))}
-                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg bg-white/90 text-ink-900 shadow-soft"
+                    className="tap absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg bg-white/90 text-ink-900 shadow-soft"
                     aria-label="Previous photo"
                   >
                     <Icon name="chevron_left" size={20} />
@@ -92,7 +92,7 @@ export default function HomestayDetailPage() {
                   <button
                     type="button"
                     onClick={() => setPhotoIndex((i) => (i === allPhotos.length - 1 ? 0 : i + 1))}
-                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg bg-white/90 text-ink-900 shadow-soft"
+                    className="tap absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg bg-white/90 text-ink-900 shadow-soft"
                     aria-label="Next photo"
                   >
                     <Icon name="chevron_right" size={20} />

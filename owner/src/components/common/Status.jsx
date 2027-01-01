@@ -1,6 +1,6 @@
 // Quiet status: a small dot in the meaning's color plus plain text.
 const DOT = {
-  teal: 'bg-lake-500',
+  good: 'bg-good',
   amber: 'bg-accent-400',
   neutral: 'bg-ink-300',
   red: 'bg-red-500',

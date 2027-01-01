@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { regenerateInvite } from '../../api/adminApi';
-import { Notice } from '../ui';
+import { Notice, Section } from '../ui';
 import MessageComposer from '../booking/MessageComposer';
 import { fmtDateTime } from '../../utils/format';
 import AccountLinkBox from './AccountLinkBox';
@@ -29,28 +29,29 @@ export default function SendAccountLink({ application }) {
   const expiresAt = application.invite?.expiresAt;
 
   return (
-    <>
-      <section className="card p-5">
-        <h2 className="font-semibold text-lg text-ink-900">Account setup link</h2>
-        <p className="mt-1 text-sm text-ink-700">
-          This owner has no login yet. Send them a link to set one up. You can manage their portal either way.
+    <Section title="Account setup link">
+      <p className="text-ink-700">
+        This owner has no login yet. Send them a link to set one up. You can manage their portal either way.
+      </p>
+      {!invite && expiresAt && (
+        <p className="sub mt-1">
+          {new Date(expiresAt) > new Date() ? `The last link expires ${fmtDateTime(expiresAt)}.` : `The last link expired ${fmtDateTime(expiresAt)}.`}{' '}
+          A new link stops the old one working.
         </p>
-        {!invite && expiresAt && (
-          <p className="mt-2 text-xs text-ink-500">
-            {new Date(expiresAt) > new Date() ? `Last link expires ${fmtDateTime(expiresAt)}.` : `Last link expired ${fmtDateTime(expiresAt)}.`}{' '}
-            Creating a new link stops the old one working.
-          </p>
-        )}
-        {error && <div className="mt-3"><Notice tone="red">{error}</Notice></div>}
+      )}
+      {error && <div className="mt-3"><Notice tone="bad">{error}</Notice></div>}
+      <div className="mt-3 flex flex-col gap-6">
         {invite ? (
-          <div className="mt-3"><AccountLinkBox invite={invite} phone={application.contactNumber} emailAddress={application.email} /></div>
+          <AccountLinkBox invite={invite} phone={application.contactNumber} emailAddress={application.email} />
         ) : (
-          <button type="button" className="btn-primary mt-3 w-full !py-2" onClick={create} disabled={busy}>
-            {busy ? 'Creating…' : 'Create account setup link'}
-          </button>
+          <div>
+            <button type="button" className="btn-secondary" onClick={create} disabled={busy}>
+              {busy ? 'Creating…' : 'Create setup link'}
+            </button>
+          </div>
         )}
-      </section>
-      {message && <MessageComposer title="Account setup link → owner" name={message.name} phone={message.phone} template={message.text} />}
-    </>
+        {message && <MessageComposer title="Message with the link" name={message.name} phone={message.phone} template={message.text} />}
+      </div>
+    </Section>
   );
 }

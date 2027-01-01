@@ -24,7 +24,7 @@ export default function NotificationBell({ mobile = false }) {
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-lg text-ink-700 transition-colors hover:bg-sand-100 hover:text-ink-900"
+        className="tap flex h-10 w-10 items-center justify-center rounded-lg text-ink-700 transition-colors hover:bg-sand-100 hover:text-ink-900"
       >
         <Icon name="notifications" size={20} />
         {unreadCount > 0 && (
@@ -50,7 +50,7 @@ export default function NotificationBell({ mobile = false }) {
             <button
               onClick={markAllRead}
               disabled={!unreadCount}
-              className="text-xs font-medium text-lake-800 hover:underline disabled:text-ink-300 disabled:no-underline"
+              className="tap text-xs font-medium text-lake-800 hover:underline disabled:text-ink-300 disabled:no-underline"
             >
               Mark all read
             </button>

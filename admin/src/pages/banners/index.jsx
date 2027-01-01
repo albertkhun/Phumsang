@@ -1,30 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listBanners, createBanner, updateBanner, setBannerStatus, reorderBanners, deleteBanner, listHomestayOptions, listCoupons } from '../../api/adminApi';
-import { Page, Badge, Modal, Field, Notice, FilterPills } from '../../components/ui';
+import { Page, Status, Modal, KeepWhileClosing, Field, Notice, Choice, toast, useAsk, useDirty } from '../../components/ui';
 import EmptyState from '../../components/common/EmptyState';
 import Icon from '../../components/common/Icon';
 import BannerPreview from './BannerPreview';
 import { fmtDateTime, toLocalInput } from '../../utils/format';
-import { ListSkeleton } from '../../components/common/Skeleton';
+import { CardSkeleton } from '../../components/common/Skeleton';
 import { cldUrl } from '../../utils/image';
 
 const TYPES = [
-  { value: 'new_homestay', label: 'New Homestay', goes: 'Linked homestay', button: 'Explore Homestay' },
-  { value: 'homestay_offer', label: 'Homestay Offer', goes: 'Linked homestay', button: 'Book Now' },
-  { value: 'festival_offer', label: 'Festival Offer', goes: 'Explore page', button: 'Explore Offers' },
-  { value: 'promo_code', label: 'Promo Code', goes: 'Explore page + copy code', button: 'Copy Code' },
+  { value: 'new_homestay', label: 'New homestay', goes: 'Linked homestay', button: 'Explore Homestay' },
+  { value: 'homestay_offer', label: 'Homestay offer', goes: 'Linked homestay', button: 'Book Now' },
+  { value: 'festival_offer', label: 'Festival offer', goes: 'Explore page', button: 'Explore Offers' },
+  { value: 'promo_code', label: 'Promo code', goes: 'Explore page + copy code', button: 'Copy Code' },
   { value: 'instagram', label: 'Instagram', goes: 'Instagram link', button: 'Follow on Instagram' },
-  { value: 'apply_partner', label: 'Apply as Partner', goes: '/become-partner', button: 'Apply as Partner' },
+  { value: 'apply_partner', label: 'Apply as partner', goes: '/become-partner', button: 'Apply as Partner' },
 ];
 const typeLabel = (t) => (TYPES.find((x) => x.value === t) || {}).label || t;
-const liveTone = { live: 'green', scheduled: 'violet', expired: 'red', draft: 'ink', inactive: 'ink' };
+const liveTone = { live: 'ok', scheduled: 'ink', expired: 'mute', draft: 'mute', inactive: 'mute' };
+const capital = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+const scheduleOf = (b) =>
+  [b.startsAt && `From ${fmtDateTime(b.startsAt)}`, b.endsAt && `${b.startsAt ? 'until' : 'Until'} ${fmtDateTime(b.endsAt)}`].filter(Boolean).join(' ') || 'No end date';
 
 export default function Banners() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
+  const ask = useAsk();
 
   const load = useCallback(() => {
     setLoading(true);
@@ -43,7 +46,7 @@ export default function Banners() {
     try {
       await reorderBanners(next.map((b) => b._id));
     } catch (err) {
-      setError(err.message);
+      toast(err.message, { error: true });
       load();
     }
   };
@@ -53,82 +56,88 @@ export default function Banners() {
       await setBannerStatus(b._id, status);
       load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, { error: true });
     }
   };
 
-  const remove = async () => {
+  const remove = async (b) => {
+    const sure = await ask({
+      title: 'Delete banner?',
+      body: `“${b.title}” leaves the homepage and its images are deleted. This can't be undone.`,
+      action: 'Delete banner',
+    });
+    if (!sure) return;
     try {
-      await deleteBanner(deleting._id);
-      setDeleting(null);
+      await deleteBanner(b._id);
+      toast('Banner deleted');
       load();
     } catch (err) {
-      setError(err.message);
+      toast(err.message, { error: true });
     }
   };
 
   return (
     <Page
       title="Banners"
-      subtitle="Homepage carousel. Active banners show during their schedule, in this order, every 3 seconds."
-      actions={<button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" />New banner</button>}
+      subtitle="The homepage slideshow, in this order. Active banners show during their dates, 3 seconds each."
+      actions={<button type="button" className="btn-primary" onClick={() => setEditing({})}>New banner</button>}
     >
-      {error && <div className="mb-3"><Notice tone="red">{error}</Notice></div>}
-      {loading && rows.length === 0 && <ListSkeleton rows={3} />}
-      {!loading && rows.length === 0 && <EmptyState title="No banners yet" subtitle="The homepage shows the standard hero until a banner is live." />}
-      <div className="flex flex-col gap-3">
-        {rows.map((b, i) => (
-          <div key={b._id} className="card flex flex-col gap-3 p-3 md:flex-row md:items-center md:p-4">
-            <div className="flex items-center gap-3 md:w-[46%]">
-              <div className="flex flex-col">
-                <button aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="px-2 text-ink-500 disabled:opacity-25">▲</button>
-                <span className="text-center text-xs text-ink-300">{i + 1}</span>
-                <button aria-label="Move down" disabled={i === rows.length - 1} onClick={() => move(i, 1)} className="px-2 text-ink-500 disabled:opacity-25">▼</button>
+      {error && <div className="mb-4"><Notice tone="bad">{error}</Notice></div>}
+      {loading && rows.length === 0 && <CardSkeleton rows={3} />}
+      {!loading && rows.length === 0 && <div className="card"><EmptyState title="No banners yet" subtitle="The homepage shows its standard picture until a banner is live." /></div>}
+      {rows.length > 0 && (
+        <ol className="card divide-y divide-line">
+          {rows.map((b, i) => (
+            <li key={b._id} className="flex flex-wrap items-center gap-3 p-4 max-md:gap-x-1 md:flex-nowrap md:px-5">
+              <div className="flex shrink-0 max-md:order-1 max-md:-ml-2 max-md:mr-auto md:flex-col">
+                <button type="button" aria-label={`Move ${b.title} up`} disabled={i === 0} onClick={() => move(i, -1)} className="btn-icon md:!h-7">
+                  <Icon name="expand_more" className="rotate-180" />
+                </button>
+                <button type="button" aria-label={`Move ${b.title} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)} className="btn-icon md:!h-7">
+                  <Icon name="expand_more" />
+                </button>
               </div>
-              {b.image?.url ? <img src={cldUrl(b.image.url, 240)} loading="lazy" decoding="async" alt="" className="h-16 w-28 shrink-0 rounded-lg object-cover" /> : <span className="h-16 w-28 shrink-0 rounded-lg bg-sand-200" />}
-              <div className="min-w-0">
-                <p className="truncate font-medium text-ink-900">{b.title}</p>
-                <p className="truncate text-xs text-ink-500">{typeLabel(b.type)}{b.homestay ? ` · ${b.homestay.title}` : ''}{b.coupon ? ` · ${b.coupon.code}` : ''}</p>
+              <div className="flex min-w-0 items-start gap-3 max-md:w-full md:flex-1 md:items-center">
+                {b.image?.url ? (
+                  <img src={cldUrl(b.image.url, 240)} loading="lazy" decoding="async" alt="" className="h-14 w-24 shrink-0 rounded object-cover" />
+                ) : (
+                  <span className="h-14 w-24 shrink-0 rounded bg-wash-200" />
+                )}
+                <div className="min-w-0">
+                  <p className="font-medium text-ink-900">{b.title}</p>
+                  <p className="text-ink-700">{[typeLabel(b.type), b.homestay?.title, b.coupon?.code].filter(Boolean).join(', ')}</p>
+                  <p className="sub mt-1"><Status tone={liveTone[b.liveState]}>{capital(b.liveState)}</Status> {scheduleOf(b)}</p>
+                </div>
               </div>
-            </div>
-            <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-ink-500">
-                <Badge tone={liveTone[b.liveState]}>{b.liveState}</Badge>
-                <span className="ml-2">{b.startsAt ? fmtDateTime(b.startsAt) : 'Now'} → {b.endsAt ? fmtDateTime(b.endsAt) : 'No end'}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Status"
-                  value={b.status}
-                  onChange={(e) => changeStatus(b, e.target.value)}
-                  className="btn-sm-neutral"
-                >
+              <div className="flex shrink-0 items-center gap-2 max-md:order-2">
+                <select aria-label={`Status of ${b.title}`} value={b.status} onChange={(e) => changeStatus(b, e.target.value)} className="input !w-auto">
                   <option value="draft">Draft</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
-                <button className="btn-sm-neutral" onClick={() => setEditing(b)}><Icon name="edit" size={16} />Edit</button>
-                <button className="btn-sm-danger" onClick={() => setDeleting(b)}><Icon name="delete" size={16} />Delete</button>
+                <button type="button" className="btn-secondary" onClick={() => setEditing(b)}>Edit</button>
+                <button type="button" className="btn-icon hover:text-bad" aria-label={`Delete ${b.title}`} onClick={() => remove(b)}>
+                  <Icon name="delete" />
+                </button>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ol>
+      )}
 
-      {editing && <BannerForm banner={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
-      <Modal
-        open={!!deleting}
-        title="Delete banner?"
-        onClose={() => setDeleting(null)}
-        footer={
-          <>
-            <button className="btn-secondary" onClick={() => setDeleting(null)}>Cancel</button>
-            <button className="btn-primary bg-red-600 hover:bg-red-700" onClick={remove}>Delete</button>
-          </>
-        }
-      >
-        <p className="text-sm text-ink-700">"{deleting?.title}" will be removed from the carousel and its images deleted.</p>
-      </Modal>
+      <KeepWhileClosing>
+        {editing && (
+          <BannerForm
+            banner={editing}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              toast(editing._id ? 'Banner saved' : 'Banner created');
+              load();
+            }}
+          />
+        )}
+      </KeepWhileClosing>
     </Page>
   );
 }
@@ -152,6 +161,7 @@ function BannerForm({ banner, onClose, onSaved }) {
   const [image, setImage] = useState(null);
   const [mobileImage, setMobileImage] = useState(null);
   const [removeMobile, setRemoveMobile] = useState(false);
+  const dirty = useDirty({ form, image: image?.name, mobileImage: mobileImage?.name, removeMobile });
   const [homestays, setHomestays] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [previewMode, setPreviewMode] = useState('desktop');
@@ -205,8 +215,22 @@ function BannerForm({ banner, onClose, onSaved }) {
   };
 
   return (
-    <Modal open title={isNew ? 'New banner' : 'Edit banner'} onClose={onClose} wide>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <Modal
+      open
+      title={isNew ? 'New banner' : 'Edit banner'}
+      onClose={onClose}
+      wide
+      dirty={dirty}
+      busy={saving}
+      error={error}
+      footer={
+        <>
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" form="banner-form" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create banner' : 'Save changes'}</button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
         <form onSubmit={submit} className="flex flex-col gap-4" id="banner-form">
           <Field label="Banner type" hint={`Button goes to: ${type.goes}`}>
             <select className="input" value={form.type} onChange={set('type')}>
@@ -244,12 +268,12 @@ function BannerForm({ banner, onClose, onSaved }) {
           )}
 
           <Field label="Banner image (desktop)" hint="Wide image, about 1600×600. JPG, PNG or WebP up to 5 MB.">
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files[0] || null)} className="text-sm" />
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files[0] || null)} className="block w-full rounded text-sm text-ink-700 file:mr-3 file:h-11 file:cursor-pointer file:rounded file:border file:border-solid file:border-ink-300 file:bg-white file:px-3.5 file:font-medium file:text-ink-900 md:file:h-9" />
           </Field>
           <Field label="Mobile image (optional)" hint="Tall image, about 800×1000. Uses the desktop image if empty.">
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setMobileImage(e.target.files[0] || null); setRemoveMobile(false); }} className="text-sm" />
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setMobileImage(e.target.files[0] || null); setRemoveMobile(false); }} className="block w-full rounded text-sm text-ink-700 file:mr-3 file:h-11 file:cursor-pointer file:rounded file:border file:border-solid file:border-ink-300 file:bg-white file:px-3.5 file:font-medium file:text-ink-900 md:file:h-9" />
             {!isNew && banner.mobileImage && !mobileImage && (
-              <label className="mt-1 flex items-center gap-2 text-xs text-ink-500">
+              <label className="mt-2 flex items-center gap-2 text-ink-700">
                 <input type="checkbox" checked={removeMobile} onChange={(e) => setRemoveMobile(e.target.checked)} /> Remove current mobile image
               </label>
             )}
@@ -261,24 +285,19 @@ function BannerForm({ banner, onClose, onSaved }) {
           </div>
           <Field label="Status">
             <select className="input" value={form.status} onChange={set('status')}>
-              <option value="draft">Draft — not shown</option>
-              <option value="active">Active — shown when in schedule</option>
-              <option value="inactive">Inactive — hidden</option>
+              <option value="draft">Draft (not shown)</option>
+              <option value="active">Active (shown during its dates)</option>
+              <option value="inactive">Inactive (hidden)</option>
             </select>
           </Field>
-          {error && <Notice tone="red">{error}</Notice>}
-          <div className="flex gap-2">
-            <button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : isNew ? 'Create banner' : 'Save changes'}</button>
-            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          </div>
         </form>
 
         <div>
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-ink-900">Preview</p>
-            <FilterPills value={previewMode} onChange={setPreviewMode} options={['desktop', 'mobile']} />
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-medium text-ink-900">On the homepage</p>
+            <Choice label="Preview size" value={previewMode} onChange={setPreviewMode} options={['desktop', 'mobile']} />
           </div>
-          <div className="mt-3 flex justify-center rounded-xl bg-sand-100 p-4">
+          <div className="mt-3 flex justify-center">
             <BannerPreview
               banner={{ ...form, buttonText: form.buttonText || type.button }}
               imageUrl={imageUrl}
@@ -287,7 +306,6 @@ function BannerForm({ banner, onClose, onSaved }) {
               couponCode={coupon && (form.type === 'promo_code' || form.type === 'festival_offer' || form.type === 'homestay_offer') ? coupon.code : null}
             />
           </div>
-          <p className="mt-2 text-xs text-ink-500">This is how the slide appears on the homepage.</p>
         </div>
       </div>
     </Modal>

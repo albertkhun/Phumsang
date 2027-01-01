@@ -17,14 +17,12 @@ export default function ProtectedRoute({ children }) {
 
   if (authError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-sand-50 px-4">
-        <div className="card w-full max-w-md p-6 text-center">
-          <p className="text-base font-medium text-ink-900">Can't reach Phumsang right now</p>
-          <p className="mt-1 text-sm text-ink-700">Check your internet connection and try again.</p>
-          <button type="button" onClick={retry} className="btn-primary mt-5 inline-flex">
-            Try again
-          </button>
-        </div>
+      <div className="mx-auto min-h-dvh max-w-sm px-5 pt-[14vh]">
+        <h1 className="text-xl font-bold text-ink-900">Can&apos;t reach Phumsang right now</h1>
+        <p className="mt-2 text-ink-700">Check your internet connection and try again.</p>
+        <button type="button" onClick={retry} className="btn-primary mt-5">
+          Try again
+        </button>
       </div>
     );
   }

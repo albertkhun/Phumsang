@@ -3,7 +3,7 @@ import { openOwnerPortal } from '../../utils/ownerPortal';
 
 // Opens the owner's portal, signed in as them, so the team can manage
 // their homestays. Only for approved, active owners.
-export default function ManagePortalButton({ owner, onError, className = 'btn-primary' }) {
+export default function ManagePortalButton({ owner, onError, className = 'btn-secondary' }) {
   const [busy, setBusy] = useState(false);
   if (!owner || !owner.isActive || !owner.isApprovedOwner) return null;
 

@@ -32,7 +32,7 @@ export const slotSummary = (slots = []) => {
 
 export const bookingStatusTone = {
   pending_payment: 'amber',
-  confirmed: 'teal',
+  confirmed: 'good',
   completed: 'neutral',
   cancelled: 'red',
   expired: 'neutral',
@@ -47,7 +47,7 @@ export const bookingStatusLabel = {
 };
 
 export const paymentStatusTone = {
-  paid: 'teal',
+  paid: 'good',
   pending: 'amber',
   failed: 'red',
   refunded: 'neutral',

@@ -16,3 +16,6 @@ dist/
 
 # Cloudflare Tunnel binary (downloaded by the backend when CLOUDFLARE_TUNNEL_TOKEN is set)
 .cloudflared/
+
+# New owner portal design, kept on this computer for comparison
+/ownerapp/

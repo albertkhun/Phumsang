@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Field, Notice, FilterPills, SearchInput, Badge, useDebounced } from '../ui';
+import { Modal, Field, Notice, Choice, SearchInput, Tag, useDebounced } from '../ui';
 import { getPlanQuotes, grantSubscription, listOwners } from '../../api/adminApi';
-import { inr, fmtDateTime } from '../../utils/format';
+import { inr, fmtDateTime, formatPhone } from '../../utils/format';
 
 const LENGTHS = [
   { value: 1, label: '1 month' },
@@ -56,6 +56,7 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
   }, [debouncedQ, open, fixedOwner]);
 
   const quote = quotes.find((x) => x.months === months);
+  const dirty = (!fixedOwner && !!owner) || months !== 1 || !!note || (!!quote && amount !== String(quote.amount));
 
   const save = async () => {
     if (!owner) {
@@ -79,10 +80,13 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
       open={open}
       title="Give Pro"
       onClose={onClose}
+      dirty={dirty}
+      busy={saving}
+      error={error}
       footer={
         <>
-          <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={saving || !owner} onClick={save}>
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn-primary" disabled={saving || !owner} onClick={save}>
             {saving ? 'Activating…' : 'Activate Pro'}
           </button>
         </>
@@ -94,16 +98,16 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
         ) : owner ? (
           <div className="flex items-center justify-between gap-3">
             <OwnerLine owner={owner} />
-            <button className="text-xs font-medium text-lake-700" onClick={() => setOwner(null)}>Change</button>
+            <button type="button" className="link" onClick={() => setOwner(null)}>Change</button>
           </div>
         ) : (
           <div>
-            <SearchInput value={q} onChange={setQ} placeholder="Search owner by name, email or phone" />
+            <SearchInput value={q} onChange={setQ} placeholder="Find an owner by name, email or phone" />
             {results.length > 0 && (
-              <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+              <ul className="box mt-2 divide-y divide-line overflow-hidden">
                 {results.map((o) => (
                   <li key={o._id}>
-                    <button className="w-full px-3 py-2 text-left hover:bg-lake-50" onClick={() => setOwner(o)}>
+                    <button type="button" className="row w-full px-3 py-2.5 text-left" onClick={() => setOwner(o)}>
                       <OwnerLine owner={o} />
                     </button>
                   </li>
@@ -113,23 +117,23 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
           </div>
         )}
 
-        <Field label="Length">
-          <FilterPills value={months} onChange={setMonths} options={LENGTHS} />
-        </Field>
+        <div>
+          <p className="field-label">Length</p>
+          <Choice label="Length" value={months} onChange={setMonths} options={LENGTHS} />
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Amount received (₹, GST incl.)" hint={quote ? `List price ${inr(quote.amount)}${quote.discountPercent ? ` (${quote.discountPercent}% off)` : ''}. 0 = free.` : ''}>
+          <Field label="Amount received (₹, incl. GST)" hint={quote ? `Normal price ${inr(quote.amount)}${quote.discountPercent ? ` (${quote.discountPercent}% off)` : ''}. Enter 0 to give it free.` : ''}>
             <input className="input" type="number" min="0" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
-          <Field label="Note" hint="UPI reference, cash receipt, reason…">
+          <Field label="Note (optional)" hint="UPI reference, cash receipt or reason">
             <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
 
         {owner?.plan === 'pro' && owner.planEndsAt && (
-          <Notice tone="lake">Already Pro until {fmtDateTime(owner.planEndsAt)} — the new time is added after that.</Notice>
+          <Notice>Already on Pro until {fmtDateTime(owner.planEndsAt)}. The new time is added after that.</Notice>
         )}
-        {error && <Notice tone="red">{error}</Notice>}
       </div>
     </Modal>
   );
@@ -138,11 +142,11 @@ export default function GivePlanModal({ open, owner: fixedOwner, onClose, onDone
 function OwnerLine({ owner }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-sm font-medium text-ink-900">
+      <p className="truncate font-medium text-ink-900">
         {owner.fullName}
-        {owner.plan === 'pro' && <span className="ml-2"><Badge tone="violet">Pro</Badge></span>}
+        {owner.plan === 'pro' && <span className="ml-2"><Tag>Pro</Tag></span>}
       </p>
-      <p className="truncate text-xs text-ink-500">{[owner.email, owner.phone].filter(Boolean).join(' · ')}</p>
+      <p className="sub truncate">{[owner.email, formatPhone(owner.phone)].filter(Boolean).join(', ')}</p>
     </div>
   );
 }

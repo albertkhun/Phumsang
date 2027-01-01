@@ -70,7 +70,7 @@ export default function LocationMap({ lat, lng, title }) {
           href={googleMapsUrl(point)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-lake-800 hover:underline"
+          className="tap inline-flex items-center gap-1 font-medium text-lake-800 hover:underline"
         >
           Open in Google Maps
           <Icon name="open_in_new" size={14} />

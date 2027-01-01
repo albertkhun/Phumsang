@@ -1,5 +1,10 @@
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+
 // Mirrors the guest website's carousel slide (guest/src/components/home/BannerCarousel.jsx)
-// so admins can check a banner on desktop and mobile before publishing.
+// so admins can check a banner on desktop and mobile before publishing. It uses
+// the website's font, colours and radii, not the admin portal's.
 
 export const chipFor = (b) =>
   ({
@@ -15,7 +20,7 @@ export default function BannerPreview({ banner, imageUrl, mobileImageUrl, mobile
   const img = mobile ? mobileImageUrl || imageUrl : imageUrl;
   return (
     <div
-      className={`relative overflow-hidden rounded-xl bg-[#004d40] text-white ${mobile ? 'h-[380px] w-[230px]' : 'h-[260px] w-full'}`}
+      className={`relative overflow-hidden rounded-[24px] bg-[#004d40] text-white ${mobile ? 'h-[380px] w-[230px]' : 'h-[260px] w-full'}`}
       style={{ fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif' }}
     >
       {img ? <img src={img} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
@@ -28,16 +33,16 @@ export default function BannerPreview({ banner, imageUrl, mobileImageUrl, mobile
         }}
       />
       <div className={`relative flex h-full flex-col ${mobile ? 'justify-end p-4' : 'max-w-[62%] justify-center p-7'}`}>
-        <span className="mb-2 inline-flex w-fit rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em]">
+        <span className="mb-2 inline-flex w-fit rounded-full bg-[#D71A27] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em]">
           {chipFor(banner)}
         </span>
-        <p className={`font-bold leading-tight ${mobile ? 'text-lg' : 'text-2xl'}`}>{banner.title || 'Banner title'}</p>
-        {banner.subtitle && <p className={`mt-1.5 opacity-90 ${mobile ? 'text-xs' : 'text-sm'}`}>{banner.subtitle}</p>}
-        {banner.offerDetails && <p className="mt-1 text-xs font-semibold text-brand-light">{banner.offerDetails}</p>}
+        <p className={`font-bold leading-tight ${mobile ? 'text-[18px]' : 'text-[24px]'}`}>{banner.title || 'Banner title'}</p>
+        {banner.subtitle && <p className={`mt-1.5 opacity-90 ${mobile ? 'text-[12px]' : 'text-[14px]'}`}>{banner.subtitle}</p>}
+        {banner.offerDetails && <p className="mt-1 text-[12px] font-semibold text-[#FF6B6B]">{banner.offerDetails}</p>}
         {couponCode && (
-          <span className="mt-2 inline-flex w-fit rounded-md border border-dashed border-white/70 px-2 py-0.5 font-mono text-xs">{couponCode}</span>
+          <span className="mt-2 inline-flex w-fit rounded-[12px] border border-dashed border-white/70 px-2 py-0.5 font-mono text-[12px]">{couponCode}</span>
         )}
-        <span className={`mt-3 inline-flex w-fit rounded-full bg-white font-semibold text-ink-900 ${mobile ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}>
+        <span className={`mt-3 inline-flex w-fit rounded-full bg-white font-semibold text-[#111827] ${mobile ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[14px]'}`}>
           {banner.buttonText || 'Button'}
         </span>
       </div>

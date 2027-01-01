@@ -38,7 +38,7 @@ export default function CustomerDetails() {
         title={customer.fullName}
         description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <a href={`tel:${customer.phone}`} className="link font-mono font-normal">
+            <a href={`tel:${customer.phone}`} className="link tap font-mono font-normal">
               {formatPhone(customer.phone)}
             </a>
             <span>{customer.hasAccount ? 'Phumsang account' : 'Booked without an account'}</span>

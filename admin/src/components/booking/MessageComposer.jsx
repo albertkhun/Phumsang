@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { smsLink, whatsappLink } from '../../utils/messageLinks';
+import { formatPhone } from '../../utils/format';
 
 // Shows an editable, pre-filled message. Nothing is sent until the admin clicks a button,
 // which only opens WhatsApp / the SMS app with the message ready to send.
@@ -10,6 +11,7 @@ export default function MessageComposer({ title, name, phone, template }) {
   useEffect(() => setText(template), [template]);
 
   const hasPhone = !!String(phone || '').replace(/\D/g, '');
+  const rows = Math.min(14, Math.max(5, String(template || '').split('\n').length + 2));
 
   const open = (kind) => {
     const url = kind === 'wa' ? whatsappLink(phone, text) : smsLink(phone, text);
@@ -19,49 +21,28 @@ export default function MessageComposer({ title, name, phone, template }) {
   };
 
   return (
-    <div className="card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold text-ink-900">{title}</p>
-          <p className="text-sm text-ink-500">
-            {name || '—'} &middot; {phone || 'No phone number'}
-          </p>
-        </div>
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-medium text-ink-900">{title}</p>
         {text !== template && (
-          <button onClick={() => setText(template)} className="text-xs font-medium text-lake-700">
-            Reset message
+          <button type="button" onClick={() => setText(template)} className="link shrink-0 text-xs">
+            Undo edits
           </button>
         )}
       </div>
+      <p className="sub">{hasPhone ? `To ${name || 'unknown'}, ${formatPhone(phone)}` : `${name || 'No name'}, no phone number`}</p>
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={12}
-        className="mt-3 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm text-ink-900 transition-all focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40"
-      />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={rows} aria-label={title} className="input mt-2" />
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          disabled={!hasPhone || !text.trim()}
-          onClick={() => open('wa')}
-          className="btn-primary bg-green-600 hover:bg-green-700"
-        >
-          Send on WhatsApp
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={!hasPhone || !text.trim()} onClick={() => open('wa')} className="btn-secondary">
+          Open in WhatsApp
         </button>
-        <button
-          disabled={!hasPhone || !text.trim()}
-          onClick={() => open('sms')}
-          className="btn-secondary"
-        >
-          Send via SMS
+        <button type="button" disabled={!hasPhone || !text.trim()} onClick={() => open('sms')} className="btn-secondary">
+          Open in SMS
         </button>
+        {opened && <p className="sub" role="status">{opened === 'wa' ? 'WhatsApp' : 'The SMS app'} opened. Press Send there.</p>}
       </div>
-      <p className="mt-2 text-xs text-ink-500">
-        {opened
-          ? `${opened === 'wa' ? 'WhatsApp' : 'SMS app'} opened — press Send there to deliver it.`
-          : 'Review or edit the message, then choose how to send. It opens the app pre-filled; you press Send there.'}
-      </p>
     </div>
   );
 }

@@ -2,20 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getBookingDetails } from '../../api/adminApi';
 import MessageComposer from '../../components/booking/MessageComposer';
-import { SourceBadge } from '../../components/notifications/BookingAlertSummary';
-import { Badge, BackLink, Notice } from '../../components/ui';
-import { inr, inr2, fmtDate, fmtDateTime, formatPhone, titleCase } from '../../utils/format';
+import { BookingStatus, stayLines } from '../../components/booking/bookingColumns';
+import { Page, Section, Facts, Tally, Status, Tag, Notice } from '../../components/ui';
+import { inr, inr2, fmtDate, fmtDateTime, formatPhone, guestsText, titleCase } from '../../utils/format';
+import { PAYMENT_STATUS, statusOf } from '../../utils/status';
 import { formatTime } from '../../utils/stayTimes';
-import { PageSkeleton } from '../../components/common/Skeleton';
+import { CardSkeleton } from '../../components/common/Skeleton';
 
-const Row = ({ label, children }) => (
-  <div className="flex items-start justify-between gap-4 py-2.5">
-    <span className="text-sm text-ink-500">{label}</span>
-    <span className="text-right text-sm font-medium text-ink-900">{children}</span>
-  </div>
-);
-
-const payoutTone = { pending: 'amber', paid: 'green' };
+const back = { to: '/bookings', label: 'All bookings' };
 
 export default function BookingDetails() {
   const { bookingId } = useParams();
@@ -30,112 +24,110 @@ export default function BookingDetails() {
       .catch((err) => setError(err.message));
   }, [bookingId]);
 
-  const a = b?.amounts;
-  const offline = b?.source === 'offline';
+  if (!b) return <Page title={bookingId} back={back}>{error ? <Notice tone="bad">{error}</Notice> : <CardSkeleton />}</Page>;
+
+  const a = b.amounts;
+  const offline = b.source === 'offline';
+  const owner = b.homestay?.owner;
+  const payment = statusOf(PAYMENT_STATUS, b.payment?.status);
+  const paidOnline = !offline && b.payment?.status === 'paid';
+  const payoutSent = b.payout?.status === 'paid';
 
   return (
-    <div className="page">
-      <BackLink to="/bookings">All bookings</BackLink>
-      {error && <div className="mt-4"><Notice tone="red">{error}</Notice></div>}
-      {!b && !error && <PageSkeleton />}
-      {b && (
-        <div className="mt-3 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="meta text-ink-700">{b.bookingId}</p>
-              <SourceBadge source={b.source} />
-              {b.channel && <Badge tone="amber">{titleCase(b.channel)}</Badge>}
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink-900 md:text-[28px]">{b.homestay?.title}</h1>
+    <Page
+      back={back}
+      title={<span className="font-mono text-xl tracking-normal">{b.bookingId}</span>}
+      aside={
+        <>
+          <BookingStatus status={b.status} />
+          {offline && <Tag>Offline{b.channel ? `, ${titleCase(b.channel).toLowerCase()}` : ''}</Tag>}
+        </>
+      }
+      subtitle={`${offline ? 'Entered by owner' : 'Confirmed'} ${fmtDateTime(b.confirmedAt || b.createdAt)}`}
+    >
+      <div className="grid grid-cols-1 items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid grid-cols-1 content-start items-start gap-4 md:gap-5 lg:grid-cols-2">
+          <Section title="Stay">
+            <Facts
+              items={[
+                ['Homestay', b.homestay?._id ? <Link className="link" to={`/homestays/${b.homestay._id}`}>{b.homestay.title}</Link> : b.homestay?.title],
+                ['Type', b.stayType],
+                ['Check-in', b.stay ? `${fmtDate(b.stay.checkInDate)}, ${formatTime(b.stay.checkInTime)}` : fmtDate(b.checkIn)],
+                ['Check-out', b.stay ? `${fmtDate(b.stay.checkOutDate)}, ${formatTime(b.stay.checkOutTime)}` : b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'],
+                ['Slots', stayLines(b).map((line) => <span key={line} className="block">{line}</span>)],
+                ['Guests', guestsText(b.guestCount) || 'Not entered'],
+              ]}
+            />
+          </Section>
 
-            <div className="card mt-5 divide-y divide-line px-5">
-              <Row label="Customer">
-                {b.guest?.fullName || b.guestName || 'Guest'}
-                {b.isGuestBooking && <span className="block text-xs font-normal text-ink-500">No Phumsang account</span>}
-              </Row>
-              <Row label="Phone">{formatPhone(b.contactPhone || b.guest?.phone) || '—'}</Row>
-              {b.guest?.email && <Row label="Email">{b.guest.email}</Row>}
-              <Row label="Owner">
-                {b.homestay?.owner ? (
-                  <Link className="text-lake-700" to={`/owners/${b.homestay.owner._id}`}>
-                    {b.homestay.owner.fullName}
-                  </Link>
-                ) : '—'}
-                {b.homestay?.owner?.phone && <span className="block text-xs font-normal text-ink-500">{formatPhone(b.homestay.owner.phone)}</span>}
-              </Row>
-              <Row label="Stay type">{b.stayType}</Row>
-              <Row label="Check-in">{b.stay ? `${fmtDate(b.stay.checkInDate)}, ${formatTime(b.stay.checkInTime)}` : fmtDate(b.checkIn)}</Row>
-              <Row label="Check-out">
-                {b.stay
-                  ? `${fmtDate(b.stay.checkOutDate)}, ${formatTime(b.stay.checkOutTime)}`
-                  : b.checkOut ? fmtDate(b.checkOut) : 'Same day (day stay)'}
-              </Row>
-              <Row label="Guests">{b.guestCount || '—'}</Row>
-              <Row label="Slots">
-                {b.slots.map((s) => (
-                  <span key={`${s.date}-${s.period}`} className="block capitalize">{s.date} &middot; {s.period}</span>
-                ))}
-              </Row>
-              <Row label="Status"><span className="capitalize">{titleCase(b.status)}</span></Row>
-              <Row label="Payment">{b.payment?.status === 'offline' ? 'Collected by owner' : titleCase(b.payment?.status)}</Row>
-              {b.payment?.payuTxnId && <Row label="PayU transaction">{b.payment.payuTxnId}</Row>}
-              {b.payment?.payuMihpayid && <Row label="PayU reference">{b.payment.payuMihpayid}{b.payment.payuMode ? ` · ${b.payment.payuMode}` : ''}</Row>}
-              <Row label={offline ? 'Entered by owner' : 'Confirmed'}>{fmtDateTime(b.confirmedAt || b.createdAt)}</Row>
-            </div>
+          <Section title="People">
+            <Facts
+              items={[
+                ['Guest', <>
+                  {b.guest?.fullName || b.guestName || 'Guest'}
+                  {b.isGuestBooking && <span className="sub block">Booked without an account</span>}
+                </>],
+                ['Phone', formatPhone(b.contactPhone || b.guest?.phone) || 'None'],
+                b.guest?.email && ['Email', b.guest.email],
+                ['Owner', owner ? <Link className="link" to={`/owners/${owner._id}`}>{owner.fullName}</Link> : 'None'],
+                owner?.phone && ['Owner phone', formatPhone(owner.phone)],
+              ]}
+            />
+          </Section>
 
-            <div className="card mt-4 divide-y divide-line px-5">
-              <Row label="Total booking amount">{inr(a.totalAmount)}</Row>
-              {a.discountAmount > 0 && (
-                <Row label={`Coupon ${a.couponCode || ''}`}>
-                  −{inr(a.discountAmount)}
-                  <span className="block text-xs font-normal text-ink-500">
-                    funded by {a.discountFundedBy === 'platform' ? 'Phumsang' : 'owner'} · off the at-homestay balance
-                  </span>
-                </Row>
-              )}
-              <Row label={offline ? 'Advance (received by owner)' : 'Advance paid (online via Phumsang)'}>{inr(a.advancePaid)}</Row>
-              <Row label="Remaining, payable to owner">{inr(a.remainingAmount)}</Row>
-            </div>
+          <Section title="Bill">
+            <Tally
+              rows={[
+                { label: 'Booking total', value: inr(a.totalAmount) },
+                a.discountAmount > 0 && {
+                  label: `Coupon ${a.couponCode || ''}`,
+                  note: `Paid for by ${a.discountFundedBy === 'platform' ? 'Phumsang' : 'the owner'}, taken off the balance`,
+                  value: `−${inr(a.discountAmount)}`,
+                },
+                { label: offline ? 'Advance, received by owner' : 'Advance, paid online', value: `−${inr(a.advancePaid)}` },
+                { label: 'To pay at the homestay', value: inr(a.remainingAmount), total: true },
+              ]}
+            />
+          </Section>
 
-            {!offline && b.payment?.status === 'paid' && (
-              <div className="card mt-4 divide-y divide-line px-5">
-                <Row label="Platform fee (incl. GST)">{inr2(a.platformFee)}</Row>
-                <Row label="Owner payout (Phumsang → owner)">{inr2(a.ownerPayout)}</Row>
-                <Row label="Payout status">
-                  <Badge tone={payoutTone[b.payout?.status] || 'ink'}>{titleCase(b.payout?.status)}</Badge>
-                  {b.payout?.status === 'paid' && (
-                    <span className="block text-xs font-normal text-ink-500">
-                      {titleCase(b.payout.method)} · {fmtDateTime(b.payout.paidAt)}{b.payout.reference ? ` · ${b.payout.reference}` : ''}
+          <Section
+            title="Payment"
+            actions={paidOnline && <Link to={`/payments?q=${encodeURIComponent(b.bookingId)}`} className="link">Manage payout</Link>}
+          >
+            <Facts
+              items={[
+                ['Advance', <Status key="s" tone={payment.tone}>{payment.label}</Status>],
+                b.payment?.payuTxnId && ['PayU transaction', <span key="t" className="code">{b.payment.payuTxnId}</span>],
+                b.payment?.payuMihpayid && ['PayU reference', <><span className="code">{b.payment.payuMihpayid}</span>{b.payment.payuMode ? ` ${b.payment.payuMode}` : ''}</>],
+                paidOnline && ['Platform fee', `${inr2(a.platformFee)} incl. GST`],
+                paidOnline && ['Owner payout', <>
+                  {inr2(a.ownerPayout)} <Status tone={payoutSent ? 'ok' : 'warn'}>{payoutSent ? 'Sent' : titleCase(b.payout?.status)}</Status>
+                  {payoutSent && (
+                    <span className="sub block">
+                      {titleCase(b.payout.method)}, {fmtDateTime(b.payout.paidAt)}{b.payout.reference ? `, ref ${b.payout.reference}` : ''}
                     </span>
                   )}
-                </Row>
-                <div className="py-2.5 text-right">
-                  <Link to={`/payments?q=${encodeURIComponent(b.bookingId)}`} className="text-sm font-medium text-lake-700">
-                    Manage payout →
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <h2 className="font-semibold text-xl text-ink-900">Send messages</h2>
-            <p className="text-sm text-ink-500">Nothing is sent automatically. Review, then send from WhatsApp or SMS.</p>
-            <div className="mt-3 flex flex-col gap-4">
-              {b.messages.length === 0 && <p className="text-sm text-ink-500">No messages for a booking in this state.</p>}
-              {b.messages.map((m) => (
-                <MessageComposer
-                  key={m.key}
-                  title={`${m.title} → ${m.recipient === 'owner' ? 'owner' : 'customer'}`}
-                  name={m.name}
-                  phone={m.phone}
-                  template={m.text}
-                />
-              ))}
-            </div>
-          </div>
+                </>],
+              ]}
+            />
+          </Section>
         </div>
-      )}
-    </div>
+
+        <Section title="Messages" note="Nothing is sent automatically. Check the text, open it in WhatsApp or SMS, and press Send there.">
+          <div className="mt-1 flex flex-col gap-6">
+            {b.messages.length === 0 && <p className="text-ink-500">No messages for a booking in this state.</p>}
+            {b.messages.map((m) => (
+              <MessageComposer
+                key={m.key}
+                title={`${m.title} (${m.recipient === 'owner' ? 'owner' : 'guest'})`}
+                name={m.name}
+                phone={m.phone}
+                template={m.text}
+              />
+            ))}
+          </div>
+        </Section>
+      </div>
+    </Page>
   );
 }

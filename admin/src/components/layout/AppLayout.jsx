@@ -9,6 +9,8 @@ import MobileBottomNav from './MobileBottomNav';
 import MobileMoreDrawer from './MobileMoreDrawer';
 import { NotificationProvider } from '../../context/NotificationContext';
 import NotificationToast from '../notifications/NotificationToast';
+import { AskProvider } from '../ui/confirm';
+import { Toaster } from '../ui/toast';
 
 // The sidebar and header stay on screen while a page's code loads.
 function Page() {
@@ -28,9 +30,9 @@ function Shell() {
 
   if (isMobile) {
     return (
-      <div className="min-h-dvh bg-sand-50 pb-[calc(64px+env(safe-area-inset-bottom))]">
-        <MobileHeader onMenuClick={() => setDrawerOpen(true)} />
-        <Page />
+      <div className="min-h-dvh pb-[calc(56px+env(safe-area-inset-bottom))]">
+        <MobileHeader />
+        <main><Page /></main>
         <MobileBottomNav onMenuClick={() => setDrawerOpen((o) => !o)} menuOpen={drawerOpen} />
         <MobileMoreDrawer open={drawerOpen} onClose={closeDrawer} />
       </div>
@@ -40,7 +42,7 @@ function Shell() {
   return (
     <DesktopSidebar>
       <Topbar />
-      <Page />
+      <main id="main"><Page /></main>
     </DesktopSidebar>
   );
 }
@@ -48,8 +50,12 @@ function Shell() {
 export default function AppLayout() {
   return (
     <NotificationProvider>
-      <Shell />
-      <NotificationToast />
+      <Toaster>
+        <AskProvider>
+          <Shell />
+          <NotificationToast />
+        </AskProvider>
+      </Toaster>
     </NotificationProvider>
   );
 }

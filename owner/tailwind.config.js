@@ -112,6 +112,10 @@ export default {
         sand: { 50: '#F9FAFB', 100: '#F3F4F6', 200: '#E5E7EB', 300: '#D1D5DB' },
         // Text roles: 900 primary, 700 secondary, 500 muted.
         ink: { 900: '#111827', 700: '#374151', 500: '#6B7280', 300: '#D1D5DB' },
+        // Good news: confirmed, paid, saved. Never the brand red, which reads as a warning here.
+        good: '#15803D',
+        // Outline of anything you type in or pick (3.3:1 on white).
+        field: '#858D99',
         // Hairline: primary text at 8%.
         line: 'rgb(17 24 39 / 0.08)',
 
@@ -187,5 +191,7 @@ export default {
       },
     },
   },
-  plugins: [],
+  // `touch:` applies where the main pointer is a finger, so mouse users keep
+  // the compact sizes.
+  plugins: [({ addVariant }) => addVariant('touch', '@media (pointer: coarse)')],
 };

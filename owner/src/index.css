@@ -59,17 +59,35 @@
     @apply mx-auto w-full max-w-screen-2xl px-4 pb-8 pt-6 md:px-8 md:pb-12 md:pt-8;
   }
 
+  /* Gives a small control a 44px touch area without changing how it looks. */
+  .tap {
+    position: relative;
+  }
+  @media (pointer: coarse) {
+    .tap::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      min-width: 44px;
+      height: 100%;
+      min-height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+
   /* YumVR buttons: 12px radius, 44px tall, semibold, press-down on tap */
   .btn-primary {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-dark active:scale-95 disabled:pointer-events-none disabled:opacity-50;
+    @apply tap inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand px-5 text-sm font-semibold text-white transition-all duration-150 hover:bg-brand-dark active:scale-95 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-brand bg-white px-5 text-sm font-semibold text-brand transition-all duration-150 hover:bg-orange-50 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
+    @apply tap inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-brand bg-white px-5 text-sm font-semibold text-brand transition-all duration-150 hover:bg-orange-50 active:scale-95 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-50;
+    @apply tap inline-flex h-11 touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-50;
   }
 
   .link {
@@ -81,9 +99,10 @@
     @apply rounded-xl border border-gray-100 bg-white shadow-sm transition-shadow duration-200;
   }
 
-  /* YumVR .input */
+  /* YumVR .input. 16px text on touch screens: below that, iPhones zoom the
+     page when a field is tapped. */
   .input {
-    @apply h-11 w-full rounded-lg border border-gray-200 bg-white px-4 text-sm text-gray-900 transition-all duration-150 placeholder:text-gray-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40;
+    @apply h-11 w-full rounded-lg border border-field bg-white px-4 text-sm text-gray-900 transition-all duration-150 placeholder:text-gray-500 touch:text-base focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40;
   }
 
   /* YumVR .label */
@@ -114,7 +133,7 @@
     @apply inline-flex gap-1 rounded-lg bg-sand-200/70 p-1;
   }
   .segmented-item {
-    @apply inline-flex h-8 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-ink-700 transition-colors hover:text-ink-900;
+    @apply tap inline-flex h-8 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-ink-700 transition-colors hover:text-ink-900 touch:h-9;
   }
   .segmented-item-active {
     @apply bg-white text-ink-900 shadow-soft;
@@ -130,11 +149,11 @@
 
   /* Blocked slot: crossed out, like a struck line in a ledger */
   .slot-closed {
-    background-color: theme('colors.sand.200');
+    background-color: theme('colors.sand.300');
     background-image: repeating-linear-gradient(
       135deg,
-      rgb(17 24 39 / 0.14) 0 1px,
-      transparent 1px 5px
+      rgb(17 24 39 / 0.45) 0 1px,
+      transparent 1px 4px
     );
   }
 }

@@ -131,7 +131,7 @@ export default function BookingDetailPage() {
             <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5">
               <Field label="Phone">
                 {booking.contactPhone || booking.guest?.phone ? (
-                  <a href={`tel:${booking.contactPhone || booking.guest?.phone}`} className="link font-mono font-normal">
+                  <a href={`tel:${booking.contactPhone || booking.guest?.phone}`} className="link tap font-mono font-normal">
                     {booking.contactPhone || booking.guest?.phone}
                   </a>
                 ) : (
@@ -205,7 +205,7 @@ export default function BookingDetailPage() {
                   : ''}
               </p>
               <div className="mt-2">
-                <Status wrap tone={booking.payout.status === 'paid' ? 'teal' : 'amber'}>
+                <Status wrap tone={booking.payout.status === 'paid' ? 'good' : 'amber'}>
                   {booking.payout.status === 'paid'
                     ? `Sent ${fmtDateTime(booking.payout.paidAt)} · ${titleCase(booking.payout.method)}${
                         booking.payout.reference ? ` · ${booking.payout.reference}` : ''

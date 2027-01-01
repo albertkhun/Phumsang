@@ -10,13 +10,13 @@ export const WEEKDAYS = [
   { value: 0, short: 'Sun', long: 'Sunday' }, // weeks run Monday to Sunday here
 ];
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
 
 const parts = (d) => ({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1, day: Number(d.slice(8, 10)) });
 
 const joinAnd = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 
-// "Dec 12, 18 and 25" — grouped by month; the year is added when it is not this year.
+// "12, 18 and 25 Dec", grouped by month; the year is added when it is not this year.
 export function datesText(dates, maxShown = 8) {
   const sorted = [...(dates || [])].sort();
   const shown = sorted.slice(0, maxShown);
@@ -33,15 +33,15 @@ export function datesText(dates, maxShown = 8) {
     g.days.push(day);
   });
   const text = groups
-    .map((g) => `${MONTHS[g.m]} ${joinAnd(g.days.map(String))}${g.y !== thisYear ? `, ${g.y}` : ''}`)
-    .join(' · ');
+    .map((g) => `${joinAnd(g.days.map(String))} ${MONTHS[g.m]}${g.y !== thisYear ? ` ${g.y}` : ''}`)
+    .join(', ');
   const more = sorted.length - shown.length;
-  return more > 0 ? `${text} · +${more} more` : text;
+  return more > 0 ? `${text} and ${more} more` : text;
 }
 
 export function dateLabel(d, withYear = true) {
   const { y, m, day } = parts(d);
-  return `${MONTHS[m]} ${day}${withYear ? `, ${y}` : ''}`;
+  return `${day} ${MONTHS[m]}${withYear ? ` ${y}` : ''}`;
 }
 
 // "Monday to Friday", "Saturday and Sunday", "Mon, Wed and Fri"
@@ -78,10 +78,10 @@ export function scheduleText(d) {
 }
 
 export const SCHEDULE_OPTIONS = [
-  { value: 'dates', label: 'Specific dates', hint: 'Pick individual dates, e.g. Dec 12, 18 and 25', icon: 'event' },
-  { value: 'range', label: 'Date range', hint: 'A start and an end date, e.g. Dec 1 – Dec 31', icon: 'date_range' },
-  { value: 'weekly', label: 'Weekly', hint: 'Chosen weekdays, repeating every week', icon: 'event_repeat' },
-  { value: 'always', label: 'Always active', hint: 'Every day until you turn it off', icon: 'all_inclusive' },
+  { value: 'dates', label: 'Chosen dates' },
+  { value: 'range', label: 'Date range' },
+  { value: 'weekly', label: 'Weekdays' },
+  { value: 'always', label: 'Every day' },
 ];
 
 // A discount whose dates have all passed can no longer apply.

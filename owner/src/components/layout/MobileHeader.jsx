@@ -10,13 +10,13 @@ export default function MobileHeader({ onMenuClick }) {
         <button
           type="button"
           onClick={onMenuClick}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-900 transition-colors hover:bg-sand-100"
+          className="tap flex h-10 w-10 items-center justify-center rounded-lg text-ink-900 transition-colors hover:bg-sand-100"
           aria-label="Open menu"
         >
           <Icon name="menu" size={22} />
         </button>
 
-        <Link to="/dashboard" aria-label="Phumsang dashboard">
+        <Link to="/dashboard" aria-label="Phumsang dashboard" className="tap">
           <Logo />
         </Link>
 

@@ -120,7 +120,7 @@ export default function OccupancyStrip({ homestays, occupancy }) {
               <SlotDot label="Open" /> Open
             </span>
           </div>
-          <Link to="/calendar" className="link text-sm">
+          <Link to="/calendar" className="link tap text-sm">
             Open calendar
           </Link>
         </div>
@@ -136,7 +136,13 @@ export default function OccupancyStrip({ homestays, occupancy }) {
                 <p className="text-xs text-ink-500">
                   {d.toLocaleDateString('en-IN', { weekday: 'short' }).slice(0, isMobile ? 1 : 3)}
                 </p>
-                <p className={`mt-0.5 text-sm ${isToday ? 'font-medium text-lake-800' : 'text-ink-900'}`}>{d.getDate()}</p>
+                <p
+                  className={`mx-auto mt-0.5 flex h-6 w-fit min-w-6 items-center justify-center rounded-md px-1 text-sm ${
+                    isToday ? 'bg-ink-900 font-medium text-white' : 'text-ink-900'
+                  }`}
+                >
+                  {d.getDate()}
+                </p>
               </div>
             );
           })}

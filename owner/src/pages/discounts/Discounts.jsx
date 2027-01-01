@@ -152,7 +152,7 @@ export default function Discounts() {
               <span className="font-medium text-ink-900">Day {inr(homestay.dayPrice)}</span>
               <span className="mx-1.5 text-ink-300">·</span>
               <span className="font-medium text-ink-900">Night {inr(homestay.nightPrice)}</span>{' '}
-              <Link to="/pricing" className="link ml-1 text-xs">
+              <Link to="/pricing" className="link tap ml-1 text-xs">
                 Change
               </Link>
             </p>

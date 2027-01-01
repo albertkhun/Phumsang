@@ -13,7 +13,7 @@ export default function LoginForm({ flow }) {
 
       <div className="flex items-center gap-3 py-1">
         <span className="h-px flex-1 bg-line" />
-        <span className="text-xs text-ink-500">or</span>
+        <span className="sub">or</span>
         <span className="h-px flex-1 bg-line" />
       </div>
 
@@ -27,7 +27,6 @@ export default function LoginForm({ flow }) {
             className="input"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -39,7 +38,7 @@ export default function LoginForm({ flow }) {
           <div className="relative">
             <input
               id="login-password"
-              className="input pr-12"
+              className="input !pr-11"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               value={password}
@@ -49,20 +48,17 @@ export default function LoginForm({ flow }) {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-500 hover:text-ink-900"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded text-ink-500 hover:text-ink-900 md:w-9"
             >
               <Icon name={showPassword ? 'visibility_off' : 'visibility'} />
             </button>
           </div>
         </div>
         {error && (
-          <p className="flex items-start gap-1.5 text-sm text-red-600" role="alert">
-            <Icon name="error" className="mt-px" />
-            {error}
-          </p>
+          <p className="text-bad" role="alert">{error}</p>
         )}
         <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? 'Signing in' : 'Sign in'}
+          {loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </div>

@@ -122,7 +122,7 @@ export default function NewBooking() {
       {saved ? (
         <div className="card mt-6 max-w-xl p-5 md:p-6">
           <p className="flex items-center gap-2 text-base font-medium text-ink-900">
-            <Icon name="check_circle" className="text-lake-800" />
+            <Icon name="check_circle" className="text-good" />
             Booking saved
           </p>
           <p className="mt-2 text-sm text-ink-700">
