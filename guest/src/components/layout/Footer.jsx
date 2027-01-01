@@ -5,7 +5,7 @@ const COLUMNS = [
   {
     title: 'Stay',
     links: [
-      { label: 'Explore homestays', to: '/explore' },
+      { label: 'Homestays', to: '/explore' },
       { label: 'Search by date', to: '/search' },
       { label: 'My bookings', to: '/bookings' },
       { label: 'Saved stays', to: '/favorites' },
@@ -21,8 +21,6 @@ const COLUMNS = [
   {
     title: 'phumsang.in',
     links: [
-      { label: 'About Loktak', href: '#' },
-      { label: 'Contact us', href: '#' },
       { label: 'Privacy policy', to: '/privacy' },
       { label: 'Terms of service', to: '/terms' },
     ],
@@ -51,15 +49,9 @@ export default function Footer() {
               <ul className="space-y-3">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    {l.to ? (
-                      <Link to={l.to} className={linkClass}>
-                        {l.label}
-                      </Link>
-                    ) : (
-                      <a href={l.href} className={linkClass}>
-                        {l.label}
-                      </a>
-                    )}
+                    <Link to={l.to} className={linkClass}>
+                      {l.label}
+                    </Link>
                   </li>
                 ))}
               </ul>

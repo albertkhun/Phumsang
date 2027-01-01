@@ -17,7 +17,7 @@ const PartnerStatus = () => {
             icon="construction"
             title="Coming soon"
             text="Partner status page is currently under development."
-            actionLabel="Apply to become a partner"
+            actionLabel="List your homestay"
             actionTo="/become-partner"
           />
         </div>

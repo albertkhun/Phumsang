@@ -37,7 +37,7 @@ export default function FoundingPartnerBanner() {
           to="/become-partner"
           className="group flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-btn px-8 py-4 text-[16px] font-bold text-white transition-colors hover:bg-brand md:inline-flex"
         >
-          Apply as Partner
+          List your homestay
           <span className="material-symbols-outlined text-[20px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
         </Link>
       </div>

@@ -1,4 +1,5 @@
-import { homestaySeo, homestayJsonLd, homestayPath, HOME_SEO, SITE } from '../seo/homestaySeo.js';
+import { homestaySeo, homestayJsonLd, homestayPath } from '../seo/homestaySeo.js';
+import { HOME_SEO, SITE } from '../seo/pages.js';
 import { API_BASE, fillHead } from '../seo/server.js';
 
 // Serves a homestay's page, /salam-cottage (see vercel.json): the normal app
@@ -11,13 +12,13 @@ import { API_BASE, fillHead } from '../seo/server.js';
 const ADDRESS = /^[a-z0-9-]{1,100}$/i;
 const LOOKUP_MS = 3000;
 
-let shell = null; // index.html of this deployment
+let shell = null; // app.html of this deployment (written by vite.config.js)
 const loadShell = async (host) => {
   if (shell) return shell;
-  // Preview deployments must use their own index.html (their own asset names).
+  // Preview deployments must use their own app.html (their own asset names).
   const origin = /^[a-z0-9.-]+\.vercel\.app$/i.test(host || '') ? `https://${host}` : SITE;
-  const res = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(5000) });
-  if (!res.ok) throw new Error(`index.html HTTP ${res.status}`);
+  const res = await fetch(`${origin}/app.html`, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`app.html HTTP ${res.status}`);
   shell = await res.text();
   return shell;
 };

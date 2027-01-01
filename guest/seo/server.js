@@ -1,4 +1,4 @@
-// Helpers for the Vercel functions in api/.
+// Helpers for the Vercel functions in api/ and the build (vite.config.js).
 
 export const API_BASE = (process.env.VITE_API_URL || 'https://phumsang.in/api').replace(/\/$/, '');
 
@@ -10,18 +10,19 @@ export const escapeHtml = (s) =>
 // JSON inside <script>: "</script>" in a name must not close the tag.
 export const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
-// Puts a page's own title, description and link preview into index.html.
+// Puts a page's own title, description and link preview into the built page.
+// seo.url is left out for the neutral app.html, which claims no address.
 export const fillHead = (html, seo, jsonLd) => {
   const e = escapeHtml;
   const tags = [
     `<title>${e(seo.title)}</title>`,
     `<meta name="description" content="${e(seo.description)}" />`,
-    seo.noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${e(seo.url)}" />`,
+    ...(seo.noindex ? ['<meta name="robots" content="noindex" />'] : seo.url ? [`<link rel="canonical" href="${e(seo.url)}" />`] : []),
     '<meta property="og:type" content="website" />',
     '<meta property="og:site_name" content="Phumsang" />',
     `<meta property="og:title" content="${e(seo.title)}" />`,
     `<meta property="og:description" content="${e(seo.description)}" />`,
-    `<meta property="og:url" content="${e(seo.url)}" />`,
+    ...(seo.url ? [`<meta property="og:url" content="${e(seo.url)}" />`] : []),
     ...(seo.image ? [`<meta property="og:image" content="${e(seo.image)}" />`] : []),
     '<meta name="twitter:card" content="summary_large_image" />',
     ...(jsonLd ? [`<script type="application/ld+json" data-page-seo>${scriptJson(jsonLd)}</script>`] : []),

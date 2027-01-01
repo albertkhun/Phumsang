@@ -236,10 +236,10 @@ export default function Profile() {
                 ) : (
                   <div className="card p-6">
                     <p className="eyebrow mb-3">Not a partner yet?</p>
-                    <h2 className="mb-2 font-headline-md text-[22px] font-bold text-on-surface">Partner with phumsang.in</h2>
-                    <p className="mb-6 font-body-md text-[14px] text-on-surface-variant">List your floating homestay on phumsang.in and start welcoming guests.</p>
+                    <h2 className="mb-2 font-headline-md text-[22px] font-bold text-on-surface">List your homestay</h2>
+                    <p className="mb-6 font-body-md text-[14px] text-on-surface-variant">Put your floating homestay on phumsang.in and start welcoming guests.</p>
                     <Link to="/become-partner" className="btn-accent w-full py-3">
-                      Apply to become a partner
+                      List your homestay
                     </Link>
                   </div>
                 )}

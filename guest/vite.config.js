@@ -1,5 +1,33 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { HOME_SEO, PAGES, pageJsonLd } from './seo/pages.js';
+import { fillHead } from './seo/server.js';
+
+// Gives every public page its own HTML file (dist/explore.html, …), so its
+// title and description are there before any JavaScript runs. vercel.json maps
+// the addresses to these files. app.html is for all other addresses: the same
+// app, without claiming to be the home page.
+const pageFiles = () => {
+  let outDir;
+  return {
+    name: 'page-files',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle: {
+      sequential: true,
+      handler() {
+        const shell = readFileSync(join(outDir, 'index.html'), 'utf8');
+        const write = (file, seo, facts) => writeFileSync(join(outDir, file), fillHead(shell, seo, facts));
+        Object.entries(PAGES).forEach(([path, seo]) => write(path === '/' ? 'index.html' : `${path.slice(1)}.html`, seo, pageJsonLd(path)));
+        write('app.html', { ...HOME_SEO, url: null });
+      },
+    },
+  };
+};
 
 export default defineConfig(({ mode }) => {
   // A production build must talk to the live API. Vite bakes VITE_* values
@@ -31,7 +59,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), pageFiles()],
     build: {
       rollupOptions: {
         output: {

@@ -1,10 +1,10 @@
-import { SITE, homestayPath } from '../seo/homestaySeo.js';
+import { homestayPath } from '../seo/homestaySeo.js';
+import { PAGES, SITE } from '../seo/pages.js';
 import { API_BASE, escapeHtml } from '../seo/server.js';
 
 // Serves /sitemap.xml (see vercel.json): the main pages plus every live
 // homestay, so new listings reach Google without anyone editing a file.
 
-const PAGES = ['/', '/explore', '/map', '/become-partner', '/terms', '/privacy'];
 const PAGE_SIZE = 50; // the API's maximum
 const MAX_PAGES = 100;
 
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     res.setHeader('Retry-After', '600');
     return res.status(503).send('Sitemap is temporarily unavailable.');
   }
-  const urls = [...PAGES.map((p) => entry(p)), ...homestays.map((h) => entry(homestayPath(h), h.updatedAt))];
+  const urls = [...Object.keys(PAGES).map((p) => entry(p)), ...homestays.map((h) => entry(homestayPath(h), h.updatedAt))];
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
   return res

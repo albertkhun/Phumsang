@@ -250,7 +250,7 @@ A failed or cancelled payment leaves the booking in `pending_payment`, with `pay
 | Payment success / failure | `/booking/success/:id`, `/booking/failure` | Confirmation (with coupon line), or the reason it failed. Works without an account via the private link. |
 | My Bookings / details | `/bookings`, `/bookings/:id` | Upcoming and past bookings, cancel, contact host (login) |
 | Favourites, Profile | `/favorites`, `/profile` | Saved homestays; edit name and phone; partner status; owner portal link |
-| Become a Partner | `/become-partner` | **No account needed.** Full name, phone, email, homestay name, location (required), photos (optional). |
+| List your homestay | `/become-partner` | **No account needed.** Full name, phone, email, homestay name, location (required), photos (optional). |
 | Sign-in | `/login`, `/create-account`, `/complete-profile` | See [Accounts and sign-in](#6-accounts-and-sign-in) |
 
 ---
@@ -552,7 +552,7 @@ npm run seed:admin -- admin@example.com 'StrongPassword1' 'Admin Name'
 3. Create an API key and set `RESEND_API_KEY`, and `MAIL_FROM` to an address on that domain (e.g. `Phumsang <noreply@phumsang.in>`).
 
 ### 9. First walk-through
-1. Apply under *Become a Partner* on the guest website (no account needed).
+1. Apply under *List your homestay* on the guest website (no account needed).
 2. Approve the application in the admin portal, and open the account link from the email or the copy button.
 3. Create the owner account and add the homestay (pre-filled from the application).
 4. Optionally add a coupon and a banner in the admin portal.
@@ -577,7 +577,8 @@ node test/load/run.js --endpoints --paged           # time single requests
 
 - **Hosting:**
   - The backend must run as a **long-running Node server**, not as serverless functions, because of Socket.IO and the hourly job.
-  - The guest website includes `vercel.json` with an SPA rewrite. Give the owner and admin portals the same "serve `index.html` for all routes" fallback on their host.
+  - The guest website's `vercel.json` opens a separate HTML file for each public page, so Google and link previews get that page's own title. The build writes those files from `guest/seo/pages.js`. **A new public page needs** a row there, its address in `vercel.json`, and its name in `RESERVED` in `homestaySlugService.js`. Account and booking pages are kept out of Google by the `X-Robots-Tag` rule in `vercel.json`, and `www.phumsang.in` redirects to `phumsang.in`.
+  - Give the owner and admin portals the same "serve `index.html` for all routes" fallback on their host.
 - **URLs and access:**
   - `BACKEND_URL` must be **public HTTPS** so PayU can post callbacks. `FRONTEND_URL` must point at the live guest website.
   - Add all three production frontend origins to `CORS_ORIGINS` (Socket.IO uses the same list) and to the Google OAuth client.

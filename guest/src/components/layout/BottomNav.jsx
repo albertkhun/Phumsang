@@ -11,7 +11,7 @@ const items = [
 // Logged-out visitors only see pages that work without an account.
 const guestItems = [
   { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/explore', label: 'Explore', icon: 'explore' },
+  { to: '/explore', label: 'Homestays', icon: 'explore' },
   { to: '/map', label: 'Map', icon: 'map' },
 ];
 
@@ -41,7 +41,7 @@ export default function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <span className={`material-symbols-outlined !text-[23px] ${isActive ? 'filled' : ''}`}>{item.icon}</span>
+                <span aria-hidden="true" className={`material-symbols-outlined !text-[23px] ${isActive ? 'filled' : ''}`}>{item.icon}</span>
                 {item.label}
               </>
             )}

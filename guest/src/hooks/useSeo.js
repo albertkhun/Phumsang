@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { HOME_SEO } from '../../seo/homestaySeo.js';
+import { HOME_SEO } from '../../seo/pages.js';
 
 const setTag = (selector, create, attr, value) => {
   let el = document.head.querySelector(selector);

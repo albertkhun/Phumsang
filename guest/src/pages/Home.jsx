@@ -15,8 +15,6 @@ import PhumdiRings from '../components/home/PhumdiRings';
 import { Reveal, Stagger, StaggerItem } from '../components/home/Reveal';
 import { listHomestays, listBanners } from '../api/homestayApi';
 import useFavorites from '../hooks/useFavorites';
-import useSeo from '../hooks/useSeo';
-import { HOME_SEO } from '../../seo/homestaySeo.js';
 import { getPublicConfig } from '../api/configApi';
 
 // The Founding Partner banner shows while fewer homestays than this are live.
@@ -125,7 +123,7 @@ function PartnerCta() {
                 className="mb-6 h-12 w-auto md:h-16"
               />
               <h2 className="mb-4 font-display-lg-mobile text-[36px] font-bold leading-[1.05] text-white md:text-[52px]">
-                Partner with <span className="font-brand font-extrabold">PHUMSANG</span>
+                List your homestay on <span className="font-brand font-extrabold">PHUMSANG</span>
               </h2>
               <p className="mb-8 max-w-md font-body-lg text-[16px] text-white/90 md:text-body-lg">
                 Have a homestay, resort or nature destination? List your property on PHUMSANG and connect with travellers
@@ -135,7 +133,7 @@ function PartnerCta() {
                 to="/become-partner"
                 className="group inline-flex items-center gap-2 rounded-md bg-white px-8 py-3.5 font-body-md text-sm font-bold text-brand transition-colors hover:bg-orange-50 sm:text-base"
               >
-                Become a Partner
+                List your homestay
                 <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1">arrow_forward</span>
               </Link>
             </div>
@@ -147,8 +145,6 @@ function PartnerCta() {
 }
 
 export default function Home() {
-  useSeo(HOME_SEO);
-
   const [homestays, setHomestays] = useState([]);
   const [randomStays, setRandomStays] = useState([]);
   const [homestayCount, setHomestayCount] = useState(0);

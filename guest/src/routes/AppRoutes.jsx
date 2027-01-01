@@ -4,6 +4,8 @@ import { CardSkeleton, CARD_GRID } from '../components/common/PageBits';
 import ProtectedRoute from './ProtectedRoute';
 import lazyPage from '../utils/lazyPage';
 import { useAuth } from '../context/AuthContext';
+import useSeo from '../hooks/useSeo';
+import { PAGES } from '../../seo/pages.js';
 
 import Home from '../pages/Home';
 const Explore = lazyPage(() => import('../pages/Explore'));
@@ -65,6 +67,10 @@ function PageFallback() {
 }
 
 export default function AppRoutes() {
+  // The public pages' titles; a homestay's page sets its own.
+  const { pathname } = useLocation();
+  useSeo(PAGES[pathname]);
+
   return (
     <ProfileGate>
       <ScrollToTop />
@@ -84,8 +90,7 @@ export default function AppRoutes() {
         <Route path="/privacy" element={<Privacy />} />
 
         {/* A homestay: /salam-cottage. The pages here win over a homestay name,
-            so add new top-level pages to vercel.json and to RESERVED in
-            backend/src/services/homestaySlugService.js too. Old id links
+            so a new top-level page also needs the steps in seo/pages.js. Old id links
             (/homestays/:id) still open and move to the name. */}
         <Route path="/:slug" element={<HomestayDetail />} />
         <Route path="/homestays/:slug" element={<HomestayDetail />} />

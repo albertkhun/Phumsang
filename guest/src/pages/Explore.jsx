@@ -6,11 +6,8 @@ import HomestayCard from '../components/common/HomestayCard';
 import { PageHeader, EmptyState, CardSkeleton, LoadMore, CARD_GRID } from '../components/common/PageBits';
 import useFavorites from '../hooks/useFavorites';
 import useHomestayList from '../hooks/useHomestayList';
-import useSeo from '../hooks/useSeo';
-import { EXPLORE_SEO } from '../../seo/homestaySeo.js';
 
 export default function Explore() {
-  useSeo(EXPLORE_SEO);
   const { homestays, loading, loadingMore, error, moreError, hasMore, loadMore } = useHomestayList();
   const { favoriteIds, toggleFavorite: handleToggleFavorite } = useFavorites();
 

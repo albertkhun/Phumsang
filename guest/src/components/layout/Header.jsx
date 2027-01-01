@@ -13,7 +13,7 @@ const LINKS = [
 // Logged-out visitors only see pages that work without an account.
 const GUEST_LINKS = [
   { to: '/', label: 'Home', end: true },
-  { to: '/explore', label: 'Explore' },
+  { to: '/explore', label: 'Homestays' },
   { to: '/map', label: 'Map' },
 ];
 

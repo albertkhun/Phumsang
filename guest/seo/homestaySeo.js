@@ -1,21 +1,7 @@
-// Search and link-preview text, shared by the app (src/hooks/useSeo.js) and
+// A homestay's search and link-preview text, shared by the app (src/hooks/useSeo.js) and
 // the Vercel functions in api/, so Google sees the same words either way.
 
-export const SITE = 'https://phumsang.in';
-
-export const HOME_SEO = {
-  title: 'Loktak Homestays & Floating Homestays in Manipur | Phumsang',
-  description:
-    'Book a Loktak homestay or floating homestay on Loktak Lake, Manipur. Compare photos and prices, choose a day or night stay, and book online with Phumsang.',
-  url: `${SITE}/`,
-};
-
-export const EXPLORE_SEO = {
-  title: 'All Loktak Lake Homestays: Photos & Prices | Phumsang',
-  description:
-    'See every homestay on Phumsang around Loktak Lake, Manipur, with photos, amenities and day and night prices. Pick your dates and book online.',
-  url: `${SITE}/explore`,
-};
+import { SITE, PAGES, breadcrumbs } from './pages.js';
 
 const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -60,14 +46,15 @@ export const homestaySeo = (h) => {
   };
 };
 
-// Facts for Google about the homestay (schema.org). Only what is on the page.
+// Facts for Google about the homestay (schema.org): only what is on the page,
+// and where the page sits on the site.
 export const homestayJsonLd = (h) => {
   const seo = homestaySeo(h);
   const { lat, lng } = h.location || {};
   const photos = [h.coverImage, ...(h.images || [])].map((p) => p?.url).filter(Boolean).slice(0, 8);
   const low = Math.min(h.dayPrice, h.nightPrice);
   const high = Math.max(h.dayPrice, h.nightPrice);
-  return {
+  const lodging = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
     '@id': seo.url,
@@ -91,4 +78,5 @@ export const homestayJsonLd = (h) => {
       ? { amenityFeature: h.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })) }
       : {}),
   };
+  return [lodging, breadcrumbs([PAGES['/explore'], { name: lodging.name, url: seo.url }])];
 };

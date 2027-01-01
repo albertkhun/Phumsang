@@ -82,7 +82,7 @@ export default function BecomePartnerForm() {
           <div className="lg:sticky lg:top-28 lg:h-fit">
             <p className="eyebrow mb-4">For homestay & property owners</p>
             <h1 className="font-display-lg-mobile text-[38px] font-bold leading-[1.05] tracking-[-0.025em] text-on-surface md:text-[56px]">
-              Become a PHUMSANG <em className="text-primary not-italic">partner</em>
+              List your <em className="text-primary not-italic">homestay</em>
             </h1>
             <p className="mt-5 max-w-md font-body-md text-[16px] leading-relaxed text-on-surface-variant md:text-[17px]">
               Have a homestay, resort or nature destination? List your property on PHUMSANG and connect with travellers looking for their next getaway. No account needed to apply.
